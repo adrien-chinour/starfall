@@ -32,8 +32,12 @@ de `game` sans le modifier autrement que par des commandes. Vérifiable par `no-
 ## Boucle
 
 Simulation à pas fixe de 1/60 s, rendu à chaque frame avec interpolation. La simulation ne lit ni le DOM ni
-`Date.now()` : l'entrée (clavier, souris) arrive sous forme de commandes, le temps par l'horloge. Elle est donc
+`Date.now()` : l'entrée (manette, souris, tactile, clavier) arrive sous forme de commandes, le temps par l'horloge. Elle est donc
 testable par Vitest sans navigateur, et rejouable.
+
+Entrées : une couche `input` traduit manette (Gamepad API, lue à chaque frame, zone morte de 0,18 sur le stick),
+souris, tactile et clavier en une commande unique `{ move: {x, y}, boost }` ; le dernier appareil utilisé prend la
+main. Le ciblage automatique est une règle de `game`, pas de l'entrée.
 
 Entités : tableaux de composants simples (position, vitesse, coque, arme, IA), sans bibliothèque ECS.
 Collisions : grille spatiale uniforme, cellules de 256 u.

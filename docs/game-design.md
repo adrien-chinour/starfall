@@ -9,6 +9,9 @@ vaisseau sur une carte 2D ouverte, combat, récolte et remplit des missions. Plu
 départ, plus les zones sont vastes et les ennemis dangereux. Les missions journalières donnent les insignes qui
 débloquent des vaisseaux plus grands : la progression se joue par sessions courtes, chaque jour.
 
+C'est un jeu **détente** : on dirige, le vaisseau tire seul. Pas de visée ni de combinaison de touches ; l'attention
+va au placement, à l'esquive et à l'exploration. Il se joue à la manette, ou à la souris seule.
+
 Références d'esprit (mécaniques seulement) : la progression par paliers d'un jeu de gestion spatiale en ligne, le
 pilotage nerveux d'un twin-stick shooter, la boucle butin-niveau d'un action-RPG.
 
@@ -24,19 +27,25 @@ Une session type dure 10 à 20 minutes : les trois missions du jour plus une sor
 
 ## Contrôles
 
-| Action | Clavier et souris | Tactile (plus tard) |
-|---|---|---|
-| Poussée | ZQSD ou WASD (détection de la disposition) | joystick gauche |
-| Visée | souris | joystick droit |
-| Arme principale | clic gauche maintenu | tir automatique sur la visée |
-| Arme secondaire | clic droit ou Espace | bouton |
-| Boost | Maj (consomme l'énergie) | bouton |
-| Interagir (station, balise, butin) | E | toucher |
-| Modules | 1 à 4 | boutons |
-| Carte | Tab ou M | bouton |
+Une seule action continue : diriger. Le tir est automatique, sur l'ennemi le plus proche à portée (cercle de
+verrouillage visible autour de la cible).
+
+| Action | Manette (principal) | Souris | Tactile |
+|---|---|---|---|
+| Diriger | stick gauche | le vaisseau suit le curseur, vitesse selon la distance au vaisseau | toucher et glisser |
+| Tir | automatique | automatique | automatique |
+| Boost (énergie) | A ou RT | clic maintenu | double toucher (plus tard) |
+| Module actif | X, Y, B (plus tard) | clic droit (plus tard) | bouton (plus tard) |
+| Interagir (station, balise, butin) | automatique à l'approche, A pour confirmer | clic | toucher |
+| Carte, pause | Select, Start | Tab, Échap | bouton |
+
+Le clavier (ZQSD ou WASD, Maj) reste disponible en secours, sans être le mode de jeu prévu. Le dernier appareil
+utilisé prend la main : toucher le stick reprend le contrôle à la souris.
 
 Physique : inertie amortie. Le vaisseau accélère, dérive légèrement et freine seul quand on relâche. Chaque classe
 de vaisseau a sa masse : un éclaireur vire sec, un croiseur dérive longtemps.
+
+Priorité de cible : l'ennemi le plus proche ; les équipements pourront la changer (le plus faible, l'élite d'abord).
 
 ## Le monde
 
@@ -151,4 +160,4 @@ l'équipement et l'XP sont conservés. Pas de perte définitive.
 1. Le nom des zones, vaisseaux et ressources.
 2. La perte de soute à la mort (alternative : aucune perte, seulement un retour à la station).
 3. Trois missions par jour, ou davantage avec un plafond d'insignes.
-4. Contrôles tactiles : dès le jalon 1, ou plus tard.
+4. Rythme : baisser la pression des ennemis (nombre, agressivité) pour rester un jeu détente.

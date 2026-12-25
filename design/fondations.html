@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starfall fondations</title>
-<meta name="claude:search" content="Planche de fondations d'un jeu d'action-RPG spatial solo en vue de dessus : prototype de vol jouable au clavier et à la souris, palette, vaisseaux, carte des zones en anneaux, écrans de missions journalières et de hangar. Fond indigo profond, vaisseaux vectoriels clairs, ennemis corail. Ressemble à un twin-stick shooter spatial avec progression RPG.">
+<meta name="claude:search" content="Planche de fondations d'un jeu d'action-RPG spatial solo en vue de dessus : prototype de vol jouable à la souris ou à la manette, avec tir automatique, palette, vaisseaux, carte des zones en anneaux, écrans de missions journalières et de hangar. Fond indigo profond, vaisseaux vectoriels clairs, ennemis corail. Ressemble à un twin-stick shooter spatial avec progression RPG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -121,23 +121,23 @@ footer{color:var(--mute);font-size:13px}
 </header>
 
 <section class="stage" id="vol" aria-label="Prototype de vol jouable">
-  <canvas id="game" tabindex="0" aria-label="Prototype de vol : piloter le vaisseau, tirer sur les ennemis"></canvas>
-  <button id="veil" type="button"><span>Cliquer pour piloter</span></button>
+  <canvas id="game" tabindex="0" aria-label="Prototype de vol : diriger le vaisseau à la souris ou à la manette, tir automatique"></canvas>
+  <button id="veil" type="button"><span>Cliquer, ou A sur la manette, pour piloter</span></button>
 </section>
 <div class="keys">
-  <span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> poussée</span>
-  <span>souris : visée</span>
-  <span>clic maintenu ou <kbd>Espace</kbd> : tir</span>
-  <span><kbd>Maj</kbd> boost</span>
-  <span><kbd>Échap</kbd> pause</span>
-  <span>tactile : toucher pour diriger, tir automatique</span>
+  <span>souris : le vaisseau suit le curseur</span>
+  <span>manette : stick gauche</span>
+  <span>tir automatique sur l'ennemi le plus proche</span>
+  <span>clic maintenu, <kbd>A</kbd> ou <kbd>RT</kbd> : boost</span>
+  <span><kbd>Échap</kbd> ou <kbd>Start</kbd> : pause</span>
+  <span>tactile : toucher pour diriger</span>
   <span>près de la station : réparation</span>
 </div>
 
 <section class="band" id="boucle">
   <div class="wrap">
     <h2>Une sortie par jour, toujours un peu plus loin</h2>
-    <p>Le prototype ci-dessus montre le cœur du jeu : la Ceinture d'Origine autour de la station, puis le Champ de débris au-delà de 3 000 u, où les ennemis montent en niveau. L'inertie, la cadence et la vitesse sont les valeurs de départ du Moucheron.</p>
+    <p>Le prototype ci-dessus montre le cœur du jeu : la Ceinture d'Origine autour de la station, puis le Champ de débris au-delà de 3 000 u, où les ennemis montent en niveau. On dirige, le vaisseau tire seul : l'attention va au placement, à l'esquive et à l'exploration.</p>
     <ol class="loop">
       <li><b>Station</b>Choisir les trois missions du jour, équiper, réparer.</li>
       <li><b>Sortie</b>Voler, combattre, récolter ferraille et minerai.</li>
@@ -273,13 +273,13 @@ $('pips').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<4?'on':''}"></i>
 $('slots').innerHTML=[['Arme 1','Canon à impulsions Mk II','sel',''],['Arme 2','Lance-missiles léger','','color:var(--ally)'],['Module','Boost amélioré','','color:var(--common)'],['Bouclier','Bouclier Égide','','color:var(--ally)'],['Moteur','Propulseur standard','','color:var(--common)']].map(s=>`<div class="slot ${s[2]}"><small>${s[0]}</small><span style="${s[3]||'color:var(--rare)'}">${s[1]}</span></div>`).join('');
 
 $('todo').innerHTML=[
- ['Pilotage','L\'inertie et la vitesse du prototype : plus nerveux, plus lourd, ou bien comme ça ?'],
+ ['Pilotage','Curseur ou stick et tir automatique : l\'inertie et le rythme conviennent-ils à un jeu détente ?'],
  ['Mort','Perte de la soute au retour à la station, ou aucune perte ?'],
  ['Missions','Trois par jour avec série de 7 jours, ou davantage avec un plafond d\'insignes ?'],
  ['Noms','Zones, vaisseaux et ressources : à garder ou à remplacer.'],
  ['Style','Palette indigo, turquoise, corail et formes vectorielles dessinées par le code.'],
  ['Technique','Canvas 2D sans moteur, Preact pour les écrans, sauvegarde locale versionnée.'],
- ['Tactile','Contrôles mobiles dès le jalon 1, ou plus tard.']
+ ['Rythme','Jeu détente : faut-il baisser la pression des ennemis (moins nombreux, moins agressifs) ?']
 ].map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
 
 /* ---------- flight prototype ---------- */
@@ -315,10 +315,17 @@ cv.addEventListener('blur',()=>{active=false;keys.clear();mouse.down=false;veil.
 addEventListener('keydown',e=>{if(!active)return;if(e.code==='Escape'){cv.blur();return}keys.add(e.code);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys.delete(e.code));
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-cv.addEventListener('pointermove',e=>{const p=pos(e);if(e.pointerType==='touch'){if(touch)touch=p}else{mouse.x=p.x;mouse.y=p.y}});
+cv.addEventListener('pointermove',e=>{lastInput='pointer';mouse.in=true;const p=pos(e);if(e.pointerType==='touch'){if(touch)touch=p}else{mouse.x=p.x;mouse.y=p.y}});
 cv.addEventListener('pointerdown',e=>{if(!active)activate();const p=pos(e);if(e.pointerType==='touch'){touch=p}else{mouse.x=p.x;mouse.y=p.y;mouse.down=true}});
 addEventListener('pointerup',e=>{if(e.pointerType==='touch')touch=null;else mouse.down=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerenter',()=>{mouse.in=true});cv.addEventListener('pointerleave',()=>{mouse.in=false});
+let lastInput='pointer',lock=null,padStart=false,padSeen=false;
+function readPad(){let gs;try{gs=navigator.getGamepads?navigator.getGamepads():[]}catch(e){return null}
+ for(const g of gs||[]){if(!g)continue;if(!padSeen){padSeen=true;say('Manette détectée : stick gauche pour voler, A pour le boost')}
+  let x=g.axes[0]||0,y=g.axes[1]||0;const l=Math.hypot(x,y);if(l<.18){x=0;y=0}else{const m=Math.min(1,(l-.18)/.82);x=x/l*m;y=y/l*m}
+  const b=i=>!!g.buttons[i]?.pressed,st=b(9);if(st&&!padStart&&active)cv.blur();padStart=st;
+  return{x,y,boost:b(0)||b(7)}}return null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cv.blur()});
 
 const cam={x:P.x,y:P.y};
@@ -346,27 +353,28 @@ function step(dt){
  const st=Math.hypot(P.x,P.y);
  if(P.dead>0){P.dead-=dt;if(P.dead<=0){P.x=0;P.y=300;P.vx=P.vy=0;P.hull=P.mh;P.sh=P.ms;P.en=100;foes.length=0;say('Réapparition à la station Origine')}}
  else{
-  let ax=0,ay=0;
-  if(keys.has('KeyW')||keys.has('ArrowUp'))ay--;if(keys.has('KeyS')||keys.has('ArrowDown'))ay++;
-  if(keys.has('KeyA')||keys.has('ArrowLeft'))ax--;if(keys.has('KeyD')||keys.has('ArrowRight'))ax++;
-  let aim;
-  if(touch){const w=toWorld(touch.x,touch.y);const dx=w.x-P.x,dy=w.y-P.y,l=Math.hypot(dx,dy);if(l>40){ax=dx/l;ay=dy/l}aim=null}
-  else aim=toWorld(mouse.x,mouse.y);
-  const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;
-  const boost=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&P.en>1&&(ax||ay);
+  let ax=0,ay=0,boost=false;
+  const pad=readPad();
+  if(pad&&(pad.x||pad.y||pad.boost))lastInput='pad';
+  if(lastInput==='pad'&&pad){ax=pad.x;ay=pad.y;boost=pad.boost}
+  else if(lastInput==='pointer'){const p=touch||(mouse.in?mouse:null);if(p){const dx=p.x-(P.x-cam.x+W/2),dy=p.y-(P.y-cam.y+H/2),l=Math.hypot(dx,dy);if(l>28){const m=Math.min(1,(l-28)/180);ax=dx/l*m;ay=dy/l*m}}boost=mouse.down&&!touch}
+  if(keys.has('KeyW')||keys.has('ArrowUp'))ay=-1;if(keys.has('KeyS')||keys.has('ArrowDown'))ay=1;
+  if(keys.has('KeyA')||keys.has('ArrowLeft'))ax=-1;if(keys.has('KeyD')||keys.has('ArrowRight'))ax=1;
+  if(keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('Space'))boost=true;
+  const raw=Math.hypot(ax,ay),mag=Math.min(1,raw);if(raw>1){ax/=raw;ay/=raw}
+  boost=boost&&P.en>1&&mag>0;
   const acc=boost?1700:950;
   P.vx+=ax*acc*dt;P.vy+=ay*acc*dt;
   const damp=Math.exp(-1.7*dt);P.vx*=damp;P.vy*=damp;
   P.x+=P.vx*dt;P.y+=P.vy*dt;
   P.en=Math.min(100,P.en+(boost?-34:16)*dt);
   if(boost&&rnd()<.6)parts.push({x:P.x-Math.cos(P.a)*14,y:P.y-Math.sin(P.a)*14,vx:-P.vx*.3+(rnd()-.5)*60,vy:-P.vy*.3+(rnd()-.5)*60,life:.35,max:.35,c:C.ally,s:2.5});
-  let target=P.a;
-  if(aim)target=Math.atan2(aim.y-P.y,aim.x-P.x);
-  else{let best=null,bd=650;for(const f of foes){const d=Math.hypot(f.x-P.x,f.y-P.y);if(d<bd){bd=d;best=f}}if(best)target=Math.atan2(best.y-P.y,best.x-P.x);else if(ax||ay)target=Math.atan2(ay,ax)}
+  lock=null;let bd=650;for(const f of foes){const d=Math.hypot(f.x-P.x,f.y-P.y);if(d<bd){bd=d;lock=f}}
+  const fa=lock?Math.atan2(lock.y-P.y,lock.x-P.x):null;
+  const target=fa??(mag>.05?Math.atan2(ay,ax):P.a);
   let da=((target-P.a+Math.PI*3)%(Math.PI*2))-Math.PI;P.a+=Math.max(-12*dt,Math.min(12*dt,da));
   P.cd-=dt;
-  const firing=mouse.down||keys.has('Space')||(touch&&foes.some(f=>Math.hypot(f.x-P.x,f.y-P.y)<650));
-  if(firing&&P.cd<=0){P.cd=.12;const dmg=8*1.1**(P.lv-1),sp=900,s=(rnd()-.5)*.04;for(const o of[-6,6]){const ox=Math.cos(P.a+1.57)*o,oy=Math.sin(P.a+1.57)*o;bullets.push({x:P.x+ox+Math.cos(P.a)*12,y:P.y+oy+Math.sin(P.a)*12,vx:Math.cos(P.a+s)*sp+P.vx*.5,vy:Math.sin(P.a+s)*sp+P.vy*.5,life:.8,team:0,dmg:dmg/2})}}
+  if(lock&&P.cd<=0){P.cd=.12;const dmg=8*1.1**(P.lv-1),sp=900,s=(rnd()-.5)*.04;for(const o of[-6,6]){const ox=Math.cos(fa+1.57)*o,oy=Math.sin(fa+1.57)*o;bullets.push({x:P.x+ox+Math.cos(fa)*12,y:P.y+oy+Math.sin(fa)*12,vx:Math.cos(fa+s)*sp+P.vx*.5,vy:Math.sin(fa+s)*sp+P.vy*.5,life:.8,team:0,dmg:dmg/2})}}
   if(time-P.hit>3)P.sh=Math.min(P.ms,P.sh+14*dt);
   if(st<240&&P.hull<P.mh){P.hull=Math.min(P.mh,P.hull+30*dt)}
   for(const r of rocks){const dx=P.x-r.x,dy=P.y-r.y,d=Math.hypot(dx,dy),m=r.r*.85+12;if(d<m){const nx=dx/d,ny=dy/d;P.x=r.x+nx*m;P.y=r.y+ny*m;const vn=P.vx*nx+P.vy*ny;if(vn<0){P.vx-=1.6*vn*nx;P.vy-=1.6*vn*ny}}}
@@ -391,7 +399,7 @@ function step(dt){
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;if((p.life-=dt)<=0)parts.splice(i,1)}
  for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.y-=30*dt;if((t.life-=dt)<=0)texts.splice(i,1)}
  toast.life-=dt;
- const lead=touch?{x:0,y:0}:{x:(mouse.x-W/2)*.18,y:(mouse.y-H/2)*.18};
+ const lead={x:P.vx*.25,y:P.vy*.25};
  cam.x+=(P.x+lead.x-cam.x)*Math.min(1,6*dt);cam.y+=(P.y+lead.y-cam.y)*Math.min(1,6*dt);
 }
 
@@ -414,7 +422,7 @@ function draw(){
  c.fillStyle=C.hull;c.font='600 14px "Chakra Petch",sans-serif';c.textAlign='center';c.fillText('Station Origine',0,130);
  for(const r of rocks){if(Math.abs(r.x-cam.x)>W/2+80||Math.abs(r.y-cam.y)>H/2+80)continue;c.save();c.translate(r.x,r.y);c.rotate(r.rot);c.fillStyle='#4a4270';shipPath(c,r.pts,1);c.fill();c.save();c.clip();c.fillStyle='#352f5a';c.fillRect(-r.r*.2,-r.r*1.2,r.r*1.4,r.r*2.4);c.restore();c.strokeStyle='#6b6394';c.lineWidth=1.5;c.stroke();c.restore()}
  for(const o of drops){c.fillStyle=o.kind==='xp'?C.ally:C.loot;c.beginPath();if(o.kind==='xp')c.arc(o.x,o.y,4,0,6.283);else c.rect(o.x-4,o.y-4,8,8);c.fill()}
- for(const f of foes){c.save();c.translate(f.x,f.y);c.rotate(f.a);const s=f.elite?1.4:1;
+ for(const f of foes){if(f===lock){c.strokeStyle='rgba(127,227,210,.7)';c.lineWidth=1.5;c.beginPath();c.arc(f.x,f.y,f.elite?30:24,0,6.283);c.stroke()}c.save();c.translate(f.x,f.y);c.rotate(f.a);const s=f.elite?1.4:1;
   c.fillStyle=C.foe;shipPath(c,f.type==='drone'?DRONE:RAID,s);c.fill();c.fillStyle='rgba(0,0,0,.28)';c.save();c.clip();c.fillRect(-30,0,60,30);c.restore();
   if(f.elite){c.strokeStyle=C.loot;c.lineWidth=2;c.stroke()}c.restore();
   if(f.hp<f.max){c.fillStyle='rgba(0,0,0,.5)';c.fillRect(f.x-16,f.y-26,32,4);c.fillStyle=C.foe;c.fillRect(f.x-16,f.y-26,32*f.hp/f.max,4)}
@@ -452,7 +460,7 @@ function hud(c){
 }
 
 let last=performance.now(),acc=0;const DT=1/60;
-function frame(now){const el=Math.min(.1,(now-last)/1000);last=now;if(active){acc+=el;while(acc>=DT){step(DT);acc-=DT}}draw();requestAnimationFrame(frame)}
+function frame(now){const el=Math.min(.1,(now-last)/1000);last=now;if(!active){const g=readPad();if(g&&g.boost)activate()}if(active){acc+=el;while(acc>=DT){step(DT);acc-=DT}}draw();requestAnimationFrame(frame)}
 mouse.x=W/2+120;mouse.y=H/2-40;
 requestAnimationFrame(frame);
 }
