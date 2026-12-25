@@ -35,8 +35,8 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 | Action | Souris (principal) | Tactile | Manette |
 |---|---|---|---|
 | Aller à un point | clic ; maintenir pour guider en continu | toucher | stick gauche (destination devant le vaisseau) |
-| S'arrêter | clic droit | — | relâcher le stick |
-| Zoom | molette, `+` et `−` | pincer (plus tard) | LB et RB |
+| S'arrêter | clic droit, ou clic sur son vaisseau | toucher son vaisseau | relâcher le stick |
+| Zoom | molette, `+` et `−` | pincer à deux doigts | LB et RB |
 | Tir | automatique | automatique | automatique |
 | Module actif | raccourci (plus tard) | bouton (plus tard) | X, Y, B (plus tard) |
 | Interagir (station, balise, butin) | clic sur l'objet | toucher | automatique à l'approche, A pour confirmer |
@@ -49,8 +49,15 @@ Moucheron), ne pousse que lorsqu'il est à peu près aligné et freine à l'appr
 amortie. Vitesse de croisière du Moucheron : 160 u/s. Chaque classe a sa masse : un éclaireur vire sec, un croiseur
 met plusieurs secondes à faire demi-tour.
 
-Caméra : zoom ×1,8 par défaut, de ×1 à ×2,6. Elle suit le vaisseau avec un léger retard et une avance dans le sens
-de la marche. Un ennemi hors champ qui approche est signalé par une flèche en bord d'écran.
+Caméra : le zoom de base s'adapte à l'écran pour montrer partout la même surface de monde, environ 235 000 u²
+(710 × 330 u sur un écran large, 380 × 610 u sur un téléphone en portrait) ; le joueur l'ajuste de 55 % à 145 %. Elle
+suit le vaisseau avec un léger retard et une avance dans le sens de la marche. Un ennemi hors champ qui approche est
+signalé par une flèche rouge en bord d'écran, l'objectif de quête par un losange doré avec sa distance.
+
+**Mobile** : le jeu se joue au doigt sur téléphone, en portrait comme en paysage. La zone de jeu occupe presque tout
+l'écran, le HUD passe en version compacte, et la surface visible constante garde le combat à l'écran (les pillards
+restent à 180 u, la demi-largeur visible en portrait est d'environ 190 u). À terme : application web installable,
+en plein écran.
 
 Priorité de cible : l'ennemi le plus proche ; les équipements pourront la changer (le plus faible, l'élite d'abord).
 
@@ -166,8 +173,40 @@ avec une graine dérivée de la date : les mêmes pour un même jour.
 Récompenses : crédits, XP, **insignes** (monnaie de déblocage des vaisseaux, gagnée surtout par ces missions).
 Série : chaque jour consécutif où les trois sont faites ajoute un bonus d'insignes, plafonné à 7 jours.
 
-**Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes. **Histoire** (plus tard) : une chaîne de
-missions non répétables qui guide vers chaque nouvelle zone.
+**Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes (à partir du grade Capitaine).
+
+## Quête principale
+
+Il y a vingt ans, la Chute a pulvérisé l'anneau colonial : une pluie de débris venue de l'Abysse. La station
+Origine est le dernier poste tenu. Cadet tout juste breveté, le joueur reprend l'espace anneau par anneau et cherche
+ce qui est tombé. Les pillards de la Rouille ont fait leur nid dans les ruines.
+
+Cinq chapitres, un par zone. Les missions s'enchaînent dans l'ordre, ne se rejouent pas, et chacune demande un
+**niveau minimal** : tant qu'il n'est pas atteint, elle reste verrouillée (« niveau N requis » dans le suivi de
+quête), et les missions journalières ou le vol libre apportent l'XP qui manque. Les récompenses de quête ne suffisent
+pas à elles seules pour atteindre le niveau suivant. La dernière mission d'un chapitre mène à la zone suivante, dont
+l'accès demande aussi le grade correspondant.
+
+| Chapitre | Zone | Niveaux | Missions | Boss |
+|---|---|---|---|---|
+| 1. Le cadet | Ceinture d'Origine | 1 à 5 | 5 | « Croc », pillard de la Rouille |
+| 2. Les épaves de la Chute | Champ de débris | 6 à 12 | 6 | la Reine de l'essaim |
+| 3. Dans la cendre | Nébuleuse Cendre | 13 à 20 | 6 | Varek, chef de la Rouille |
+| 4. La ligne | Frontière | 21 à 30 | 7 | le croiseur « Hurlant » |
+| 5. Ce qui est tombé | L'Abysse | 31 et plus | 7 | inconnu |
+
+Chapitre 1, jouable dans le prototype :
+
+| Mission | Niveau | Objectif | Récompense |
+|---|---|---|---|
+| 1.1 Premier vol | 1 | détruire 3 drones | 40 XP, 5 ferraille |
+| 1.2 Ferraille et poussière | 2 | récupérer 15 ferrailles | 60 XP |
+| 1.3 Le signal coupé | 3 | rejoindre le relais Sigma | 100 XP, 10 ferraille, 1 insigne |
+| 1.4 La Rouille | 4 | abattre le pillard « Croc », qui apparaît près du relais | 160 XP, 25 ferraille, 2 insignes |
+| 1.5 Le passage | 5 (Lieutenant) | atteindre le Champ de débris | 250 XP, 30 ferraille, 3 insignes |
+
+Retours : bannière « Mission accomplie » avec les récompenses, puis message « Nouvelle mission » ou « Prochaine
+mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, avec la progression ou la distance.
 
 ## Économie
 
@@ -195,4 +234,5 @@ l'équipement et l'XP sont conservés. Pas de perte définitive.
 1. Le nom des zones, vaisseaux et ressources.
 2. La perte de soute à la mort (alternative : aucune perte, seulement un retour à la station).
 3. Trois missions par jour, ou davantage avec un plafond d'insignes.
-4. Promotion automatique au niveau requis, ou épreuve de promotion (mission dédiée) à réussir pour obtenir le grade.
+4. L'intrigue de la quête principale (la Chute, la Rouille) et ses noms.
+5. Promotion automatique au niveau requis, ou épreuve de promotion (mission dédiée) à réussir pour obtenir le grade.

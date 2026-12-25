@@ -58,12 +58,14 @@ sombres en acier canon, silhouettes en lame (ailes dentelées, ailerons arrière
   blancs à la proue ;
 - bandes cyan sur les coques du joueur, rouges sur les pirates (rouille et métal sombre).
 
-Taille en vol : la caméra est zoomée (×1,8 par défaut), le Moucheron mesure 54 u, soit près de 100 px à l'écran et
-jusqu'à 140 px au zoom maximal. Les autres coques gardent leurs proportions (Faucon 34, Bastion 52, Héron 74,
+Taille en vol : la caméra est zoomée, le Moucheron mesure 54 u, soit près de 100 px sur un écran large au zoom de
+base (le zoom suit la taille de l'écran, environ 55 px sur un téléphone en portrait), et jusqu'à 145 % de cette taille. Les autres coques gardent leurs proportions (Faucon 34, Bastion 52, Héron 74,
 Léviathan 120 pour un Moucheron de 24). Chaque vaisseau est rendu une fois en sprite hors écran à la résolution
 du zoom maximal, puis tourné à chaque frame ; la tourelle du joueur est un sprite à part, qui pivote seul.
 
 Repères de vol : destination en cercle cyan à quatre graduations, trajet en pointillés animés, onde au clic ;
+objectif de quête en losange doré avec sa distance, au-dessus de la cible ou en bord d'écran ; suivi de quête dans
+un cadre du HUD (titre en gris, mission en blanc, objectif en cyan, ou « niveau N requis » en rouge) ;
 ennemis hors champ en flèches rouges au bord de l'écran, plus pâles tant qu'ils sont passifs.
 
 ## Décor

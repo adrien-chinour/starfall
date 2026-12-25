@@ -36,10 +36,18 @@ Simulation à pas fixe de 1/60 s, rendu à chaque frame avec interpolation. La s
 testable par Vitest sans navigateur, et rejouable.
 
 Entrées : une couche `input` traduit souris, tactile, manette (Gamepad API, lue à chaque frame, zone morte de 0,2
-sur le stick) et clavier en une commande unique `{ dest: {x, y} | null, zoom }` en coordonnées du monde. Le clic est
-converti par la caméra (`render`), qui connaît le zoom ; le stick et le clavier posent une destination à 260 u devant
+sur le stick) et clavier en une commande unique `{ dest: {x, y} | null, zoom }` en coordonnées du monde. Le clic ou
+le toucher est converti par la caméra (`render`), qui connaît le zoom ; le pincer à deux doigts règle le zoom, un
+toucher sur son propre vaisseau donne `dest: null` ; le stick et le clavier posent une destination à 260 u devant
 le vaisseau. Le dernier appareil utilisé prend la main. Rotation, poussée et freinage vers la destination, comme le
 ciblage automatique de la tourelle, sont des règles de `game`, pas de l'entrée.
+
+Caméra : le zoom de base vaut `√(largeur × hauteur) / 485`, borné entre 0,8 et 2,2, multiplié par le réglage du
+joueur (0,55 à 1,45) ; c'est une affaire de `render`, la simulation ne connaît que des unités du monde.
+
+Quêtes : la progression (`{ index, avancement }`) vit dans l'état du jeu et dans la sauvegarde ; les missions sont
+une table de `src/data` (identifiant, niveau minimal, type d'objectif, cible, récompenses), évaluée par `game` à
+partir des événements de la simulation (ennemi détruit, ferraille ramassée, point atteint).
 
 Entités : tableaux de composants simples (position, vitesse, coque, arme, IA), sans bibliothèque ECS.
 Collisions : grille spatiale uniforme, cellules de 256 u.

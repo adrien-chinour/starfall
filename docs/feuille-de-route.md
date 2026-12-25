@@ -15,6 +15,8 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - Le Moucheron : déplacement au clic, tourelle à tir automatique, bouclier.
 - Zone 1 : astéroïdes, drones et pillards, apparition par vagues.
 - XP, niveaux et grades du pilote (Cadet à Lieutenant), ferraille.
+- Quête principale, chapitre 1 (cinq missions à niveau minimal, boss « Croc »).
+- Jouable sur téléphone : toucher, pincer, zoom adapté à l'écran, HUD compact.
 - Station Origine : réparer, réapparaître.
 - Sauvegarde locale versionnée.
 
