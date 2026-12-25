@@ -1,18 +1,23 @@
-import type { Vec } from "../core/math.ts";
 import { gradeAt, GRADES } from "../data/grades.ts";
-import { DESTINATIONS, QUEST, RELAY, STATION, type DestId } from "../data/quest.ts";
+import { CHAPTERS, DESTINATIONS, KAPPA, QUEST, RELAY, stationDef, VIGILANT, type DestId } from "../data/quest.ts";
 import { PLAYER, STATION_RULES, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
-import { foeRadius } from "../game/combat.ts";
+import { affixNames, foeRadius } from "../game/combat.ts";
 import { destination } from "../game/player.ts";
-import { activeMission } from "../game/progress.ts";
-import { maxHull, maxShield, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
+import { currentChapter, questOver } from "../game/progress.ts";
+import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
+import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
+import { nearestStation } from "../game/station.ts";
+import { questTarget } from "../game/targets.ts";
+import { rockRadius } from "../game/world.ts";
 import type { View } from "../render/view.ts";
 import { bar, COL, fitText, fmtDist, font, frame, insignia, tacticIcon, TAU } from "./draw.ts";
 
 export type UiAction =
   | { type: "jump"; dest: DestId }
   | { type: "dock" }
+  | { type: "salvage" }
+  | { type: "map" }
   | { type: "pause" }
   | { type: "order"; order: OrderType; target: number };
 
@@ -49,22 +54,29 @@ interface Floater {
 type Banner =
   | { kind: "promo"; grade: number; life: number; max: number }
   | { kind: "quest"; index: number; life: number; max: number }
-  | { kind: "chapter"; life: number; max: number };
+  | { kind: "chapter"; chapter: number; life: number; max: number };
 
-/** Mission target in the world, for the gold marker and the minimap. */
-export function questTarget(s: GameState): Vec | null {
-  const m = activeMission(s.progress);
-  if (!m) return null;
-  if (m.kind === "reach" && m.at) return m.at;
-  if (m.kind === "boss") return s.foes.find((f) => f.boss) ?? RELAY;
-  if (m.kind === "edge") {
-    const P = s.player;
-    const d = Math.hypot(P.x, P.y);
-    const r = ZONES[0].outer + 60;
-    return d < 1 ? { x: 0, y: -r } : { x: (P.x / d) * r, y: (P.y / d) * r };
-  }
-  return null;
+const FOE_NAMES: Record<Foe["type"], string> = {
+  drone: "Drone",
+  raider: "Pillard",
+  swarm: "Essaim",
+  turret: "Tourelle",
+  nest: "Nid",
+  queen: "Reine",
+};
+
+/** Label over a foe: boss name, elite affixes, or kind and level. */
+export function foeLabel(f: Foe): string {
+  if (f.boss) return `« ${f.name} » · niv. ${f.lv}`;
+  if (f.elite) return `Élite ${affixNames(f)} · niv. ${f.lv}`;
+  return `${FOE_NAMES[f.type]} · niv. ${f.lv}`;
 }
+
+/** Text after the last mission of the quest written so far. */
+const QUEST_END = [
+  "L'avant-poste Kappa vous attend dans le Champ de débris.",
+  "La Nébuleuse Cendre : suite au prochain jalon.",
+];
 
 export class Hud {
   private floaters: Floater[] = [];
@@ -109,7 +121,21 @@ export class Hud {
           this.banners.push({ kind: "quest", index: e.index, life: 4, max: 4 });
           break;
         case "chapterDone":
-          this.banners.push({ kind: "chapter", life: 5, max: 5 });
+          this.banners.push({ kind: "chapter", chapter: e.chapter, life: 5, max: 5 });
+          break;
+        case "unlock":
+          this.say("Rayon de récupération installé · touchez une épave pour la vider");
+          break;
+        case "salvageDone":
+          this.floaters.push({
+            x: e.x,
+            y: e.y,
+            text: e.parts ? `+${e.parts} pièce${e.parts > 1 ? "s" : ""}` : "Épave vidée",
+            color: "#6dffb0",
+            life: 1.4,
+            max: 1.4,
+            size: 15,
+          });
           break;
         case "jumpCancel":
           this.say(e.reason);
@@ -121,11 +147,17 @@ export class Hud {
           this.say(`${destination(e.dest).name} ajouté aux destinations de saut`);
           break;
         case "respawn":
-          this.say("Remorqué à la station Origine : soute intacte, coque à réparer");
+          this.say(`Remorqué à ${stationDef(s.progress.home).name} : soute intacte, coque à réparer`);
           break;
-        case "bossSpawn":
-          this.say("« Croc » sort de l'ombre du relais !");
+        case "bossSpawn": {
+          const boss = s.foes.find((f) => f.id === e.id);
+          this.say(
+            boss?.type === "queen"
+              ? "La Reine de l'essaim sort de son nid !"
+              : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
+          );
           break;
+        }
         case "pickup":
           if (e.kind === "scrap")
             this.floaters.push({
@@ -155,6 +187,7 @@ export class Hud {
     if (alive) this.drawWorldMarks(c, s, view, ui, W, H);
     this.drawFloaters(c, view, dt);
     this.drawPanels(c, s, W, H, compact, ui);
+    this.drawBoss(c, s, W, compact);
     if (alive) {
       this.drawMenu(c, s, view, ui, dt);
       this.drawNav(c, s, ui, W, H, compact);
@@ -167,7 +200,7 @@ export class Hud {
       c.fillText("Vaisseau détruit", W / 2, H / 2 - 10);
       c.fillStyle = COL.ink;
       font(c, 16, 600);
-      c.fillText("Remorquage vers la station Origine…", W / 2, H / 2 + 16);
+      c.fillText(`Remorquage vers ${stationDef(s.progress.home).name}…`, W / 2, H / 2 + 16);
     }
   }
 
@@ -235,11 +268,7 @@ export class Hud {
         c.textAlign = "center";
         c.fillStyle = f.boss || f.elite ? COL.gold : COL.mute;
         font(c, 12);
-        c.fillText(
-          f.boss ? `« ${f.name} » · niv. ${f.lv}` : `${f.elite ? "Élite · " : ""}niv. ${f.lv}`,
-          p.x,
-          p.y - R - 19,
-        );
+        c.fillText(foeLabel(f), p.x, p.y - R - 19);
       }
       if (ordered && s.order) {
         c.textAlign = "center";
@@ -254,21 +283,23 @@ export class Hud {
         c.fillText(t, p.x, p.y + R + 22);
       }
     }
-    const dSt = Math.hypot(P.x - STATION.x, P.y - STATION.y);
-    if (dSt < 900) {
-      const p = view.project(STATION.x, STATION.y, -40);
+    const near = nearestStation(s);
+    if (near.d < 900) {
+      const at = near.st.at;
+      const p = view.project(at.x, at.y, -40);
       c.textAlign = "center";
       c.fillStyle = COL.ink;
       font(c, 14);
-      c.fillText("Station Origine", p.x, p.y - 150 * k);
+      c.fillText(near.st.name, p.x, p.y - 150 * k);
       c.fillStyle = COL.mute;
       font(c, 12, 600);
       c.fillText(
-        dSt < STATION_RULES.dockRadius ? "Zone d'amarrage" : "Toucher la station pour amarrer",
+        near.d < STATION_RULES.dockRadius ? "Zone d'amarrage" : "Toucher la station pour amarrer",
         p.x,
         p.y - 150 * k + 15,
       );
     }
+    this.drawSalvage(c, s, view);
     const qt = questTarget(s);
     if (qt) {
       const p = view.project(qt.x, qt.y);
@@ -308,6 +339,74 @@ export class Hud {
       c.fillText(fmtDist(Math.hypot(qt.x - P.x, qt.y - P.y)), px, py + 25);
     }
     void ui;
+  }
+
+  /** Beam progress over the wreck being emptied; a hint on the nearest full wreck. */
+  private drawSalvage(c: CanvasRenderingContext2D, s: GameState, view: View): void {
+    const P = s.player;
+    const k = view.scale;
+    const sv = s.salvage;
+    if (sv) {
+      const r = s.rocks[sv.rock];
+      if (!r) return;
+      const p = view.project(r.x, r.y);
+      const R = rockRadius(r) * k;
+      const w = Math.max(60, R * 1.6);
+      const y = p.y - R - 22;
+      c.fillStyle = "rgba(0,0,0,.65)";
+      c.fillRect(p.x - w / 2, y, w, 6);
+      c.fillStyle = "#6dffb0";
+      c.fillRect(p.x - w / 2, y, (w * (sv.active ? sv.t : 0)) / salvageTime(r), 6);
+      c.textAlign = "center";
+      font(c, 12);
+      c.fillText(sv.active ? "Récupération…" : "Approche de l'épave…", p.x, y - 6);
+      return;
+    }
+    if (!s.progress.beam || s.order || P.dead > 0) return;
+    const i = nearestWreck(s, 260);
+    if (i === null || !salvageable(s, i)) return;
+    const r = s.rocks[i];
+    const p = view.project(r.x, r.y);
+    const R = (rockRadius(r) + 10) * k;
+    c.strokeStyle = "rgba(109,255,176,.55)";
+    c.lineWidth = 1.5;
+    c.setLineDash([6, 6]);
+    c.lineDashOffset = -this.time * 12;
+    c.beginPath();
+    c.arc(p.x, p.y, R, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+    c.textAlign = "center";
+    c.fillStyle = "#6dffb0";
+    font(c, 12);
+    c.fillText(r.kind === "vigilant" ? "Boîte noire · toucher" : "Épave · toucher pour récupérer", p.x, p.y - R - 6);
+  }
+
+  /** Large health bar of the boss at the top of the screen, once it is close or awake. */
+  private drawBoss(c: CanvasRenderingContext2D, s: GameState, W: number, compact: boolean): void {
+    const P = s.player;
+    const b = s.foes.find((f) => f.boss && (f.aggro || Math.hypot(f.x - P.x, f.y - P.y) < 1400));
+    if (!b) return;
+    const bw = Math.min(W - 40, compact ? 300 : 440);
+    const bx = (W - bw) / 2;
+    // Portrait phones: below the quest panel, which fills the top right corner.
+    const by = W < 600 ? 216 : compact ? 108 : 70;
+    c.fillStyle = "rgba(6,11,19,.82)";
+    c.fillRect(bx - 8, by - 18, bw + 16, 34);
+    c.textAlign = "center";
+    c.fillStyle = COL.gold;
+    font(c, 13);
+    const phase =
+      b.type === "queen" ? (b.hp / b.max <= 0.3 ? " · phase 3" : b.hp / b.max <= 0.6 ? " · phase 2" : "") : "";
+    c.fillText(`${b.name} · niv. ${b.lv}${phase}`, W / 2, by - 4);
+    c.fillStyle = "#1a0f08";
+    c.fillRect(bx, by + 2, bw, 8);
+    c.fillStyle = COL.gold;
+    c.fillRect(bx, by + 2, (bw * Math.max(0, b.hp)) / b.max, 8);
+    if (b.type === "queen") {
+      c.fillStyle = "rgba(6,11,19,.9)";
+      for (const t of [0.3, 0.6]) c.fillRect(bx + bw * t - 1, by + 2, 2, 8);
+    }
   }
 
   private drawFloaters(c: CanvasRenderingContext2D, view: View, dt: number): void {
@@ -418,6 +517,14 @@ export class Hud {
     for (const f of s.foes) c.fillRect(ox + f.x * sc - 1, oy + f.y * sc - 1, 2, 2);
     c.fillStyle = pr.questIndex > 2 ? COL.cy : COL.gold;
     c.fillRect(ox + RELAY.x * sc - 1.5, oy + RELAY.y * sc - 1.5, 3, 3);
+    if (pr.known.kappa) {
+      c.fillStyle = "#5fd38d";
+      c.fillRect(ox + KAPPA.x * sc - 2, oy + KAPPA.y * sc - 2, 4, 4);
+    }
+    if (pr.known.vigilant) {
+      c.fillStyle = COL.mute;
+      c.fillRect(ox + VIGILANT.x * sc - 1.5, oy + VIGILANT.y * sc - 1.5, 3, 3);
+    }
     const qt = questTarget(s);
     if (qt) {
       c.save();
@@ -437,6 +544,28 @@ export class Hud {
     c.fillRect(pb.x + 12, pb.y + 11, 4, 14);
     c.fillRect(pb.x + 20, pb.y + 11, 4, 14);
     ui.buttons.push({ ...pb, action: { type: "pause" } });
+    // The minimap opens the system map.
+    ui.buttons.push({ x: mx - 6, y: my - 6, w: ms + 12, h: ms + 12, round: true, action: { type: "map" } });
+    const mb = { x: mx - 50, y: 56, w: 36, h: 36 };
+    frame(c, mb.x, mb.y, mb.w, mb.h);
+    c.strokeStyle = COL.ink;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(mb.x + 9, mb.y + 12);
+    c.lineTo(mb.x + 15, mb.y + 9);
+    c.lineTo(mb.x + 21, mb.y + 12);
+    c.lineTo(mb.x + 27, mb.y + 9);
+    c.lineTo(mb.x + 27, mb.y + 24);
+    c.lineTo(mb.x + 21, mb.y + 27);
+    c.lineTo(mb.x + 15, mb.y + 24);
+    c.lineTo(mb.x + 9, mb.y + 27);
+    c.closePath();
+    c.moveTo(mb.x + 15, mb.y + 9);
+    c.lineTo(mb.x + 15, mb.y + 24);
+    c.moveTo(mb.x + 21, mb.y + 12);
+    c.lineTo(mb.x + 21, mb.y + 27);
+    c.stroke();
+    ui.buttons.push({ ...mb, action: { type: "map" } });
     const q = QUEST[pr.questIndex];
     const fw = compact ? 182 : 250;
     const fy = my + ms + 16;
@@ -446,7 +575,14 @@ export class Hud {
     c.textAlign = "right";
     font(c, 13);
     c.fillStyle = COL.gold;
-    c.fillText(`${pr.credits} cr · ${pr.scrap} ferr.`, W - 24, fy + 19);
+    fitText(
+      c,
+      `${pr.credits} cr · ${pr.scrap} ferr.${pr.parts ? ` · ${pr.parts} p.` : ""}`,
+      W - 24,
+      fy + 19,
+      mw - 50,
+      13,
+    );
     c.textAlign = "left";
     c.fillStyle = COL.mute;
     font(c, 11);
@@ -469,9 +605,9 @@ export class Hud {
       }
     } else {
       c.fillStyle = COL.ink;
-      fitText(c, "Chapitre 1 terminé", lx, fy + 42, mw, 16, 700);
+      fitText(c, `Chapitre ${currentChapter(pr)} terminé`, lx, fy + 42, mw, 16, 700);
       c.fillStyle = COL.mute;
-      fitText(c, "La suite au prochain jalon", lx, fy + 63, mw, 13);
+      fitText(c, questOver(pr) ? "La suite au prochain jalon" : "", lx, fy + 63, mw, 13);
     }
   }
 
@@ -543,13 +679,24 @@ export class Hud {
       return;
     }
     const rows: { label: string; detail: string; action: UiAction }[] = [];
-    const dSt = Math.hypot(P.x - STATION.x, P.y - STATION.y);
-    if (dSt < 700)
+    const near = nearestStation(s);
+    if (near.d < 700)
       rows.push({
-        label: s.dockOnArrival ? "Approche de la station…" : "Amarrer · Station Origine",
-        detail: fmtDist(dSt),
+        label: s.dockOnArrival ? "Approche de la station…" : `Amarrer · ${near.st.name}`,
+        detail: fmtDist(near.d),
         action: { type: "dock" },
       });
+    if (s.progress.beam && !s.salvage) {
+      const w = nearestWreck(s, 320);
+      if (w !== null) {
+        const r = s.rocks[w];
+        rows.push({
+          label: r.kind === "vigilant" ? "Récupérer · boîte noire" : "Récupérer · épave",
+          detail: fmtDist(Math.max(0, Math.hypot(r.x - P.x, r.y - P.y) - rockRadius(r))),
+          action: { type: "salvage" },
+        });
+      }
+    }
     for (const D of DESTINATIONS) {
       const dd = Math.hypot(D.at.x - P.x, D.at.y - P.y);
       if (s.progress.known[D.id] && dd > 500)
@@ -568,7 +715,7 @@ export class Hud {
     c.fillText("NAVIGATION", bx + 12, by + 17);
     rows.forEach((r, i) => {
       const y = by + 24 + i * (bh + 6);
-      const dock = r.action.type === "dock";
+      const dock = r.action.type === "dock" || r.action.type === "salvage";
       c.fillStyle = dock ? "rgba(233,182,90,.12)" : "rgba(79,195,247,.1)";
       c.fillRect(bx + 8, y, bw - 16, bh);
       c.strokeStyle = dock ? "rgba(233,182,90,.55)" : "rgba(79,195,247,.45)";
@@ -631,9 +778,9 @@ export class Hud {
           title = q.name;
           line = `+${q.xp} XP · +${q.credits} crédits${q.insignes ? ` · +${q.insignes} insigne${q.insignes > 1 ? "s" : ""}` : ""}`;
         } else {
-          label = "CHAPITRE 1 TERMINÉ";
-          title = "Le cadet";
-          line = "Le Champ de débris vous attend. Suite au prochain jalon.";
+          label = `CHAPITRE ${bn.chapter} TERMINÉ`;
+          title = CHAPTERS[bn.chapter - 1]?.name ?? "";
+          line = QUEST_END[bn.chapter - 1] ?? "Suite au prochain jalon.";
         }
       }
       c.textAlign = "left";
@@ -652,7 +799,7 @@ export class Hud {
       c.textAlign = "center";
       font(c, 18);
       const tw = Math.min(W - 24, c.measureText(this.toast.text).width + 36);
-      const ty = this.banners.length ? H * 0.18 + 136 : H * 0.26;
+      const ty = this.banners.length ? H * 0.18 + 136 : W < 600 ? Math.max(H * 0.26, 268) : H * 0.26;
       frame(c, W / 2 - tw / 2, ty - 26, tw, 38);
       c.fillStyle = COL.gold;
       fitText(c, this.toast.text, W / 2, ty, tw - 20, 18, 700);

@@ -1,4 +1,4 @@
-export type Screen = "title" | "play" | "pause" | "station" | "controls";
+export type Screen = "title" | "play" | "pause" | "station" | "controls" | "map";
 
 export interface Settings {
   bloom: boolean;

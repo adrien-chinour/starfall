@@ -2,7 +2,7 @@ import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace
 import { mulberry32, type Rng } from "../core/rng.ts";
 import { makeNoise } from "./noise.ts";
 
-export type Livery = "player" | "rust" | "boss" | "station" | "wreck";
+export type Livery = "player" | "rust" | "boss" | "station" | "wreck" | "chitin" | "outpost";
 
 interface Palette {
   base: [number, number, number];
@@ -59,6 +59,24 @@ const PALETTES: Record<Livery, Palette> = {
     seam: "#ff7832",
     stripe: "#8a6a3a",
     grime: 0.75,
+  },
+  chitin: {
+    base: [54, 46, 64],
+    panel: 0.14,
+    line: "rgba(8,4,12,.85)",
+    hi: "rgba(220,255,160,.14)",
+    seam: "#b8ff3a",
+    stripe: "#6a2e8a",
+    grime: 0.5,
+  },
+  outpost: {
+    base: [138, 128, 110],
+    panel: 0.12,
+    line: "rgba(20,16,10,.8)",
+    hi: "rgba(255,240,210,.2)",
+    seam: "#5fd38d",
+    stripe: "#e9b65a",
+    grime: 0.6,
   },
 };
 

@@ -2,6 +2,7 @@ import {
   ACESFilmicToneMapping,
   AdditiveBlending,
   AmbientLight,
+  BoxGeometry,
   BufferGeometry,
   Color,
   DirectionalLight,
@@ -39,22 +40,32 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { clamp, type Vec } from "../core/math.ts";
-import { RELAY, STATION } from "../data/quest.ts";
+import { HIVE, KAPPA, RELAY, stationDef, VIGILANT } from "../data/quest.ts";
 import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
+import { salvageTime } from "../game/salvage.ts";
 import type { Foe, GameEvent, GameState } from "../game/state.ts";
+import { nearestStation } from "../game/station.ts";
+import { rockRadius } from "../game/world.ts";
 import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
-import { buildFoeTemplates, buildPlayer, type FoeModelKey, type ShipModel } from "./ships.ts";
+import { shipMaterials } from "./kit.ts";
+import { buildFoeTemplates, buildPlayer, chitinTextures, type FoeModelKey, type ShipModel } from "./ships.ts";
 import {
+  buildHive,
+  buildOutpost,
   buildPlanet,
   buildRelay,
   buildStation,
+  buildVigilant,
+  debrisDust,
   nebulaPlane,
   RockField,
   starLayer,
   sunSprite,
+  type Outpost,
   type Relay,
   type Station,
+  type Wreckage,
 } from "./scenery.ts";
 import { boltTexture, flameTexture, glowTexture, ringTexture } from "./textures.ts";
 
@@ -69,6 +80,8 @@ interface FoeView {
   roll: number;
   prevA: number;
   hit: Sprite;
+  head: Object3D | null;
+  base: number;
 }
 
 const C = (hex: number, k = 1) => new Color(hex).multiplyScalar(k);
@@ -112,12 +125,22 @@ export class View {
   private templates: Record<FoeModelKey, ShipModel>;
   private foes = new Map<number, FoeView>();
   private loot = new Map<number, Object3D>();
-  private lootGeo = { xp: new IcosahedronGeometry(2.6, 0), scrap: new DodecahedronGeometry(3.2, 0) };
-  private lootMat: { xp: MeshBasicMaterial; scrap: MeshStandardMaterial };
+  private lootGeo = {
+    xp: new IcosahedronGeometry(2.6, 0),
+    scrap: new DodecahedronGeometry(3.2, 0),
+    part: new BoxGeometry(4.4, 2.2, 3.4),
+  };
+  private lootMat: { xp: MeshBasicMaterial; scrap: MeshStandardMaterial; part: MeshStandardMaterial };
   private rocks: RockField;
   private station: Station;
   private relay: Relay;
-  private planets: { group: Group; body: Mesh }[] = [];
+  private outpost: Outpost;
+  private vigilant: Wreckage;
+  private hive: Group;
+  private dust: Points;
+  private beam: Mesh;
+  private beamRing: Mesh;
+  private planets: { group: Group; body: Mesh; base: Vector3 }[] = [];
   private stars: Points[] = [];
   private nebula: Mesh;
   private sun: Group;
@@ -206,7 +229,7 @@ export class View {
       0x9ab0c8,
     );
     moon.group.position.set(2600, -5200, -5600);
-    this.planets.push(giant, rust, moon);
+    for (const p of [giant, rust, moon]) this.planets.push({ ...p, base: p.group.position.clone() });
     const eye = new Vector3(0, 500, 300);
     for (const p of this.planets) {
       // Keep the poles out of sight: the axis is perpendicular to the line of sight, bands read horizontal.
@@ -222,6 +245,30 @@ export class View {
     this.relay.group.position.x = RELAY.x;
     this.relay.group.position.z = RELAY.y;
     this.scene.add(this.relay.group);
+    this.outpost = buildOutpost(this.glow, flame);
+    this.outpost.group.position.x = KAPPA.x;
+    this.outpost.group.position.z = KAPPA.y;
+    this.scene.add(this.outpost.group);
+    this.vigilant = buildVigilant(this.glow, flame);
+    this.vigilant.group.position.x = VIGILANT.x;
+    this.vigilant.group.position.z = VIGILANT.y;
+    this.scene.add(this.vigilant.group);
+    // Dim on purpose: the lair is a backdrop, the queen and her swarm must read over it.
+    const hiveMats = shipMaterials({
+      ...chitinTextures(181),
+      accent: 0x2a1a32,
+      glow: 0x3a6a12,
+      hot: 0x4a7a1a,
+      glass: 0x1a2a06,
+    });
+    for (const m of [hiveMats.hull, hiveMats.dark, hiveMats.accent])
+      (m as MeshStandardMaterial).emissiveIntensity = 0.35;
+    this.hive = buildHive(this.glow, flame, hiveMats);
+    this.hive.position.x = HIVE.x;
+    this.hive.position.z = HIVE.y;
+    this.scene.add(this.hive);
+    this.dust = debrisDust(900, 2400, 15);
+    this.scene.add(this.dust);
 
     this.player = buildPlayer(flame);
     this.playerRoot.add(this.player.root);
@@ -251,6 +298,13 @@ export class View {
         roughness: 0.3,
         emissive: new Color(0x7a4a10),
         emissiveIntensity: 0.8,
+      }),
+      part: new MeshStandardMaterial({
+        color: 0x9adfb4,
+        metalness: 0.85,
+        roughness: 0.3,
+        emissive: new Color(0x1e6a3a),
+        emissiveIntensity: 1.2,
       }),
     };
 
@@ -332,6 +386,41 @@ export class View {
       }),
     );
     this.scene.add(this.chargeGlow);
+    const bg = new PlaneGeometry(1, 1);
+    bg.rotateX(-Math.PI / 2);
+    bg.translate(0.5, 0, 0);
+    this.beam = new Mesh(
+      bg,
+      new ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uColor: { value: C(0x6dffb0, 2.6) } },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
+          void main(){ float edge = 1.0 - abs(vUv.y - 0.5) * 2.0; float core = pow(edge, 3.0);
+          float bands = 0.55 + 0.45 * sin(vUv.x * 40.0 + uTime * 14.0);
+          gl_FragColor = vec4(uColor * (0.4 + bands * 0.6), core * (0.35 + 0.65 * bands)); }`,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        toneMapped: false,
+        side: DoubleSide,
+      }),
+    );
+    this.beam.visible = false;
+    this.scene.add(this.beam);
+    const brg = new RingGeometry(0.94, 1, 72);
+    brg.rotateX(-Math.PI / 2);
+    this.beamRing = new Mesh(
+      brg,
+      new MeshBasicMaterial({
+        color: C(0x6dffb0, 2.2),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.beamRing.visible = false;
+    this.scene.add(this.beamRing);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -467,15 +556,40 @@ export class View {
           this.shake(5);
           break;
         case "stationFire": {
-          const a = Math.atan2(e.y2, e.x2);
-          const k = Math.round((a - Math.PI / 4) / (Math.PI / 2));
-          const ta = Math.PI / 4 + k * (Math.PI / 2);
-          this.bursts.beam(Math.cos(ta) * 64, Math.sin(ta) * 64, e.x2, e.y2);
+          const a = Math.atan2(e.y2 - e.y1, e.x2 - e.x1);
+          this.bursts.beam(e.x1 + Math.cos(a) * 64, e.y1 + Math.sin(a) * 64, e.x2, e.y2);
           this.sparks(e.x2, e.y2, 5, 0x9fe6ff, 120);
           break;
         }
+        case "brood":
+          this.sparks(e.x, e.y, 14, 0xb8ff3a, 110);
+          this.bursts.flash(e.x, 10, e.y, 60, 0xb8ff3a, 0.25);
+          break;
+        case "bossPhase": {
+          const q = s.foes.find((f) => f.id === e.id);
+          if (!q) break;
+          if (e.phase === 3) {
+            this.bursts.wave(q.x, q.y, 120, 0xff5ad8, 0.5);
+            this.bursts.flash(q.x, 14, q.y, 90, 0xff5ad8, 0.2);
+          } else {
+            this.bursts.wave(q.x, q.y, 260, 0xb8ff3a, 1.1);
+            this.bursts.flash(q.x, 14, q.y, 220, 0xd8ff6a, 0.45, 5);
+            this.bursts.light(q.x, q.y, 0xb8ff3a, 5000, 0.6);
+            this.sparks(q.x, q.y, 50, 0xb8ff3a, 240);
+            this.shake(8);
+          }
+          break;
+        }
+        case "salvageDone":
+          this.bursts.wave(e.x, e.y, 120, 0x6dffb0, 0.7);
+          this.sparks(e.x, e.y, 26, 0x9adfb4, 160);
+          if (e.blackbox) this.bursts.flash(e.x, 14, e.y, 160, 0xe9b65a, 0.5);
+          break;
+        case "unlock":
+          this.bursts.wave(P.x, P.y, 160, 0x6dffb0, 1);
+          break;
         case "pickup":
-          this.sparks(P.x, P.y, 4, e.kind === "xp" ? 0x6fe0ff : 0xffd27a, 60);
+          this.sparks(P.x, P.y, 4, e.kind === "xp" ? 0x6fe0ff : e.kind === "part" ? 0x9adfb4 : 0xffd27a, 60);
           break;
         case "discover":
           this.bursts.wave(P.x, P.y, 180, 0xe9b65a, 1);
@@ -552,8 +666,11 @@ export class View {
   }
 
   private foeKey(f: Foe): FoeModelKey {
+    if (f.type === "queen") return "queen";
     if (f.boss) return "boss";
     if (f.type === "drone") return f.elite ? "droneElite" : "drone";
+    if (f.type === "swarm") return f.elite ? "swarmElite" : "swarm";
+    if (f.type === "turret" || f.type === "nest") return f.type;
     return f.elite ? "raiderElite" : "raider";
   }
 
@@ -580,16 +697,38 @@ export class View {
         hit.position.y = 8;
         obj.add(hit);
         this.scene.add(obj);
-        v = { obj, flames: flamesIn(obj), key, roll: 0, prevA: f.a, hit };
+        v = {
+          obj,
+          flames: flamesIn(obj),
+          key,
+          roll: 0,
+          prevA: f.a,
+          hit,
+          head: obj.getObjectByName("head") ?? null,
+          base: obj.children[0].scale.x,
+        };
         this.foes.set(f.id, v);
       }
       const av = (f.a - v.prevA) / Math.max(dt, 1e-4);
       v.prevA = f.a;
-      v.roll += (clamp(f.type === "drone" ? 0 : av * 0.4, -0.5, 0.5) - v.roll) * Math.min(1, 6 * dt);
-      v.obj.position.set(f.x, Math.sin(this.time * 2 + f.id) * 1.5, f.y);
-      v.obj.rotation.set(0, -f.a, 0);
+      const banks = f.type === "raider" || f.type === "swarm";
+      v.roll += (clamp(banks ? av * 0.4 : 0, -0.5, 0.5) - v.roll) * Math.min(1, 6 * dt);
       const model = v.obj.children[0];
-      model.rotation.x = v.roll;
+      if (f.type === "turret") {
+        v.obj.position.set(f.x, -4, f.y);
+        v.obj.rotation.set(0, f.id * 1.7, 0);
+        if (v.head) v.head.rotation.y = -f.a - f.id * 1.7;
+      } else if (f.type === "nest") {
+        v.obj.position.set(f.x, -6, f.y);
+        v.obj.rotation.set(0, -f.a, 0);
+        const pulse = 1 + Math.sin(this.time * 2.2 + f.id) * 0.05;
+        model.scale.set(v.base, v.base * pulse, v.base);
+      } else {
+        const hover = f.type === "queen" ? Math.sin(this.time * 1.1) * 4 + 6 : Math.sin(this.time * 2 + f.id) * 1.5;
+        v.obj.position.set(f.x, hover, f.y);
+        v.obj.rotation.set(0, -f.a, 0);
+        model.rotation.x = v.roll;
+      }
       (v.hit.material as SpriteMaterial).opacity = f.hitT / 0.12;
       this.flames(v.flames, f.type === "drone" ? 0 : Math.min(1, Math.hypot(f.vx, f.vy) / 120));
     }
@@ -621,7 +760,7 @@ export class View {
         const glow = new Sprite(
           new SpriteMaterial({
             map: this.glow,
-            color: o.kind === "xp" ? C(0x4fc3f7, 2) : C(0xe9b65a, 1.4),
+            color: o.kind === "xp" ? C(0x4fc3f7, 2) : o.kind === "part" ? C(0x6dffb0, 1.4) : C(0xe9b65a, 1.4),
             blending: AdditiveBlending,
             depthWrite: false,
             toneMapped: false,
@@ -717,8 +856,9 @@ export class View {
       m.dashSize = 12 / r;
       m.gapSize = 10 / r;
     }
-    const dStation = Math.hypot(P.x - STATION.x, P.y - STATION.y);
-    this.dockRing.visible = !P.docked && P.dead <= 0 && dStation < 700;
+    const near = nearestStation(s);
+    this.dockRing.position.set(near.st.at.x, 1, near.st.at.y);
+    this.dockRing.visible = !P.docked && P.dead <= 0 && near.d < 700;
     (this.dockRing.material as MeshBasicMaterial).opacity =
       0.18 + 0.12 * Math.sin(this.time * 3) + (s.dockOnArrival ? 0.25 : 0);
     const j = s.jump;
@@ -734,6 +874,45 @@ export class View {
       this.chargeGlow.scale.setScalar(charging ? 30 + 60 * k : 90);
       (this.chargeGlow.material as SpriteMaterial).opacity = charging ? k : 0.8;
     }
+    const sv = s.salvage;
+    const wreck = sv ? s.rocks[sv.rock] : undefined;
+    this.beamRing.visible = !!wreck && P.dead <= 0 && !P.docked;
+    this.beam.visible = !!wreck && !!sv?.active && P.dead <= 0 && !P.docked;
+    if (wreck && sv) {
+      const rr = rockRadius(wreck) + 8;
+      const k = sv.active ? sv.t / salvageTime(wreck) : 0;
+      this.beamRing.position.set(wreck.x, 2, wreck.y);
+      this.beamRing.scale.setScalar(rr * (1 + Math.sin(this.time * 4) * 0.03));
+      (this.beamRing.material as MeshBasicMaterial).opacity = sv.active ? 0.35 + 0.5 * k : 0.25;
+      if (sv.active) {
+        const dx = wreck.x - P.x;
+        const dy = wreck.y - P.y;
+        const len = Math.hypot(dx, dy);
+        const a = Math.atan2(dy, dx);
+        this.beam.position.set(P.x, 5, P.y);
+        this.beam.rotation.set(0, -a, 0);
+        this.beam.scale.set(Math.max(1, len - rockRadius(wreck) * 0.6), 1, 9 + Math.sin(this.time * 9) * 1.5);
+        (this.beam.material as ShaderMaterial).uniforms.uTime.value = this.time;
+        if (Math.random() < 0.8) {
+          const ex = wreck.x - (dx / len) * rockRadius(wreck) * 0.7 + (Math.random() - 0.5) * 20;
+          const ey = wreck.y - (dy / len) * rockRadius(wreck) * 0.7 + (Math.random() - 0.5) * 20;
+          const sp = 90 + Math.random() * 60;
+          this.particles.emit(
+            ex,
+            5,
+            ey,
+            (-dx / len) * sp,
+            0,
+            (-dy / len) * sp,
+            Math.min(1.2, len / sp),
+            2 + Math.random() * 1.5,
+            Math.random() < 0.6 ? C(0x6dffb0, 2) : C(0xffd27a, 1.8),
+            0,
+            1,
+          );
+        }
+      }
+    }
   }
 
   private syncScenery(s: GameState, dt: number): void {
@@ -746,16 +925,30 @@ export class View {
     st.color.copy(online ? C(0x4fc3f7, 3) : C(0xff3b2a, 3));
     this.relay.status.visible = online || Math.sin(this.time * 5) > 0;
     this.relay.dish.rotation.y += dt * (online ? 0.4 : 0.05);
+    this.outpost.dish.rotation.y += dt * 0.5;
+    this.outpost.beacons.forEach((b, i) => {
+      b.visible = Math.sin(this.time * 2 + i * 2.1) > 0;
+    });
+    this.vigilant.lights.forEach((l, i) => {
+      l.visible = Math.sin(this.time * (1.3 + i * 0.4) + i) > 0.5;
+    });
+    this.hive.rotation.y += dt * 0.02;
     for (const p of this.planets) p.body.rotateY(dt * 0.006);
-    this.rocks.update(this.time);
+    this.rocks.update(this.time, this.cam.x, this.cam.z, (i) => (s.salvaged.get(i) ?? 0) > s.time);
+    const u = (this.dust.material as ShaderMaterial).uniforms;
+    const r = Math.hypot(this.cam.x, this.cam.z);
+    u.uFade.value = clamp((r - 2700) / 900, 0, 1);
+    u.uCam.value.set(this.cam.x, 0, this.cam.z);
+    u.uTime.value = this.time;
   }
 
   private syncCamera(s: GameState, dt: number): void {
     const P = s.player;
     const jumping = !!s.jump && s.jump.phase === "jump";
     const docked = P.docked;
-    const tx = docked ? STATION.x : P.x + (jumping ? 0 : P.vx * 0.4);
-    const tz = docked ? STATION.y : P.y + (jumping ? 0 : P.vy * 0.4);
+    const port = stationDef(s.port).at;
+    const tx = docked ? port.x : P.x + (jumping ? 0 : P.vx * 0.4);
+    const tz = docked ? port.y : P.y + (jumping ? 0 : P.vy * 0.4);
     const k = jumping ? 1 : Math.min(1, 3 * dt);
     this.cam.x += (tx - this.cam.x) * k;
     this.cam.z += (tz - this.cam.z) * k;
@@ -779,6 +972,9 @@ export class View {
     );
     this.camera.lookAt(this.cam.x + ox, 0, this.cam.z + oz);
     this.sun.position.set(this.cam.x * 0.4 - 9000, -8200, this.cam.z * 0.4 - 7600);
+    // Planets follow the camera most of the way: a far backdrop that drifts slowly, never under the ship.
+    for (const p of this.planets)
+      p.group.position.set(p.base.x + this.cam.x * 0.92, p.base.y, p.base.z + this.cam.z * 0.92);
     this.bloom.strength = 0.85 + (jumping ? 0.5 : 0);
   }
 

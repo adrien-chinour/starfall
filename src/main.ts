@@ -103,7 +103,11 @@ view.setRocks(game);
 const input = new Input(hudCanvas, view, () => game, ui, {
   pause: () => {
     if (store.screen === "play") store.go("pause");
-    else if (store.screen === "pause") store.go("play");
+    else if (store.screen === "pause" || store.screen === "map") store.go("play");
+  },
+  map: () => {
+    if (store.screen === "play" && !game.player.docked && game.player.dead <= 0) store.go("map");
+    else if (store.screen === "map") store.go("play");
   },
   click: () => sound.click(),
   active: () => store.screen === "play",
@@ -191,6 +195,13 @@ const actions: Actions = {
   back: () => {
     store.go(store.back);
   },
+  closeMap: () => {
+    store.go("play");
+  },
+  jump: (dest) => {
+    input.act({ type: "jump", dest });
+    store.go("play");
+  },
 };
 
 render(h(App, { store, a: actions, game: () => game }), uiRoot);
@@ -254,6 +265,7 @@ function tick(now: number): void {
     }
   }
   if (store.screen === "station" && input.padConfirm()) actions.undock();
+  if (store.screen === "map" && input.padMap()) actions.closeMap();
   if (running) {
     // One step per displayed frame (split when the frame is long): a fixed 1/60 s step judders on 90 and 120 Hz
     // screens, where some frames would advance nothing.
@@ -291,7 +303,7 @@ function tick(now: number): void {
       persist();
     }
   }
-  view.render(game, store.screen === "pause" ? 0 : dt);
+  view.render(game, store.screen === "pause" || store.screen === "map" ? 0 : dt);
   if (store.screen === "play") hud.draw(hudCtx, game, view, ui, dt, W, H);
   else hudCtx.clearRect(0, 0, W, H);
   sound.update(store.screen === "play" ? game.player.thr : 0, store.screen === "play" && game.jump?.phase === "jump");

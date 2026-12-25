@@ -89,8 +89,11 @@ function wreckGeometry(seed: number): BufferGeometry {
 export class RockField {
   readonly group = new Group();
   private meshes: InstancedMesh[] = [];
-  private slots: { mesh: number; index: number }[] = [];
+  /** Mesh of each rock, -1 for those drawn elsewhere (the Vigilant). */
+  private meshOf: number[] = [];
   private e = new Object3D();
+  private white = new Color(1, 1, 1);
+  private dim = new Color(0.32, 0.3, 0.3);
 
   private rocks: Rock[];
 
@@ -116,39 +119,44 @@ export class RockField {
     const wgeos = [0, 1, 2].map((i) => wreckGeometry(300 + i * 29));
     const counts = new Map<string, number>();
     const key = (r: Rock) => (r.kind === "wreck" ? `w${r.variant % 3}` : `r${r.variant}`);
-    for (const r of rocks) counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
+    for (const r of rocks) if (r.kind !== "vigilant") counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
     const lookup = new Map<string, number>();
     for (const [k, n] of counts) {
       const wreck = k[0] === "w";
       const idx = Number(k.slice(1));
       const mesh = new InstancedMesh(wreck ? wgeos[idx] : geos[idx], wreck ? wreckMat : rockMat, n);
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+      if (wreck) for (let i = 0; i < n; i++) mesh.setColorAt(i, this.white);
       mesh.count = 0;
       mesh.frustumCulled = false;
       lookup.set(k, this.meshes.length);
       this.meshes.push(mesh);
       this.group.add(mesh);
     }
-    for (const r of rocks) {
-      const mi = lookup.get(key(r)) ?? 0;
-      const mesh = this.meshes[mi];
-      this.slots.push({ mesh: mi, index: mesh.count });
-      mesh.count++;
-    }
-    this.update(0);
+    this.meshOf = rocks.map((r) => (r.kind === "vigilant" ? -1 : (lookup.get(key(r)) ?? 0)));
+    this.update(0, 0, 0, () => false);
   }
 
-  update(time: number): void {
+  /** Draws the rocks near the camera only; emptied wrecks are darker. */
+  update(time: number, cx: number, cz: number, emptied: (i: number) => boolean, reach = 1500): void {
     const e = this.e;
+    for (const m of this.meshes) m.count = 0;
     this.rocks.forEach((r, i) => {
-      const s = this.slots[i];
+      const mi = this.meshOf[i];
+      if (mi < 0 || Math.abs(r.x - cx) > reach + r.r || Math.abs(r.y - cz) > reach + r.r) return;
+      const mesh = this.meshes[mi];
+      const at = mesh.count++;
       e.position.set(r.x, -r.r * 0.25, r.y);
       e.rotation.set(Math.sin(r.tilt) * 0.5, r.rot + r.spin * time, Math.cos(r.tilt) * 0.4);
       e.scale.setScalar(r.r * (r.kind === "wreck" ? 1.15 : 1.05));
       e.updateMatrix();
-      this.meshes[s.mesh].setMatrixAt(s.index, e.matrix);
+      mesh.setMatrixAt(at, e.matrix);
+      if (mesh.instanceColor) mesh.setColorAt(at, emptied(i) ? this.dim : this.white);
     });
-    for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;
+    for (const m of this.meshes) {
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
   }
 }
 
@@ -465,4 +473,300 @@ export function sunSprite(glowTex: Texture): Group {
   halo.scale.setScalar(5200);
   g.add(halo, core);
   return g;
+}
+
+export interface Outpost {
+  group: Group;
+  dish: Object3D;
+  beacons: Sprite[];
+}
+
+/** Avant-poste Kappa: a salvagers' hub patched together from wrecks, three container arms, a crane, a dish. */
+export function buildOutpost(glowTex: Texture, flameTex: Texture): Outpost {
+  const tx = hullTextures(
+    "outpost",
+    211,
+    (c) => {
+      c.save();
+      c.font = "700 9px Rajdhani, sans-serif";
+      c.textAlign = "center";
+      c.fillStyle = "rgba(233,182,90,.7)";
+      c.fillText("K-7", 0, 3);
+      c.restore();
+    },
+    (c) => {
+      c.lineWidth = 0.6;
+      c.beginPath();
+      c.arc(0, 0, 14, 0, Math.PI * 2);
+      c.stroke();
+    },
+  );
+  const mats = shipMaterials({ ...tx, accent: 0x7a5a2a, glow: 0x5fd38d, hot: 0xffd27a, glass: 0x2a8a5a });
+  const g = new Group();
+  const k = new Kit();
+  k.post(0, 0, -22, 22, 20, "dark", 8, 17);
+  k.post(0, 0, 0, 7, 15, "hull", 8, 12);
+  k.post(0, 0, 7, 4, 7, "accent", 8, 5);
+  k.ball(0, 0, 11, 3.4, "glow", 0.6);
+  const rot = (pts: P2[], a: number): P2[] =>
+    pts.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)] as P2);
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3 + 0.4;
+    k.slab(
+      rot(
+        [
+          [15, -2.5],
+          [62, -2],
+          [62, 2],
+          [15, 2.5],
+        ],
+        a,
+      ),
+      -6,
+      4,
+      "dark",
+      0.4,
+    );
+    for (let j = 0; j < 3; j++) {
+      const x0 = 22 + j * 12;
+      k.slab(
+        rot(
+          [
+            [x0, -6],
+            [x0 + 10, -6],
+            [x0 + 10, 6],
+            [x0, 6],
+          ],
+          a + (j % 2 ? 0.04 : -0.03),
+        ),
+        -3,
+        7 + (j % 2) * 2,
+        j % 2 ? "accent" : "hull",
+        0.5,
+      );
+    }
+    const [lx, ly] = rot([[64, 0]], a)[0];
+    k.ball(lx, ly, -2, 2.2, "glow");
+  }
+  // Salvage crane over the hangar side.
+  k.slab(
+    rot(
+      [
+        [10, -1.6],
+        [56, -1],
+        [56, 1],
+        [10, 1.6],
+      ],
+      -1.6,
+    ),
+    10,
+    2,
+    "metal",
+    0.3,
+  );
+  const [hx, hy] = rot([[56, 0]], -1.6)[0];
+  k.post(hx, hy, -6, 16, 1, "metal", 6);
+  k.ball(hx, hy, -7, 2.4, "hot");
+  g.add(k.build(mats, flameMaterial(flameTex, 0xffd27a), 1.6));
+  const ringGeo = new TorusGeometry(86, 4, 8, 48);
+  ringGeo.rotateX(Math.PI / 2);
+  const ring = new Mesh(ringGeo, mats.dark);
+  ring.position.y = -6;
+  g.add(ring);
+  const lights = new TorusGeometry(86, 0.9, 6, 48);
+  lights.rotateX(Math.PI / 2);
+  const lm = new Mesh(lights, mats.glow);
+  lm.position.y = -2;
+  g.add(lm);
+  const dish = new Group();
+  const bowl = new Mesh(new SphereGeometry(12, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3), mats.hull);
+  bowl.rotation.x = Math.PI * 0.75;
+  bowl.position.set(0, 26, 6);
+  const mast = new Mesh(new CylinderGeometry(1, 1, 16, 6), mats.metal);
+  mast.position.y = 20;
+  dish.add(bowl, mast);
+  g.add(dish);
+  const beacons: Sprite[] = [];
+  for (const [x, z, c] of [
+    [92, 0, 0x5fd38d],
+    [-46, 80, 0xffd27a],
+    [-46, -80, 0xffd27a],
+    [0, 0, 0x5fd38d],
+  ] as const) {
+    const b = blinker(glowTex, c, 20);
+    b.position.set(x, x === 0 ? 34 : 4, z);
+    g.add(b);
+    beacons.push(b);
+  }
+  g.position.y = -40;
+  return { group: g, dish, beacons };
+}
+
+export interface Wreckage {
+  group: Group;
+  lights: Sprite[];
+}
+
+/** The colonial cruiser « Vigilant », broken in two: bow, torn stern, dead engines, spinal gun snapped off. */
+export function buildVigilant(glowTex: Texture, flameTex: Texture): Wreckage {
+  const tx = hullTextures(
+    "wreck",
+    233,
+    (c) => {
+      c.save();
+      c.font = "700 7px Rajdhani, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = "rgba(220,225,232,.42)";
+      c.translate(26, 0);
+      c.fillText("VIGILANT", 0, -11);
+      c.fillText("CC-14", 0, 11);
+      c.restore();
+      c.fillStyle = "rgba(10,8,6,.6)";
+      for (let i = 0; i < 6; i++) c.fillRect(-40 + i * 14, -3, 6, 6);
+    },
+    (c) => {
+      c.lineWidth = 0.5;
+      c.beginPath();
+      c.moveTo(-50, -2);
+      c.lineTo(-20, -2);
+      c.stroke();
+    },
+  );
+  const mats = shipMaterials({ ...tx, accent: 0x5a5040, glow: 0xff7832, hot: 0xff5a2a, glass: 0x3a1408 });
+  const flame = flameMaterial(flameTex, 0xff7832);
+  const bow = new Kit();
+  bow.slab(
+    sym([
+      [56, 0],
+      [44, 8],
+      [18, 13],
+      [6, 13],
+      [2, 8],
+      [6, 4],
+      [0, 0],
+    ]),
+    0,
+    6,
+    "hull",
+    0.8,
+  );
+  bow.slab(
+    sym([
+      [46, 0],
+      [34, 5],
+      [10, 8],
+      [4, 0],
+    ]),
+    6,
+    4,
+    "dark",
+    0.6,
+  );
+  bow.box(10, 24, 0, 7, 10, 7, "hull");
+  bow.box(14, 22, 0, 5, 17, 3, "glass");
+  bow.tube(40, 50, 0, 6, 1.6, "metal", 8);
+  for (let i = 0; i < 4; i++) bow.box(1, 3, -9 + i * 6, 1.2, 1, 7, "metal");
+  bow.ball(34, 7, 5, 1.6, "glow");
+  const stern = new Kit();
+  stern.slab(
+    sym([
+      [-4, 0],
+      [0, 6],
+      [-6, 13],
+      [-18, 15],
+      [-48, 13],
+      [-56, 8],
+      [-58, 0],
+    ]),
+    0,
+    7,
+    "hull",
+    0.8,
+  );
+  stern.slab(
+    sym([
+      [-10, 0],
+      [-12, 8],
+      [-44, 9],
+      [-50, 0],
+    ]),
+    7,
+    4,
+    "dark",
+    0.6,
+  );
+  for (const y of [-8, 0, 8]) {
+    stern.tube(-66, -54, y, 5, 4, "dark", 12);
+    stern.tube(-67, -65, y, 5, 4.4, "metal", 12);
+  }
+  for (let i = 0; i < 4; i++) stern.box(-6, -3, -9 + i * 6, 1.2, 1, 8, "metal");
+  stern.ball(-30, -9, 7, 1.4, "hot");
+  const g = new Group();
+  const b = bow.build(mats, flame, 3);
+  b.position.x = 14;
+  const st = stern.build(mats, flame, 3);
+  st.position.set(-16, -4, 10);
+  st.rotation.y = 0.22;
+  g.add(b, st);
+  const lights: Sprite[] = [];
+  for (const [x, z] of [
+    [150, 24],
+    [40, -38],
+    [-120, 30],
+    [-60, -50],
+  ] as const) {
+    const l = blinker(glowTex, 0xff3b2a, 16);
+    l.position.set(x, 30, z);
+    g.add(l);
+    lights.push(l);
+  }
+  g.position.y = -34;
+  g.rotation.y = 0.5;
+  return { group: g, lights };
+}
+
+/** Lair of the swarm queen: a great chitin mass with glowing pores, drifting below the play plane. */
+export function buildHive(glowTex: Texture, flameTex: Texture, mats: ReturnType<typeof shipMaterials>): Group {
+  const k = new Kit();
+  k.ball(0, 0, -10, 46, "dark", 0.45);
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2;
+    const r = 40 + (i % 3) * 9;
+    k.ball(Math.cos(a) * r, Math.sin(a) * r, -12, 16 + (i % 4) * 3, i % 2 ? "hull" : "dark", 0.6);
+    k.ball(Math.cos(a) * r, Math.sin(a) * r, -2, 3.2, "glow");
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.2;
+    k.slab(
+      [
+        [Math.cos(a - 0.08) * 50, Math.sin(a - 0.08) * 50],
+        [Math.cos(a) * (90 + (i % 3) * 14), Math.sin(a) * (90 + (i % 3) * 14)],
+        [Math.cos(a + 0.08) * 50, Math.sin(a + 0.08) * 50],
+      ],
+      -16,
+      3,
+      "dark",
+      0.5,
+    );
+  }
+  k.ball(0, 0, 8, 12, "glow", 0.7);
+  const g = new Group();
+  g.add(k.build(mats, flameMaterial(flameTex, 0xb8ff3a), 1.7));
+  const halo = blinker(glowTex, 0x7aa82a, 240);
+  (halo.material as SpriteMaterial).opacity = 0.05;
+  halo.position.y = -30;
+  g.add(halo);
+  // Well below the play plane: a backdrop, never in front of the queen.
+  g.position.y = -420;
+  return g;
+}
+
+/** Drifting flecks of metal: a dust layer near the play plane, faded in by the debris field. */
+export function debrisDust(count: number, tile: number, seed: number): Points {
+  const p = starLayer(count, tile, 40, 140, 2.2, seed);
+  const m = p.material as ShaderMaterial;
+  m.uniforms.uFade = { value: 0 };
+  m.fragmentShader = `uniform float uFade; varying vec3 vC; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(d)); gl_FragColor = vec4(vec3(1.0, 0.86, 0.66) * vC * 0.9, a * vA * uFade); }`;
+  return p;
 }
