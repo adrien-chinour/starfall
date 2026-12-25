@@ -20,7 +20,8 @@ vaisseau s'ajoute comme une fonction de dessin.
 | Panneau | `#152131` → `#0b121c` | dégradé des panneaux d'interface |
 | Arête | `#26364b`, `#3a5372` | bordures, séparateurs |
 | Texte | `#d5dfea`, secondaire `#8a9bb0` | |
-| Acier | `#f4f8fb` → `#273241` | coques du joueur |
+| Acier canon | `#d2dbe5` → `#6f7c8c` → `#12161c` | coques du joueur, sombres et liserées de lumière |
+| Braise | `#ff7832` | évents thermiques, chaleur des moteurs |
 | Cyan | `#4fc3f7` | ce qui est à soi : liserés, tirs, bouclier, XP, réacteurs |
 | Rouge | `#e5483b` | ennemis, tirs ennemis, coque basse |
 | Or | `#e9b65a` | butin, crédits, récompenses, élites |
@@ -34,9 +35,17 @@ Rareté : commun `#a9b3bf`, peu commun `#5fd38d`, rare `#5b9dff`, épique `#b47c
 
 ## Vaisseaux
 
-Vue de dessus, nez vers l'avant, éclairage fixe venant du haut à gauche. Chaque coque se compose avec un petit kit
-de primitives (`plate`, `metal`, `grain`, `bevel`, `lines`, `rivets`, `vent`, `lights`, `hazard`, `decal`, `greeble`,
-`gun`, `bell`, `canopy`, `turret`, `dish`, `antenna`, `spec`, `grime`, `nav`, `stripe`) :
+Vue de dessus, nez vers l'avant, éclairage fixe venant du haut à gauche. Le ton est militaire et agressif : coques
+sombres en acier canon, silhouettes en lame (ailes dentelées, ailerons arrière, éperon, proue en fourche), armes en
+évidence qui dépassent de la proue. Chaque coque se compose avec un petit kit de primitives (`plate`, `metal`,
+`grain`, `bevel`, `rim`, `lines`, `rivets`, `vent`, `heat`, `seam`, `lights`, `hazard`, `decal`, `chev`, `tally`,
+`greeble`, `gun`, `rail`, `missile`, `cells`, `bell`, `visor`, `turret`, `dish`, `antenna`, `spec`, `grime`, `nav`) :
+
+- liseré de lumière sur les arêtes éclairées (`rim`), qui détache les coques sombres du fond ;
+- lignes d'énergie cyan lumineuses le long des coques (`seam`), évents thermiques rougeoyants (`heat`) ;
+- armes lisibles : railguns à bobines cyan, canons lourds, missiles à pointe rouge, silos verticaux, canon spinal ;
+- cockpits en visière anguleuse fumée, avec reflet et lueur d'instruments ;
+- chevrons rouges et marques de victoires peints, immatriculations ;
 
 - plaques empilées : chaque plaque projette une ombre portée sur celle du dessous, porte un dégradé métallique à
   arête centrale, un grain de métal brossé, un biseau sombre et un liseré clair ;
@@ -68,7 +77,10 @@ ennemis hors champ en flèches rouges au bord de l'écran, plus pâles tant qu'i
 
 - Panneaux : dégradé sombre, bordure fine, en-tête marqué d'un trait cyan lumineux à gauche.
 - Jauges : fond très sombre, remplissage en dégradé, halo pour le bouclier.
-- HUD de vol : cadres translucides avec coins cyan, minicarte circulaire.
+- HUD de vol : cadres translucides avec coins cyan, minicarte circulaire ; galons du grade à gauche de la barre d'XP.
+- Galons de grade : écusson sombre en pointe, chevrons d'argent (Cadet à Lieutenant), galons d'or (Capitaine à
+  Capitaine de vaisseau), étoiles d'or sur fond pourpre sombre pour l'état-major, lauriers pour l'Amiral.
+- Promotion : bannière centrale dorée, galons en grand, nom du grade et ce qu'il débloque.
 
 ## À valider
 

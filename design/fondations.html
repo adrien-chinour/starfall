@@ -110,6 +110,13 @@ kbd{font-weight:700;font-size:13px;color:var(--ink);background:linear-gradient(1
 .todo b{display:block;font:700 18px Rajdhani,sans-serif}
 .todo span{color:var(--mute);font-size:14px}
 footer{color:var(--mute);font-size:13px;border-top:1px solid var(--edge)}
+.ranks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;margin-top:20px}
+.rank{display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 14px;align-items:center;padding:12px 14px;border:1px solid var(--edge);background:linear-gradient(180deg,#152131,#0b121c);border-radius:3px}
+.rank canvas{grid-row:span 3;width:56px;height:64px}
+.rank b{font:700 18px Rajdhani,sans-serif;line-height:1.1}
+.rank small{font:700 14px Rajdhani,sans-serif;color:var(--gold)}
+.rank span{color:var(--mute);font-size:14px;line-height:1.3}
+.rank.flag{border-color:rgba(233,182,90,.45);background:linear-gradient(180deg,#221c27,#0b0e16)}
 </style>
 </head>
 <body>
@@ -120,7 +127,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--edge)}
     <p class="lead">Fondations du jeu : pilotage, vaisseaux, monde et écrans, à valider avant de construire la première partie.</p>
     <p class="note">Proposition du 25 décembre 2026 · direction artistique réaliste et sombre</p>
     <nav class="scroll" aria-label="Sections">
-      <a href="#vol">Prototype de vol</a><a href="#chantier">Chantier spatial</a><a href="#interface">Interface</a><a href="#monde">Monde</a><a href="#ecrans">Écrans</a><a href="#valider">À valider</a>
+      <a href="#vol">Prototype de vol</a><a href="#chantier">Chantier spatial</a><a href="#grades">Grades</a><a href="#interface">Interface</a><a href="#monde">Monde</a><a href="#ecrans">Écrans</a><a href="#valider">À valider</a>
     </nav>
   </div>
 </header>
@@ -160,7 +167,15 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--edge)}
   </div>
 </section>
 
-<section class="band" id="interface">
+<section class="band" id="grades">
+  <div class="wrap">
+    <h2>Grades : chaque promotion débloque quelque chose</h2>
+    <p>Le pilote gagne des niveaux avec l'XP ; certains niveaux le promeuvent au grade suivant. C'est le grade, avec les insignes gagnés en mission, qui ouvre vaisseaux, zones et services de la station. Chevrons d'argent pour les débutants, galons d'or pour les officiers, étoiles pour l'état-major.</p>
+    <div class="ranks" id="ranks"></div>
+  </div>
+</section>
+
+<section class="band alt" id="interface">
   <div class="wrap grid2">
     <div>
       <h2>Métal, verre et lumière cyan</h2>
@@ -181,7 +196,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--edge)}
   </div>
 </section>
 
-<section class="band alt" id="monde">
+<section class="band" id="monde">
   <div class="wrap grid2">
     <svg id="zones" viewBox="0 0 560 560" role="img" aria-label="Carte du monde en anneaux concentriques autour de la station Origine"></svg>
     <div>
@@ -192,7 +207,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--edge)}
   </div>
 </section>
 
-<section class="band" id="ecrans">
+<section class="band alt" id="ecrans">
   <div class="wrap">
     <h2>Deux écrans de station</h2>
     <p>Ils s'ouvrent par-dessus le monde quand le vaisseau est amarré.</p>
@@ -220,7 +235,7 @@ footer{color:var(--mute);font-size:13px;border-top:1px solid var(--edge)}
   </div>
 </section>
 
-<section class="band alt" id="valider">
+<section class="band" id="valider">
   <div class="wrap">
     <h2>À trancher avant le jalon 1</h2>
     <ul class="todo" id="todo"></ul>
@@ -252,7 +267,7 @@ function metal(c,pts,pal,span){poly(c,pts);const g=c.createLinearGradient(0,-spa
 function shade(c,pts,b=2.2,dx=.8,dy=1.2,a=.6){c.save();c.shadowColor=`rgba(0,0,0,${a})`;c.shadowBlur=b*S;c.shadowOffsetX=dx*S;c.shadowOffsetY=dy*S;poly(c,pts);c.fillStyle='#000';c.fill();c.restore()}
 function grain(c,pts,a=.2){const pat=c.createPattern(NOISE,'repeat');if(pat.setTransform)pat.setTransform(new DOMMatrix([1/S,0,0,1/S,0,0]));c.save();poly(c,pts);c.clip();c.globalCompositeOperation='overlay';c.globalAlpha=a;c.fillStyle=pat;c.fillRect(-70,-70,140,140);c.restore()}
 function bevel(c,pts){c.save();poly(c,pts);c.clip();c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.32)';c.lineWidth=1.6;c.translate(-.5,-.6);poly(c,pts);c.stroke();c.restore()}
-function plate(c,pts,pal,span,o={}){shade(c,pts,o.b??2.2,o.dx??.8,o.dy??1.2,o.a??.6);metal(c,pts,pal,span);grain(c,pts,o.g??.2);bevel(c,pts)}
+function plate(c,pts,pal,span,o={}){shade(c,pts,o.b??2.2,o.dx??.8,o.dy??1.2,o.a??.6);metal(c,pts,pal,span);grain(c,pts,o.g??.2);bevel(c,pts);rim(c,pts)}
 const plate2=(c,p,pal,s,o)=>{plate(c,p,pal,s,o);plate(c,flip(p),pal,s,o)};
 function lines(c,segs){const all=segs.concat(segs.map(([a,b,d,e])=>[a,-b,d,-e]));c.lineWidth=.4;c.strokeStyle='rgba(0,0,0,.65)';c.beginPath();for(const[a,b,d,e]of all){c.moveTo(a,b);c.lineTo(d,e)}c.stroke();c.strokeStyle='rgba(255,255,255,.16)';c.beginPath();for(const[a,b,d,e]of all){c.moveTo(a+.25,b+.4);c.lineTo(d+.25,e+.4)}c.stroke()}
 function boxes(c,rs,fill,sym=true){const all=sym?rs.concat(rs.map(([x,y,w,h])=>[x,-y-h,w,h])):rs;for(const[x,y,w,h]of all){c.fillStyle=fill;c.fillRect(x,y,w,h);c.strokeStyle='rgba(0,0,0,.65)';c.lineWidth=.3;c.strokeRect(x,y,w,h)}}
@@ -269,7 +284,7 @@ function bell(c,x,y,w,h,rgb){const p=[[x+w,y-h*.36],[x+w,y+h*.36],[x,y+h*.5],[x,
 function canopy(c,x,y,rx,ry,red){const fr=ell(x,y,rx+.9,ry+.7);shade(c,fr,1.2,.4,.6,.6);metal(c,fr,PAL.gun,ry+.7);poly(c,ell(x,y,rx,ry));const g=c.createLinearGradient(x,y-ry,x,y+ry);if(red){g.addColorStop(0,'#ffc2b8');g.addColorStop(.3,'#8a2418');g.addColorStop(1,'#140504')}else{g.addColorStop(0,'#cdefff');g.addColorStop(.3,'#2f73a3');g.addColorStop(1,'#03101b')}c.fillStyle=g;c.fill();c.strokeStyle='rgba(28,34,42,.95)';c.lineWidth=Math.max(.3,ry*.12);for(const f of[-.3,.35]){const xx=x+rx*f,k=Math.sqrt(1-f*f)*ry;c.beginPath();c.moveTo(xx,y-k);c.lineTo(xx,y+k);c.stroke()}c.beginPath();c.moveTo(x-rx,y);c.lineTo(x+rx*.35,y);c.stroke();c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.ellipse(x+rx*.58,y-ry*.42,rx*.2,ry*.16,0,0,TAU);c.fill();c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=.3;c.beginPath();c.ellipse(x,y,rx*.82,ry*.72,0,Math.PI*1.08,Math.PI*1.45);c.stroke()}
 function turret(c,x,y,r,a=0){c.save();c.translate(x,y);const base=ell(0,0,r*1.25,r*1.25,28);shade(c,base,1.2,.4,.6,.6);metal(c,base,PAL.gun,r*1.25);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=.25;c.beginPath();c.arc(0,0,r*1.05,0,TAU);c.stroke();c.rotate(a);
  for(const yy of[-r*.32,r*.32]){c.fillStyle='rgba(0,0,0,.4)';c.fillRect(.3,yy-r*.13+.4,r*2.3,r*.26);const g=c.createLinearGradient(0,yy-r*.13,0,yy+r*.13);g.addColorStop(0,'#c1c9d2');g.addColorStop(.5,'#46505b');g.addColorStop(1,'#12161b');c.fillStyle=g;c.fillRect(0,yy-r*.13,r*2.3,r*.26);c.fillStyle='#1b2027';c.fillRect(r*2.02,yy-r*.21,r*.34,r*.42);c.strokeStyle='rgba(0,0,0,.75)';c.lineWidth=.22;c.strokeRect(0,yy-r*.13,r*2.3,r*.26)}
- const dome=[[r*.95,-r*.55],[r*.95,r*.55],[-r*.15,r*.88],[-r*.88,r*.5],[-r*.88,-r*.5],[-r*.15,-r*.88]];shade(c,dome,1,.3,.5,.6);metal(c,dome,PAL.steel,r*.88);grain(c,dome,.2);bevel(c,dome);
+ const dome=[[r*.95,-r*.55],[r*.95,r*.55],[-r*.15,r*.88],[-r*.88,r*.5],[-r*.88,-r*.5],[-r*.15,-r*.88]];shade(c,dome,1,.3,.5,.6);metal(c,dome,PAL.gm,r*.88);grain(c,dome,.2);bevel(c,dome);
  c.fillStyle='#0d1116';c.fillRect(r*.35,-r*.22,r*.48,r*.44);c.fillStyle='rgba(79,195,247,.95)';c.fillRect(r*.55,-r*.09,r*.22,r*.18);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=.22;c.beginPath();c.moveTo(-r*.5,-r*.62);c.lineTo(-r*.5,r*.62);c.stroke();rivets(c,[[-r*.68,r*.3]],r*.06);c.restore()}
 function dish(c,x,y,r){const p=ell(x,y,r,r,24);shade(c,p,1,.3,.5,.6);const g=c.createRadialGradient(x+r*.3,y+r*.3,0,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#9aa6b3');g.addColorStop(1,'#3a434e');poly(c,p);c.fillStyle=g;c.fill();c.strokeStyle='rgba(0,0,0,.75)';c.lineWidth=.3;c.stroke();c.strokeStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(x,y,r*.62,0,TAU);c.stroke();c.strokeStyle='#5b6672';c.lineWidth=.32;c.beginPath();c.moveTo(x-r*.7,y-r*.7);c.lineTo(x,y);c.lineTo(x+r*.7,y-r*.7);c.stroke();c.fillStyle='#e5483b';c.beginPath();c.arc(x,y,r*.13,0,TAU);c.fill()}
 function antenna(c,x,y,len,a,light){c.save();c.translate(x,y);c.rotate(a);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=.3;c.beginPath();c.moveTo(.3,.4);c.lineTo(len+.3,.4);c.stroke();c.strokeStyle='#b5bfca';c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.fillStyle='#5b6672';c.fillRect(-.7,-.7,1.4,1.4);c.restore();if(light)glow(c,x+Math.cos(a)*len,y+Math.sin(a)*len,2.6,RED,.95)}
@@ -278,84 +293,130 @@ function grime(c,pts,x0,x1,a=.45,seed=1){c.save();poly(c,pts);c.clip();const g=c
 function nav(c,x,y,rgb){c.fillStyle='#161b21';c.beginPath();c.arc(x,y,.9,0,TAU);c.fill();glow(c,x,y,5,rgb,.95)}
 function stripe(c,pts,col){c.fillStyle=col;poly(c,pts);c.fill();poly(c,flip(pts));c.fill()}
 
+PAL.gm=['#d2dbe5','#6f7c8c','#3a4451','#12161c'];PAL.gd=['#a3aebb','#4a5461','#29303a','#0b0e12'];PAL.ga=['#e8eef4','#9aa7b6','#5a6676','#1c232c'];
+const HOT='255,120,50',REDM='rgba(229,72,59,.92)',PAINT='rgba(220,230,240,.55)';
+function rim(c,pts){c.save();poly(c,pts);c.clip();c.strokeStyle='rgba(200,230,255,.5)';c.lineWidth=.8;c.translate(.35,.45);poly(c,pts);c.stroke();c.restore()}
+function seam(c,segs,rgb=CY,sym=true){const all=sym?segs.concat(segs.map(s=>s.map(([x,y])=>[x,-y]))):segs,path=s=>{c.beginPath();s.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};c.save();c.lineCap='round';c.lineJoin='round';c.globalCompositeOperation='lighter';for(const[w,a]of[[1.6,.18],[.5,.9]]){c.strokeStyle=`rgba(${rgb},${a})`;c.lineWidth=w;all.forEach(path)}c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=.14;all.forEach(path);c.restore()}
+function heat(c,x,y,w,h,n,sym=true){for(const yy of sym?[y,-y-h]:[y]){c.fillStyle='#0a0705';c.fillRect(x,yy,w,h);const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'rgba(255,80,25,.95)');g.addColorStop(1,'rgba(255,190,90,.7)');c.fillStyle=g;for(let i=0;i<n;i++)c.fillRect(x+w*(i+.25)/n,yy+h*.18,w/n*.45,h*.64);c.strokeStyle='rgba(0,0,0,.85)';c.lineWidth=.3;c.strokeRect(x,yy,w,h);glow(c,x+w/2,yy+h/2,Math.max(w,h)*.9,HOT,.4)}}
+function visor(c,pts,red){const sp=Math.max(...pts.map(p=>Math.abs(p[1]))),xs=pts.map(p=>p[0]),x0=Math.min(...xs),x1=Math.max(...xs),L=x1-x0;shade(c,pts,1,.3,.5,.7);poly(c,pts);const g=c.createLinearGradient(0,-sp,0,sp);if(red){g.addColorStop(0,'#ff9a80');g.addColorStop(.35,'#5a140c');g.addColorStop(1,'#0d0302')}else{g.addColorStop(0,'#a8e2ff');g.addColorStop(.28,'#1c4a6c');g.addColorStop(.6,'#07121c');g.addColorStop(1,'#020509')}c.fillStyle=g;c.fill();c.strokeStyle='#161b21';c.lineWidth=.8;c.lineJoin='round';c.stroke();
+ c.save();poly(c,pts);c.clip();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,255,255,.32)';c.beginPath();c.moveTo(x1-L*.25,-sp);c.lineTo(x1-L*.08,-sp);c.lineTo(x0+L*.48,sp*.15);c.lineTo(x0+L*.33,sp*.15);c.fill();c.fillStyle=`rgba(${CY},.5)`;c.fillRect(x0+L*.15,-sp*.12,L*.18,sp*.24);c.restore();
+ c.strokeStyle='rgba(18,23,29,.95)';c.lineWidth=.35;c.beginPath();c.moveTo(x0+L*.58,-sp);c.lineTo(x0+L*.58,sp);c.stroke()}
+function chev(c,x,y,s,col,n=1,sym=true){c.fillStyle=col;for(const sg of sym?[1,-1]:[1])for(let i=0;i<n;i++){const xx=x-i*s*.95,yy=y*sg;c.beginPath();c.moveTo(xx+s*.5,yy);c.lineTo(xx-s*.15,yy-s*.7);c.lineTo(xx-s*.55,yy-s*.7);c.lineTo(xx+s*.1,yy);c.lineTo(xx-s*.55,yy+s*.7);c.lineTo(xx-s*.15,yy+s*.7);c.closePath();c.fill()}}
+function tally(c,x,y,n){c.fillStyle='rgba(235,240,245,.8)';for(let i=0;i<n;i++)c.fillRect(x-i*1.1,y-.7,.45,1.4);c.fillStyle='rgba(229,72,59,.95)';c.fillRect(x-n*1.1+.3,y-.12,n*1.1,.26)}
+function missile(c,x,y,len,w,sym=true){for(const yy of sym?[y,-y]:[y]){const p=[[x+len,yy],[x+len-w*1.6,yy-w/2],[x,yy-w/2],[x-w*.6,yy-w],[x-w*.6,yy+w],[x,yy+w/2],[x+len-w*1.6,yy+w/2]];shade(c,p,.8,.3,.4,.6);poly(c,p);const g=c.createLinearGradient(0,yy-w/2,0,yy+w/2);g.addColorStop(0,'#eef2f5');g.addColorStop(1,'#59626d');c.fillStyle=g;c.fill();c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=.2;c.stroke();c.fillStyle='#c8372b';c.beginPath();c.moveTo(x+len,yy);c.lineTo(x+len-w*1.6,yy-w/2);c.lineTo(x+len-w*1.6,yy+w/2);c.closePath();c.fill();c.fillStyle='#1b1f25';c.fillRect(x+len*.45,yy-w/2,w*.5,w)}}
+function cells(c,x,y,cols,rows,s,sym=true){for(const sg of sym?[1,-1]:[1])for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const X=x+i*s*1.25,Y=sg>0?y+j*s*1.25:-(y+j*s*1.25)-s;c.fillStyle='#0b0e12';c.fillRect(X-.25,Y-.25,s+.5,s+.5);c.fillStyle='#4a5461';c.fillRect(X,Y,s,s);c.fillStyle='#c8372b';c.fillRect(X+s*.3,Y+s*.3,s*.4,s*.4);c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=.15;c.strokeRect(X,Y,s,s)}}
+function rail(c,x,y,len,w,sym=true){gun(c,x,y,len,w,sym);for(const yy of sym?[y,-y]:[y]){c.save();c.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const xx=x+len*(.3+i*.18);c.fillStyle=`rgba(${CY},.95)`;c.fillRect(xx,yy-w*.62,len*.05,w*1.24);glow(c,xx+len*.025,yy,w*1.4,CY,.35)}c.restore();glow(c,x+len,yy,w*2.2,CY,.55)}}
+
+const GRADES=[['Cadet',1,'Moucheron, Ceinture d\'Origine'],['Enseigne',3,'Atelier : amélioration d\'équipement'],['Lieutenant',5,'Faucon, Champ de débris'],['Capitaine',8,'Contrat hebdomadaire contre le boss de zone'],['Commandant',12,'Bastion, Nébuleuse Cendre'],['Capitaine de frégate',16,'Drone d\'escorte'],['Capitaine de vaisseau',20,'Héron, Frontière'],['Commodore',25,'Équipement épique au marché'],['Contre-amiral',30,'Léviathan, L\'Abysse'],['Amiral',40,'Livrée dorée, contrats de boss errants']];
+const gradeAt=lv=>GRADES.reduce((g,x,i)=>lv>=x[1]?i:g,0);
+function star(c,x,y,r){c.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.42:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill()}
+function insig(c,i,x,y,s){const w=s*.78,h=s,flag=i>=7,gold=i>=3,met=gold?['#fff4d0','#e9b65a','#8a5a1c']:['#ffffff','#b9c4d0','#5d6876'];
+ c.save();c.translate(x,y);c.beginPath();c.moveTo(-w/2,-h/2);c.lineTo(w/2,-h/2);c.lineTo(w/2,h*.26);c.lineTo(0,h/2);c.lineTo(-w/2,h*.26);c.closePath();
+ const bg=c.createLinearGradient(0,-h/2,0,h/2);bg.addColorStop(0,flag?'#2a1f2c':'#17283c');bg.addColorStop(1,'#060a10');c.fillStyle=bg;c.fill();c.lineJoin='round';c.lineWidth=Math.max(1,s*.045);c.strokeStyle=gold?'#e9b65a':'#8fa0b3';c.stroke();
+ c.lineWidth=Math.max(.5,s*.015);c.strokeStyle='rgba(255,255,255,.18)';c.beginPath();c.moveTo(-w/2+s*.06,-h/2+s*.06);c.lineTo(w/2-s*.06,-h/2+s*.06);c.stroke();
+ const mg=c.createLinearGradient(0,-h*.3,0,h*.3);mg.addColorStop(0,met[0]);mg.addColorStop(.5,met[1]);mg.addColorStop(1,met[2]);c.fillStyle=mg;c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=s*.04;c.shadowOffsetY=s*.02;
+ if(i<3){const n=i+1,cw=w*.64,ch=h*.11,gap=h*.17,y0=-((n-1)*gap)/2-h*.04;for(let k=0;k<n;k++){const yy=y0+k*gap;c.beginPath();c.moveTo(0,yy-ch);c.lineTo(cw/2,yy+ch*.55);c.lineTo(cw/2,yy+ch*1.4);c.lineTo(0,yy-ch*.1);c.lineTo(-cw/2,yy+ch*1.4);c.lineTo(-cw/2,yy+ch*.55);c.closePath();c.fill()}}
+ else if(i<7){const n=i-1,bh=h*.065,gap=h*.11,y0=-((n-1)*gap)/2-h*.05;for(let k=0;k<n;k++)c.fillRect(-w*.32,y0+k*gap-bh/2,w*.64,bh)}
+ else{const n=i-6,r=s*(n===3?.1:.12),gap=r*2.3,x0=-((n-1)*gap)/2;for(let k=0;k<n;k++)star(c,x0+k*gap,-h*.1,r);
+  if(i===9)for(const sd of[-1,1])for(let k=0;k<5;k++){const a=Math.PI/2+sd*(.35+k*.28),R=s*.3;c.save();c.translate(Math.cos(a)*R,-h*.04+Math.sin(a)*R*.8);c.rotate(a+sd*Math.PI/2);c.beginPath();c.ellipse(0,0,s*.05,s*.022,0,0,TAU);c.fill();c.restore()}}
+ c.restore()}
 const SHIPS=[
-{n:'Moucheron',cls:'Éclaireur',len:24,desc:'Coque légère, tuyère ionique surdimensionnée, tourelle dorsale jumelée. Vire sec et fuit vite ; un tir de trop le met en pièces.',st:[100,60,200,12,60,40],sl:'2 armes · 1 module',u:'Vaisseau de départ',calls:[['Cockpit',26,0,'l'],['Canons d\'aile',8,-15,'l'],['Tourelle dorsale',-8,0,'r'],['Nacelle de saumon',-26,34,'r'],['Tuyère ionique',-55,0,'r']],
- draw(c,o={}){const wing=mir([[8,-7],[-12,-29],[-24,-34],[-31,-31],[-30,-24],[-24,-8]]);plate(c,wing,PAL.dark,34);
-  plate2(c,[[-5,-12],[-14,-25],[-22,-29],[-23,-23],[-15,-12]],PAL.mid,30,{b:1.2,dx:.4,dy:.6});lines(c,[[0,-10,-18,-28],[-24,-9,-29,-30],[-9,-9,-19,-26]]);rivets(c,rl(-6,-11.5,-21,-28,7));vent(c,-21,-20,6,2.4,6);
-  stripe(c,[[-16,-27],[-24,-31.5],[-26.5,-30],[-19,-25.5]],CYS);gun(c,-6,-15,22,1.5);
-  plate2(c,[[-16,-32],[-16,-36],[-34,-36],[-35.5,-34],[-34,-32]],PAL.steel,36,{b:1});hazard(c,-34,-35.6,2.6,3.2);
-  bell(c,-56,0,9,11,CY);
-  const fus=mir([[50,0],[44,-2.6],[30,-6],[12,-8.5],[-12,-9.5],[-36,-8.8],[-47,-6.5]]);plate(c,fus,PAL.steel,10);vent(c,-34,-8.4,9,1.8,7);
-  plate(c,mir([[32,-2.6],[14,-4.6],[-16,-5.4],[-36,-4.2],[-40,-2]]),PAL.light,6,{b:1,dx:.3,dy:.5});
-  lines(c,[[10,-8,10,-4.6],[-24,-9.2,-24,-5],[18,-5.4,-34,-6.8]]);greeble(c,-41,-3.6,8,3,7,5);rivets(c,rl(28,-4.4,-30,-7.4,10));
-  decal(c,'SF-01',-4,7.1,2.4);boxes(c,[[40,-1.2,4,2.4]],'#2a313a',false);
-  canopy(c,26,0,10,3.8);if(!o.noTurret)turret(c,-8,0,5.8);
-  antenna(c,-30,-4.5,9,Math.PI+.18,true);antenna(c,-34,4,6,Math.PI-.1);
-  spec(c,-36,38,-1.6,.7);grime(c,fus,-48,-22,.4,3);grime(c,wing,-34,-12,.35,4);
-  nav(c,-34,-35.5,RED);nav(c,-34,35.5,GRN);nav(c,49,0,WHT)}},
-{n:'Faucon',cls:'Intercepteur',len:34,desc:'Aile delta, deux tuyères, canons d\'aile longs. La meilleure puissance de feu à courte portée pour sa taille.',st:[160,90,190,10,110,60],sl:'3 armes · 1 module',u:'Niveau 5 · 10 insignes',calls:[['Cockpit',26,0,'l'],['Canons d\'aile',10,-31,'l'],['Plans canard',28,13,'r'],['Radar dorsal',-30,0,'r'],['Double tuyère',-56,6.5,'r']],
- draw(c){const wing=mir([[22,-8],[-20,-44],[-34,-47],[-40,-41],[-30,-10]]);plate(c,wing,PAL.dark,47);
-  plate2(c,[[8,-14],[-16,-36],[-26,-40],[-28,-33],[-14,-14]],PAL.mid,40,{b:1.2,dx:.4,dy:.6});lines(c,[[6,-15,-28,-41],[-14,-11,-35,-40],[-30,-12,-37,-40],[-4,-11,-20,-34]]);rivets(c,rl(4,-16,-22,-38,9));
-  vent(c,-24,-25,7,3,7);stripe(c,[[-18,-33],[-29,-40],[-32,-37],[-22,-30]],CYS);hazard(c,-36,-41,4,1.4);
-  gun(c,-10,-31,34,2.2);plate2(c,[[-6,-28.6],[-6,-33.4],[-20,-33.4],[-22,-31],[-20,-28.6]],PAL.steel,33,{b:1});
-  plate(c,mir([[36,-4],[27,-16],[21,-16],[20,-5]]),PAL.dark,16);lines(c,[[27,-6,24,-15]]);
-  bell(c,-56,-6.5,8,7,CY);bell(c,-56,6.5,8,7,CY);
-  const fus=mir([[50,0],[40,-3.6],[20,-8],[-16,-10.5],[-40,-10],[-49,-7]]);plate(c,fus,PAL.steel,11);
-  plate(c,mir([[34,-3],[16,-5.5],[-18,-6.5],[-40,-5]]),PAL.light,7,{b:1,dx:.3,dy:.5});vent(c,-38,-9.6,10,2,8);
-  lines(c,[[4,-9,4,-6],[-18,-10.5,-18,-6.5],[16,-6,-42,-8]]);greeble(c,-45,-4.5,10,3.5,8,9);rivets(c,rl(30,-4.4,-36,-8.6,12));
-  decal(c,'12',-20,27,5,Math.PI/2);decal(c,'FA',-20,-27,5,-Math.PI/2);
-  canopy(c,26,0,11,4.2);dish(c,-30,0,3.4);antenna(c,-44,-3,7,Math.PI+.2,true);
-  spec(c,-40,40,-1.8,.8);grime(c,fus,-50,-24,.4,6);grime(c,wing,-40,-14,.35,7);
-  nav(c,-38,-45,RED);nav(c,-38,45,GRN);nav(c,49,0,WHT)}},
-{n:'Bastion',cls:'Corvette',len:52,desc:'Plaques de blindage rivetées, tourelle dorsale lourde et deux nacelles moteur. Encaisse ce que les autres esquivent.',st:[420,200,150,6,170,150],sl:'3 armes · 2 modules',u:'Niveau 12 · 30 insignes',calls:[['Pont blindé',40,0,'l'],['Plaques de blindage',-16,-13,'l'],['Nacelle moteur',-46,-27,'l'],['Tourelle principale',14,0,'r'],['Antenne de liaison',-46,11,'r']],
- draw(c){bell(c,-53,-27,8,7,CY);bell(c,-53,27,8,7,CY);
-  const spon=mir([[14,-20],[8,-31],[-34,-34],[-45,-30],[-45,-22]]);plate(c,spon,PAL.dark,34);
-  plate2(c,[[6,-29],[-32,-31.5],[-40,-28.5],[-40,-23],[4,-23]],PAL.mid,32,{b:1.2,dx:.4,dy:.6});lines(c,[[-2,-23,-4,-30],[-12,-23,-13,-31],[-22,-23,-23,-31.5],[-32,-23,-33,-31.5]]);
-  rivets(c,rl(4,-29.6,-38,-31.6,10));vent(c,-30,-27.6,10,2.6,8);stripe(c,[[4,-31],[-32,-33.2],[-33,-32],[3,-30]],CYS);hazard(c,-44,-29,2,6);
-  bell(c,-61,-8,9,8,CY);bell(c,-61,0,9,8,CY);bell(c,-61,8,9,8,CY);
-  const hull=mir([[50,-7],[44,-15],[20,-22],[-28,-24.5],[-44,-21],[-52,-13]]);plate(c,hull,PAL.steel,25);
+{n:'Moucheron',cls:'Intercepteur léger',len:24,desc:'Le vaisseau de départ, taillé pour la chasse : railguns en bout d\'aile, canons de proue, tourelle automatique sur le dos. Vire sec ; un tir de trop le met en pièces.',st:[100,60,200,12,60,40],sl:'2 armes · 1 module',u:'Vaisseau de départ, grade Cadet',calls:[['Canons de proue',44,-5.8,'l'],['Cockpit',26,-2,'l'],['Railguns d\'aile',12,-35.6,'l'],['Tourelle automatique',-8,0,'r'],['Évents thermiques',-34,6,'r'],['Tuyère ionique',-57,0,'r']],
+ draw(c,o={}){plate2(c,[[-30,-5],[-52,-16],[-57,-15],[-44,-4]],PAL.gd,16,{b:1.4});lines(c,[[-36,-6,-52,-15]]);
+  bell(c,-50,-8.5,5,4,CY);bell(c,-56,0,10,11,CY);
+  const wing=mir([[4,-8],[-14,-26],[-22,-33],[-30,-34],[-28,-27],[-34,-22],[-33,-7]]);plate(c,wing,PAL.gm,34);
+  plate2(c,[[-6,-11],[-17,-23],[-24,-29],[-26,-25],[-20,-11]],PAL.ga,29,{b:1.2,dx:.4,dy:.6});
+  lines(c,[[0,-10,-20,-30],[-22,-11,-27,-26],[-28,-27,-33,-22]]);rivets(c,rl(-7,-12,-21,-26,6));
+  chev(c,-10,-17,3.6,REDM,2);heat(c,-31,-19.5,4,2.4,4);
+  plate2(c,[[8,-33.6],[8,-37.4],[-30,-38],[-33,-35.8],[-30,-33.6]],PAL.gd,38,{b:1});rail(c,6,-35.6,14,1.3);hazard(c,-29,-37.4,3,3.4);
+  plate2(c,[[16,-6],[8,-10.5],[-10,-11],[-12,-6]],PAL.gd,11,{b:1.2,dx:.4,dy:.6});boxes(c,[[12.5,-9.4,2.4,3]],'#05070a');
+  const fus=mir([[54,0],[42,-2.2],[28,-4.6],[10,-6.8],[-10,-7.6],[-32,-7.4],[-44,-5.8],[-49,-3.5]]);plate(c,fus,PAL.gm,8);
+  plate(c,mir([[36,-1.6],[22,-3.4],[-4,-4.4],[-30,-4.2],[-42,-2]]),PAL.ga,5,{b:1,dx:.3,dy:.5});
+  gun(c,18,-5.8,32,1.2);heat(c,-38,-6.8,8,1.6,5);seam(c,[[[30,-4.4],[8,-6.6],[-30,-7.1]]]);
+  greeble(c,-44,-3,8,2.6,7,5);rivets(c,rl(26,-3.9,-28,-6.6,9));lines(c,[[10,-6.6,10,-4.2],[-20,-7.5,-20,-4.3]]);
+  visor(c,mir([[38,0],[31,-2.6],[17,-3.2],[12,-2]]));
+  decal(c,'07',-22,21,6,Math.PI/2,PAINT);tally(c,6,5,4);
+  if(!o.noTurret)turret(c,-8,0,5.6);antenna(c,-36,-4,9,Math.PI+.15,true);
+  spec(c,-40,40,-1.5,.7);grime(c,fus,-50,-24,.45,3);grime(c,wing,-34,-12,.4,4);
+  nav(c,-31,-35.8,RED);nav(c,-31,35.8,GRN);nav(c,53,0,WHT)}},
+{n:'Faucon',cls:'Chasseur lourd',len:34,desc:'Aile delta à bord de fuite dentelé, deux canons lourds d\'emplanture, missiles sous voilure, ailerons en lame. La meilleure puissance de feu à courte portée pour sa taille.',st:[160,90,190,10,110,60],sl:'3 armes · 1 module',u:'Grade Lieutenant (niv. 5) · 10 insignes',calls:[['Cockpit',34,-2,'l'],['Canons lourds',14,-13,'l'],['Missiles',-12,-30,'l'],['Plans canard',43,12,'r'],['Évents thermiques',-35,20,'r'],['Double tuyère',-58,6,'r']],
+ draw(c){plate2(c,[[-32,-8],[-54,-24],[-60,-23],[-46,-7]],PAL.gd,24,{b:1.4});lines(c,[[-38,-9,-55,-22]]);
+  bell(c,-57,-6,8,7.5,CY);bell(c,-57,6,8,7.5,CY);
+  const wing=mir([[24,-9],[-6,-28],[-28,-48],[-35,-50],[-34,-42],[-40,-38],[-38,-31],[-44,-27],[-42,-10]]);plate(c,wing,PAL.gm,50);
+  plate2(c,[[8,-14],[-12,-28],[-26,-41],[-30,-37],[-28,-29],[-14,-14]],PAL.ga,41,{b:1.2,dx:.4,dy:.6});
+  lines(c,[[6,-15,-28,-46],[-16,-11,-30,-38],[-32,-12,-38,-30]]);rivets(c,rl(4,-16,-24,-40,9));
+  heat(c,-38,-22,5,3,4);chev(c,-24,-44,3.4,REDM,2);hazard(c,-37,-47,3,1.4);
+  missile(c,-24,-34,16,2);missile(c,-20,-26,16,2);
+  plate2(c,[[12,-10.5],[10,-15.6],[-16,-16],[-18,-10.5]],PAL.gd,16,{b:1.2,dx:.4,dy:.6});rail(c,-4,-13,38,2.2);
+  plate2(c,[[47,-3],[45,-12.5],[41,-13.5],[36,-4]],PAL.gd,13,{b:1.2});lines(c,[[42,-5,43,-12]]);
+  const fus=mir([[56,0],[44,-3.2],[26,-7],[2,-9.6],[-28,-10],[-46,-8],[-52,-5]]);plate(c,fus,PAL.gm,11);
+  plate(c,mir([[38,-2.6],[18,-5],[-18,-6.4],[-42,-4.6]]),PAL.ga,7,{b:1,dx:.3,dy:.5});
+  heat(c,-40,-9.4,10,2,6);seam(c,[[[34,-5.6],[2,-9],[-40,-9]]]);
+  lines(c,[[4,-9.4,4,-5.6],[-18,-10,-18,-6.4]]);greeble(c,-46,-4,10,3.4,8,9);rivets(c,rl(30,-5,-36,-8.6,12));
+  visor(c,mir([[44,0],[36,-3],[22,-3.8],[17,-2.4]]));tally(c,12,6.6,6);
+  decal(c,'FA-12',-22,30,4.4,Math.PI/2,PAINT);dish(c,-30,0,3.2);antenna(c,-44,-3,7,Math.PI+.2,true);
+  spec(c,-42,44,-1.8,.8);grime(c,fus,-52,-24,.45,6);grime(c,wing,-42,-14,.4,7);
+  nav(c,-34,-49,RED);nav(c,-34,49,GRN);nav(c,55,0,WHT)}},
+{n:'Bastion',cls:'Canonnière',len:52,desc:'Coin blindé à proue d\'éperon, deux canons de flanc sur sponsons, silos à missiles et tourelles lourdes. Encaisse ce que les autres esquivent, et rend coup pour coup.',st:[420,200,150,6,170,150],sl:'3 armes · 2 modules',u:'Grade Commandant (niv. 12) · 30 insignes',calls:[['Éperon',56,0,'l'],['Canons de flanc',30,-29.5,'l'],['Silos à missiles',-16,-16,'l'],['Nacelle moteur',-50,-29,'l'],['Passerelle',40,4,'r'],['Tourelle principale',14,0,'r'],['Tourelle arrière',-28,0,'r'],['Triple tuyère',-63,8,'r']],
+ draw(c){bell(c,-52,-29,8,7,CY);bell(c,-52,29,8,7,CY);
+  const spon=mir([[20,-23],[14,-34],[-34,-36],[-46,-32],[-46,-23]]);plate(c,spon,PAL.gd,36);
+  plate2(c,[[12,-26],[8,-32],[-32,-33.6],[-40,-30.6],[-40,-26]],PAL.gm,34,{b:1.2,dx:.4,dy:.6});
+  lines(c,[[-8,-26,-9,-33.2],[-20,-26,-21,-33.4]]);rivets(c,rl(8,-32.4,-36,-33.8,10));
+  heat(c,-37,-30.6,6,2.4,4);hazard(c,-45,-31,2,6);
+  plate2(c,[[22,-27],[22,-32],[-4,-32.4],[-6,-29.5],[-4,-26.6]],PAL.ga,32,{b:1});rail(c,-2,-29.5,40,3);
+  bell(c,-62,-8,9,8,CY);bell(c,-62,0,9,8,CY);bell(c,-62,8,9,8,CY);
+  const hull=mir([[54,0],[50,-5],[34,-14],[10,-23],[-30,-25.5],[-46,-21],[-54,-13],[-56,-5]]);plate(c,hull,PAL.gm,25);
   const pl={b:1.3,dx:.45,dy:.7};
-  plate2(c,[[42,-6],[38,-13],[22,-17],[22,-6]],PAL.light,17,pl);plate2(c,[[18,-6],[18,-18],[-2,-19.5],[-2,-6]],PAL.light,20,pl);plate2(c,[[-6,-6],[-6,-19.8],[-26,-21],[-26,-6]],PAL.light,21,pl);plate2(c,[[-30,-6],[-30,-21],[-42,-19],[-47,-12],[-47,-6]],PAL.light,21,pl);
-  rivets(c,rl(40,-7,24,-7,5));rivets(c,rl(16,-17,0,-18.4,5));rivets(c,rl(-8,-18.8,-24,-19.8,5));rivets(c,rl(-32,-19.8,-44,-16.6,4));
-  boxes(c,[[-50,-4.4,90,8.8]],'#1a2028',false);greeble(c,-49,-4,88,4,26,11);vent(c,-20,-4,12,2,9);
-  lights(c,14,-24,-21.4,8);hazard(c,44,-2.6,3,5.2,false);decal(c,'BSN-3',-14,13,3.6);decal(c,'BSN-3',-14,-13,3.6);
-  canopy(c,40,0,3.6,8.5);turret(c,14,0,7.5);turret(c,-24,0,6,Math.PI);dish(c,-38,-11,3.2);antenna(c,-40,11,10,Math.PI*.96,true);
-  spec(c,-46,44,-3.5,1);grime(c,hull,-53,-18,.45,12);grime(c,spon,-46,-8,.4,13);
-  nav(c,-38,-34,RED);nav(c,-38,34,GRN);nav(c,49,0,WHT)}},
-{n:'Héron',cls:'Frégate',len:74,desc:'Longue épine dorsale hublotée, ailes porteuses de baies à drones, nacelles porte-missiles. Combat à distance et laisse ses drones faire le reste.',st:[520,320,140,5,240,220],sl:'4 armes · 3 modules',u:'Niveau 20 · 80 insignes',calls:[['Hublots',10,-6,'l'],['Baies de drones',-9,-27,'l'],['Tourelle de proue',28,0,'r'],['Radar',-16,0,'r'],['Nacelle porte-missiles',-10,44,'r']],
- draw(c){bell(c,-32,-43,7,6,CY);bell(c,-32,43,7,6,CY);
-  const wing=mir([[10,-7],[2,-38],[-16,-42],[-24,-38],[-22,-8]]);plate(c,wing,PAL.dark,42);
-  for(const y of[-30,-20]){hazard(c,-15,y-.8,12,7.6);boxes(c,[[-14,y,10,6]],'#060c14');lights(c,-13,-5,y+3,4,CY)}
-  lines(c,[[4,-11,-20,-11],[0,-36,-22,-36]]);rivets(c,rl(7,-9,1,-37,8));
-  const pod=[[8,-37],[6,-47],[-26,-48.5],[-28,-37]];plate2(c,pod,PAL.steel,48);plate2(c,[[2,-39],[0,-45.5],[-22,-46.6],[-22,-39]],PAL.light,47,{b:1,dx:.3,dy:.5});
-  stripe(c,[[2,-46.2],[-20,-47],[-20,-45.8],[2,-45]],CYS);greeble(c,-24,-45.6,9,6,7,21);boxes(c,[[4,-44.6,5,1.1],[4,-42.6,5,1.1],[4,-40.6,5,1.1]],'#3b434d');
+  plate2(c,[[46,-4],[34,-11],[22,-15],[22,-5]],PAL.ga,15,pl);plate2(c,[[18,-5],[18,-17],[-2,-21],[-2,-5]],PAL.ga,21,pl);plate2(c,[[-6,-5],[-6,-21.4],[-26,-23],[-26,-5]],PAL.ga,23,pl);plate2(c,[[-30,-5],[-30,-22.6],[-43,-19.5],[-50,-12],[-50,-5]],PAL.ga,22,pl);
+  plate2(c,[[58,-1.2],[46,-8],[40,-7.6],[52,-1.2]],PAL.gd,8,{b:1});
+  rivets(c,rl(42,-6,24,-6,5));rivets(c,rl(16,-16.4,0,-19.6,5));rivets(c,rl(-8,-20.4,-24,-21.8,5));rivets(c,rl(-32,-21,-44,-17.8,4));
+  boxes(c,[[-52,-4.2,96,8.4]],'#141920',false);greeble(c,-51,-3.8,94,3.8,28,11);
+  cells(c,-22,-19.5,4,2,2.6);heat(c,-48,-11,6,2.2,4);lights(c,16,-2,-19,5);
+  seam(c,[[[48,-4.6],[34,-13],[10,-21.6],[-30,-24]]]);chev(c,10,-10,3,REDM,3);
+  hazard(c,46,-2.4,3,4.8,false);decal(c,'BSN-3',-38,-14,3.6,0,PAINT);chev(c,-36,14,3,REDM,3,false);
+  visor(c,[[44,-2],[44,2],[38,6.5],[36,6.5],[36,-6.5],[38,-6.5]]);
+  turret(c,14,0,8);turret(c,-28,0,6.2,Math.PI);dish(c,-44,-14,3);antenna(c,-46,14,10,Math.PI*.96,true);
+  spec(c,-48,46,-3.4,1);grime(c,hull,-56,-18,.5,12);grime(c,spon,-46,-6,.45,13);
+  nav(c,-40,-35,RED);nav(c,-40,35,GRN);nav(c,57,0,WHT)}},
+{n:'Héron',cls:'Frégate lance',len:74,desc:'Une lance : canon spinal qui dépasse la proue, ailes inversées porteuses de silos à missiles et de baies à drones. Frappe de loin, avant d\'être vue.',st:[520,320,140,5,240,220],sl:'4 armes · 3 modules',u:'Grade Capitaine de vaisseau (niv. 20) · 80 insignes',calls:[['Canon spinal',58,0,'l'],['Ailes inversées',8,-30,'l'],['Silos à missiles',-16,-42,'l'],['Tourelle de nacelle',10,41,'r'],['Baies de drones',-12,22,'r'],['Passerelle',-30,0,'r'],['Tuyères',-62,5.5,'r']],
+ draw(c){bell(c,-40,-41,7,6,CY);bell(c,-40,41,7,6,CY);
+  const wing=mir([[-2,-8],[18,-30],[16,-35],[-8,-39],[-30,-37],[-34,-9]]);plate(c,wing,PAL.gm,39);
+  plate2(c,[[2,-12],[14,-28],[10,-32],[-10,-35],[-24,-32],[-26,-12]],PAL.ga,35,{b:1.2,dx:.4,dy:.6});
+  for(const y of[-28,-19]){hazard(c,-19,y-.8,13,7.4);boxes(c,[[-18,y,11,5.8]],'#04080d');lights(c,-16.5,-8.5,y+2.9,4,CY)}
+  lines(c,[[-2,-10,14,-30],[-30,-12,-30,-35]]);rivets(c,rl(-1,-11,13,-29,7));
+  plate2(c,[[30,-41.5],[20,-46],[-34,-47],[-38,-38.5],[20,-37]],PAL.gd,47);cells(c,-30,-45.4,8,2,2.4);heat(c,-37,-45,4,6,3);
+  stripe(c,[[19,-45.4],[0,-46.2],[0,-45.2],[19,-44.4]],CYS);turret(c,10,-41.6,3.4,-.2);turret(c,10,41.6,3.4,.2);
   bell(c,-61,-5.5,8,7,CY);bell(c,-61,5.5,8,7,CY);
-  const spine=mir([[50,0],[42,-5],[12,-7.5],[-30,-8.5],[-46,-10.5],[-53,-6]]);plate(c,spine,PAL.steel,11);
-  plate(c,mir([[40,-2.8],[12,-4.6],[-30,-5],[-46,-3.5]]),PAL.light,6,{b:1,dx:.3,dy:.5});lights(c,34,-26,-6.2,14);
-  lines(c,[[30,-6,30,-4.6],[0,-7.6,0,-5],[-24,-8.4,-24,-5]]);vent(c,-45,-9.8,10,2,8);greeble(c,-50,-3.4,14,3,9,23);rivets(c,rl(38,-3.4,-40,-4.4,14));
-  decal(c,'HR-20',-7,25,3.2,Math.PI/2);decal(c,'HR-20',-7,-25,3.2,-Math.PI/2);
-  canopy(c,42,0,7,2.8);turret(c,28,0,4.4);turret(c,-38,0,4.4,Math.PI);dish(c,-16,0,3.6);antenna(c,-50,-3,8,Math.PI+.2,true);antenna(c,-50,3,8,Math.PI-.2);
-  spec(c,-46,46,-1.8,.8);grime(c,spine,-53,-20,.4,24);grime(c,wing,-24,-4,.35,25);
-  nav(c,-10,-48.4,RED);nav(c,-10,48.4,GRN);nav(c,49,0,WHT)}},
-{n:'Léviathan',cls:'Croiseur',len:120,desc:'Une forteresse : batteries latérales, hangar, tour de commandement et six tuyères. Lent à virer, terrible de flanc.',st:[1400,600,90,2.5,500,500],sl:'6 armes · 4 modules',u:'Niveau 30 · 200 insignes',calls:[['Batteries latérales',4,-22,'l'],['Tour de commandement',-15,0,'l'],['Tourelles de proue',30,0,'r'],['Hangar',-5,11,'r'],['Six tuyères',-61,10.5,'r']],
- draw(c){for(const y of[-17,-10.5,-3.5,3.5,10.5,17])bell(c,-62,y,9,6,CY);
-  const spon=mir([[26,-12],[22,-25],[-30,-27.5],[-38,-24],[-38,-17]]);plate(c,spon,PAL.dark,28);
-  plate2(c,[[20,-19],[18,-24],[-28,-26],[-34,-23],[-34,-19]],PAL.mid,26,{b:1,dx:.3,dy:.5});
-  for(const x of[14,4,-6,-16,-26]){turret(c,x,-22,3.3,-Math.PI/2);turret(c,x,22,3.3,Math.PI/2)}
-  stripe(c,[[20,-26],[-29,-28],[-30,-26.8],[20,-24.9]],CYS);rivets(c,rl(22,-18.2,-34,-18.2,14));hazard(c,-37.5,-23.5,2,5);
-  const hull=mir([[50,0],[45,-5],[32,-11],[12,-15.5],[-20,-18],[-40,-20],[-50,-17],[-54,-9]]);plate(c,hull,PAL.steel,20);
+  const spine=mir([[50,0],[44,-4.6],[20,-7],[-26,-8.5],[-46,-10.5],[-54,-6]]);plate(c,spine,PAL.gm,11);
+  plate(c,mir([[40,-4.2],[14,-5.6],[-26,-6],[-46,-4]]),PAL.ga,6,{b:1,dx:.3,dy:.5});
+  heat(c,-46,-9.8,10,2,6);greeble(c,-52,-3.4,12,3,9,23);lights(c,34,-20,-6.6,10);
+  plate2(c,[[64,-1.4],[64,-3.6],[-24,-3.8],[-26,-1.4]],PAL.gd,4,{b:1});
+  seam(c,[[[62,0],[-22,0]]],CY,false);for(let x=-14;x<60;x+=9)boxes(c,[[x,-4.3,1.6,2.9]],'#2a313a');glow(c,64,0,8,CY,.85);
+  plate(c,[[-26,-5.5],[-26,5.5],[-40,7],[-40,-7]],PAL.gd,7,{b:2,dx:.8,dy:1.2});visor(c,[[-26.6,-3.6],[-26.6,3.6],[-29.4,4.4],[-29.4,-4.4]]);dish(c,-35,0,2.8);
+  antenna(c,-50,-3,8,Math.PI+.2,true);antenna(c,-50,3,8,Math.PI-.2);
+  decal(c,'HR-20',-8,26,3.2,Math.PI/2,PAINT);chev(c,-4,-14.5,2.6,REDM,2);
+  spec(c,-46,46,-2,.8);grime(c,spine,-55,-20,.45,24);grime(c,wing,-30,-4,.4,25);
+  nav(c,-36,-47.5,RED);nav(c,-36,47.5,GRN);nav(c,29,-41.5,WHT);nav(c,29,41.5,WHT)}},
+{n:'Léviathan',cls:'Cuirassé',len:120,desc:'Une forteresse en pointe de flèche : canon spinal logé dans la fourche de proue, batteries de flanc, silos, tour de commandement et six tuyères. Lent à virer, dévastateur de face.',st:[1400,600,90,2.5,500,500],sl:'6 armes · 4 modules',u:'Grade Contre-amiral (niv. 30) · 200 insignes',calls:[['Canon spinal',60,0,'l'],['Tourelles lourdes',14,-10,'l'],['Batteries de flanc',-20,-24,'l'],['Silos à missiles',-40,-12,'l'],['Fourche de proue',52,7,'r'],['Hangar',-6,10,'r'],['Tour de commandement',-24,0,'r'],['Six tuyères',-64,10.5,'r']],
+ draw(c){for(const y of[-17,-10.5,-3.5,3.5,10.5,17])bell(c,-63,y,9,6,CY);
+  const hull=mir([[36,0],[36,-4.2],[60,-5],[60,-9.5],[46,-13],[24,-18],[0,-24],[-26,-29],[-44,-29],[-54,-22],[-58,-12],[-58,-3]]);plate(c,hull,PAL.gm,29);
   const pl={b:1.2,dx:.4,dy:.6};
-  plate(c,mir([[44,-3],[32,-7.5],[18,-10],[18,-3]]),PAL.light,10,pl);plate(c,mir([[14,-4],[14,-12.5],[-16,-14.5],[-16,-4]]),PAL.light,14,pl);plate(c,mir([[-20,-4],[-20,-15],[-46,-16],[-50,-9],[-50,-4]]),PAL.light,16,pl);
-  vent(c,-44,-14.2,10,2.4,9);vent(c,-10,-12.6,8,2,7);lights(c,40,22,-5.8,6);lights(c,12,-14,-11.6,10);lights(c,-22,-44,-13.4,9);
-  boxes(c,[[-12,8.2,14,4.6]],'#04070b',false);hazard(c,-12,12.8,14,1,false);lights(c,-10,0,10.5,5,CY,false);
-  rivets(c,rl(44,-3.6,18,-9.6,6));rivets(c,rl(14,-12,-16,-14,8));rivets(c,rl(-20,-14.6,-46,-15.6,9));lines(c,[[32,-7.5,32,-11],[0,-13.6,0,-16.5],[-30,-15.4,-30,-19]]);
-  greeble(c,-50,-3.6,94,3.4,34,31);
-  plate(c,[[-4,-7],[-4,7],[-26,9],[-26,-9]],PAL.dark,9,{b:3,dx:1.2,dy:1.8,a:.75});plate(c,[[-8,-5],[-8,5],[-22,6.5],[-22,-6.5]],PAL.steel,7,{b:1.5,dx:.6,dy:.9});
-  lights(c,-11,-20,-4.4,5);canopy(c,-6.2,0,1.6,4.4);dish(c,-17,0,3);antenna(c,-24,-3,10,Math.PI+.3,true);antenna(c,-24,3,12,Math.PI-.25);
-  turret(c,36,0,5.2);turret(c,24,0,5.8);turret(c,-36,0,5,Math.PI);
-  decal(c,'LV-07',6,-8.6,3);decal(c,'LÉVIATHAN',-34,9.6,2.4);
-  spec(c,-50,46,-2.4,1);grime(c,hull,-55,-22,.45,33);grime(c,spon,-38,-12,.4,34);
-  nav(c,-32,-27.5,RED);nav(c,-32,27.5,GRN);nav(c,50,0,WHT);nav(c,-50,-17.5,WHT);nav(c,-50,17.5,WHT)}}];
+  plate2(c,[[56,-6],[56,-8.8],[44,-11.6],[38,-10],[38,-6]],PAL.ga,10,{b:1});plate2(c,[[34,-5],[34,-12],[22,-15.6],[10,-18],[10,-5]],PAL.ga,18,pl);
+  plate2(c,[[6,-5],[6,-19.4],[-18,-24.8],[-18,-5]],PAL.ga,25,pl);plate2(c,[[-22,-5],[-22,-25.6],[-42,-25.6],[-50,-19],[-50,-5]],PAL.ga,26,pl);
+  rivets(c,rl(32,-11,12,-16.6,7));rivets(c,rl(4,-18.6,-16,-23.6,7));rivets(c,rl(-24,-24.8,-40,-24.8,6));
+  lines(c,[[22,-15.6,22,-18],[-6,-21.6,-6,-26.4],[-34,-25.6,-34,-29]]);
+  for(const[x,y]of[[4,-18],[-8,-21],[-20,-24.2],[-32,-25.2],[-44,-24.4]]){turret(c,x,y,2.6,-Math.PI/2);turret(c,x,-y,2.6,Math.PI/2)}
+  cells(c,-46,-16,4,3,2.4);heat(c,-56,-11,3,6,3);chev(c,30,-8.5,2.4,REDM,3);
+  boxes(c,[[-14,7.4,16,5]],'#04070b',false);hazard(c,-14,12.4,16,1,false);lights(c,-12,0,9.9,5,CY,false);
+  seam(c,[[[58,-9.2],[46,-12.6],[24,-17.4],[0,-23.4],[-26,-28.4],[-44,-28.4]]]);lights(c,-24,-40,-19.4,6);
+  plate(c,[[40,-3.8],[40,3.8],[8,4.8],[6,-4.8]],PAL.gd,5,{b:1.4});gun(c,20,0,44,5,false);
+  c.save();c.globalCompositeOperation='lighter';for(let x=30;x<60;x+=7){c.fillStyle=`rgba(${CY},.95)`;c.fillRect(x,-3.1,1.3,6.2);glow(c,x+.6,0,4,CY,.35)}c.restore();glow(c,64,0,11,CY,.9);
+  turret(c,14,-10,5);turret(c,14,10,5);turret(c,52,-7.2,2,0);turret(c,52,7.2,2,0);
+  plate(c,[[-8,-7],[-8,7],[-34,9.5],[-34,-9.5]],PAL.gd,10,{b:3,dx:1.2,dy:1.8,a:.75});plate(c,[[-12,-5],[-12,5],[-28,6.5],[-28,-6.5]],PAL.gm,7,{b:1.5,dx:.6,dy:.9});
+  visor(c,[[-11.6,-4],[-11.6,4],[-14.2,4.6],[-14.2,-4.6]]);lights(c,-17,-26,-5.6,5);dish(c,-21,0,3);antenna(c,-30,-3,12,Math.PI+.3,true);antenna(c,-30,3,14,Math.PI-.25);
+  turret(c,-46,0,5.4,Math.PI);decal(c,'LV-07',-6,-13,3.4,0,PAINT);decal(c,'LÉVIATHAN',-36,18,2.4,0,PAINT);
+  spec(c,-54,56,-2.6,1);grime(c,hull,-59,-20,.5,33);
+  nav(c,-44,-29.5,RED);nav(c,-44,29.5,GRN);nav(c,60,-7.2,WHT);nav(c,60,7.2,WHT)}}];
 const DRONE={draw(c){for(let i=0;i<3;i++){c.save();c.rotate(i*TAU/3);plate(c,[[14,-7],[44,-2],[48,0],[44,2],[14,7]],PAL.rust,7,{b:1.5});c.fillStyle='rgba(229,72,59,.85)';c.fillRect(28,-1,10,2);c.fillStyle='#160f0c';c.fillRect(44,-.8,5,1.6);rivets(c,rl(18,-5,40,-1.6,4));c.restore()}
  const core=ell(0,0,19,19,36);plate(c,core,PAL.rust,19);c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=.6;c.beginPath();c.arc(0,0,14,0,TAU);c.stroke();
  for(let i=0;i<8;i++){c.save();c.rotate(i*TAU/8+.2);c.fillStyle='#0d0907';c.fillRect(14.6,-1.2,3,2.4);c.restore()}
@@ -406,7 +467,7 @@ function stationSprites(q){const S0=560,ring=document.createElement('canvas');ri
 const ST=stationSprites(Math.min(3,DPR()*1.6));
 
 /* ===== static sections ===== */
-const SW=[['Vide','#04070d','fond de l\'espace'],['Panneau','#152131','interface'],['Acier','#a7b5c4','coques'],['Cyan','#4fc3f7','à soi, bouclier, XP'],['Rouge','#e5483b','ennemis, tirs'],['Or','#e9b65a','butin, récompenses']];
+const SW=[['Vide','#04070d','fond de l\'espace'],['Panneau','#152131','interface'],['Acier canon','#6f7c8c','coques'],['Cyan','#4fc3f7','à soi, bouclier, XP'],['Rouge','#e5483b','ennemis, tirs'],['Or','#e9b65a','butin, récompenses']];
 $('sw').innerHTML=SW.map(([n,c,u])=>`<div class="sw"><i style="background:${c}"></i><div>${n}<small>${c} · ${u}</small></div></div>`).join('');
 $('rar').innerHTML=[['Commun','--common'],['Peu commun','--ok'],['Rare','--rare'],['Épique','--epic'],['Légendaire','--gold']].map(([n,v])=>`<span style="color:var(${v})">${n}</span>`).join('');
 const ZN=[['Ceinture d\'Origine','1–5','drones, pillards isolés','départ','#4fc3f7',62],['Champ de débris','5–12','essaims, tourelles','niveau 5','#5fd38d',112],['Nébuleuse Cendre','12–20','chasseurs furtifs, frégates','niveau 12 + corvette','#e9b65a',165],['Frontière','20–30','escadres, élites','niveau 20 + frégate','#f07c3e',218],['L\'Abysse','30+','entités, boss errants','niveau 30 + croiseur','#e5483b',268]];
@@ -423,7 +484,10 @@ const MIS=[['hunt','Détruire 15 drones','Ceinture d\'Origine',15,15,['1 200 cr�
 $('mis').innerHTML=MIS.map(m=>`<div class="mis${m[3]>=m[4]?' done':''}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[m[0]]}</svg><b>${m[1]}${m[3]>=m[4]?' · terminée':''}</b><div class="z">${m[2]} · ${m[3]} / ${m[4]}</div><div class="prog"><i style="width:${m[3]/m[4]*100}%"></i></div><div class="rew">${m[5].map((r,i)=>`<span style="color:${['var(--gold)','var(--cy)','var(--ink)'][i]}">${r}</span>`).join('')}</div></div>`).join('');
 $('pips').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<4?'on':''}"></i>`).join('');
 $('slots').innerHTML=[['Arme 1','Canon à impulsions Mk II','sel','var(--rare)'],['Arme 2','Lance-missiles léger','','var(--ok)'],['Module','Propulseur auxiliaire','','var(--common)'],['Bouclier','Bouclier Égide','','var(--ok)']].map(s=>`<div class="slot ${s[2]}"><small>${s[0]}</small><span style="color:${s[3]}">${s[1]}</span></div>`).join('');
-$('todo').innerHTML=[['Pilotage','Déplacement au clic, lent, caméra zoomée sur le vaisseau : le rythme convient-il ?'],['Vaisseaux','Niveau de détail, silhouettes et noms des cinq coques.'],['Direction artistique','Science-fiction sombre et réaliste, métal ombré, interface à liseré cyan.'],['Rythme','Ennemis peu nombreux, passifs tant qu\'on ne s\'approche pas : le calme est-il bon, ou trop ?'],['Mort','Perte de la soute au retour à la station, ou aucune perte ?'],['Missions','Trois par jour avec série de 7 jours, ou davantage avec un plafond d\'insignes ?'],['Technique','Canvas 2D sans moteur, Preact pour les écrans, sauvegarde locale versionnée.']].map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
+$('ranks').innerHTML=GRADES.map((g,i)=>`<div class="rank${i>=7?' flag':''}"><canvas data-g="${i}" aria-hidden="true"></canvas><b>${g[0]}</b><small>niveau ${g[1]}</small><span>${g[2]}</span></div>`).join('');
+function drawRanks(){const q=DPR();document.querySelectorAll('#ranks canvas').forEach(cv=>{cv.width=56*q;cv.height=64*q;const c=cv.getContext('2d');c.setTransform(q,0,0,q,0,0);insig(c,+cv.dataset.g,28,32,60)})}
+drawRanks();
+$('todo').innerHTML=[['Grades','Dix grades de Cadet à Amiral, promotion automatique au niveau requis : ou une épreuve de promotion (mission dédiée) à réussir ?'],['Pilotage','Déplacement au clic, lent, caméra zoomée sur le vaisseau : le rythme convient-il ?'],['Vaisseaux','Niveau de détail, silhouettes et noms des cinq coques.'],['Direction artistique','Science-fiction sombre et réaliste, métal ombré, interface à liseré cyan.'],['Rythme','Ennemis peu nombreux, passifs tant qu\'on ne s\'approche pas : le calme est-il bon, ou trop ?'],['Mort','Perte de la soute au retour à la station, ou aucune perte ?'],['Missions','Trois par jour avec série de 7 jours, ou davantage avec un plafond d\'insignes ?'],['Technique','Canvas 2D sans moteur, Preact pour les écrans, sauvegarde locale versionnée.']].map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
 
 /* ===== hero sky ===== */
 const sky=$('sky');
@@ -496,7 +560,7 @@ const P={x:0,y:300,vx:0,vy:0,a:-Math.PI/2,ta:-Math.PI/2,tx:0,ty:300,thr:0,bar:1,
 const applyLv=()=>{P.mh=100+(P.lv-1)*12;P.ms=60+(P.lv-1)*6;P.hull=P.mh;P.sh=P.ms};applyLv();
 let kills=save.kills||0,droneKills=save.dk||0;
 const bullets=[],foes=[],drops=[],parts=[],texts=[],flashes=[];
-let toast={t:'',life:0},time=0,active=false,mouse={x:0,y:0},dest=null,ping=null,dragging=false;
+let promo={g:0,life:0},toast={t:'',life:0},time=0,active=false,mouse={x:0,y:0},dest=null,ping=null,dragging=false;
 const keys=new Set();
 window.claude?.hot?.snapshot?.(()=>({lv:P.lv,xp:P.xp,scrap:P.scrap,kills,dk:droneKills}));
 const need=l=>Math.round(40*l**1.5);
@@ -575,11 +639,11 @@ function step(dt){
   else if(!gone&&b.team===1&&!P.dead&&Math.hypot(b.x-P.x,b.y-P.y)<16){hurtPlayer(b.dmg);gone=true;boom(b.x,b.y,'red',5,90);flashes.pop()}
   if(gone)bullets.splice(i,1)}
  for(let i=drops.length-1;i>=0;i--){const o=drops[i],dx=P.x-o.x,dy=P.y-o.y,d=Math.hypot(dx,dy)||1;o.vx*=Math.exp(-2.5*dt);o.vy*=Math.exp(-2.5*dt);if(d<150&&!P.dead){o.vx+=dx/d*900*dt;o.vy+=dy/d*900*dt}o.x+=o.vx*dt;o.y+=o.vy*dt;
-  if(d<16&&!P.dead){if(o.kind==='xp'){P.xp+=o.v;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);P.lv++;applyLv();say(`Niveau ${P.lv} · coque et bouclier renforcés`);boom(P.x,P.y,'cy',40,180,true)}}else P.scrap+=o.v;drops.splice(i,1)}}
+  if(d<16&&!P.dead){if(o.kind==='xp'){P.xp+=o.v;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);const g0=gradeAt(P.lv);P.lv++;applyLv();boom(P.x,P.y,'cy',40,180,true);if(gradeAt(P.lv)>g0){promo={g:gradeAt(P.lv),life:4.5};boom(P.x,P.y,'gold',60,230,true)}else say(`Niveau ${P.lv} · coque et bouclier renforcés`)}}else P.scrap+=o.v;drops.splice(i,1)}}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;if((p.life-=dt)<=0)parts.splice(i,1)}
  for(let i=flashes.length-1;i>=0;i--)if((flashes[i].life-=dt)<=0)flashes.splice(i,1);
  for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.y-=24*dt;if((t.life-=dt)<=0)texts.splice(i,1)}
- toast.life-=dt;
+ toast.life-=dt;promo.life-=dt;
  cam.x+=(P.x+P.vx*.4-cam.x)*Math.min(1,3*dt);cam.y+=(P.y+P.vy*.4-cam.y)*Math.min(1,3*dt);
 }
 const dotOf=n=>DOT[n]||DOT.wht;
@@ -623,10 +687,10 @@ function hud(c){
  for(const f of foes){if(!f.ag&&Math.hypot(f.x-P.x,f.y-P.y)>650)continue;const sx=(f.x-cam.x)*Z+W/2,sy=(f.y-cam.y)*Z+H/2;if(sx>0&&sx<W&&sy>0&&sy<H)continue;const a=Math.atan2(sy-H/2,sx-W/2),m=30,kx=(W/2-m)/Math.abs(Math.cos(a)||1e-6),ky=(H/2-m)/Math.abs(Math.sin(a)||1e-6),r=Math.min(kx,ky),px=W/2+Math.cos(a)*r,py=H/2+Math.sin(a)*r;c.save();c.translate(px,py);c.rotate(a);c.globalAlpha=f.ag?.95:.5;c.fillStyle=f.elite?C.gold:C.foe;c.beginPath();c.moveTo(11,0);c.lineTo(-5,-7);c.lineTo(-1,0);c.lineTo(-5,7);c.closePath();c.fill();c.restore()}c.globalAlpha=1;
  const d=Math.hypot(P.x,P.y),z=zoneAt(d),compact=W<560;
  frame(c,12,12,compact?190:250,compact?84:52);c.textAlign='left';c.fillStyle=C.ink;c.font='700 18px Rajdhani,sans-serif';c.fillText(z.n,24,34);c.fillStyle=C.mute;c.font='600 13px Rajdhani,sans-serif';c.fillText(`Ennemis niv. ${levelAt(Math.max(d,650))} · ${Math.round(d)} u`,24,52);
- if(compact){c.fillStyle=C.ink;c.fillText(`Pilote niv. ${P.lv}`,24,74);c.fillStyle='#0a111b';c.fillRect(104,67,80,5);c.fillStyle=C.cy;c.fillRect(104,67,80*P.xp/need(P.lv),5)}
+ const gi=gradeAt(P.lv);if(compact){c.fillStyle=C.gold;c.fillText(`${GRADES[gi][0]} · niv. ${P.lv}`,24,74);c.fillStyle='#0a111b';c.fillRect(24,81,150,4);c.fillStyle=C.cy;c.fillRect(24,81,150*P.xp/need(P.lv),4);insig(c,gi,182,40,28)}
  const bw=compact?130:170,by=H-50;frame(c,12,by-24,bw+24,62);
  bar(c,24,by,bw,P.hull,P.mh,P.hull/P.mh<.3?'#8f1f17':'#8e9aa8',P.hull/P.mh<.3?C.foe:'#eef3f8','Coque');bar(c,24,by+24,bw,P.sh,P.ms,'#1f7fb0',C.cy,'Bouclier');
- if(!compact){const xw=Math.min(340,W-600),xx=(W-xw)/2;if(xw>100){frame(c,xx-12,12,xw+24,40);c.fillStyle='#0a111b';c.fillRect(xx,22,xw,6);const g=c.createLinearGradient(xx,0,xx+xw,0);g.addColorStop(0,'#1f7fb0');g.addColorStop(1,C.cy);c.fillStyle=g;c.fillRect(xx,22,xw*P.xp/need(P.lv),6);c.textAlign='center';c.fillStyle=C.ink;c.font='700 13px Rajdhani,sans-serif';c.fillText(`Pilote niv. ${P.lv} · ${Math.floor(P.xp)} / ${need(P.lv)} XP`,W/2,45)}}
+ if(!compact){const xw=Math.min(380,W-600),xx=(W-xw)/2;if(xw>140){frame(c,xx-12,12,xw+24,46);insig(c,gi,xx+12,35,34);const bx=xx+36,bw2=xw-36;c.fillStyle='#0a111b';c.fillRect(bx,22,bw2,6);const g=c.createLinearGradient(bx,0,bx+bw2,0);g.addColorStop(0,'#1f7fb0');g.addColorStop(1,C.cy);c.fillStyle=g;c.fillRect(bx,22,bw2*P.xp/need(P.lv),6);c.textAlign='left';c.fillStyle=C.gold;c.font='700 15px Rajdhani,sans-serif';c.fillText(GRADES[gi][0],bx,48);c.textAlign='right';c.fillStyle=C.ink;c.font='700 13px Rajdhani,sans-serif';c.fillText(`niv. ${P.lv} · ${Math.floor(P.xp)} / ${need(P.lv)} XP`,bx+bw2,48)}}
  const ms=compact?84:124,mx=W-ms-18,my=18,sc=ms/2/9000,ocx=mx+ms/2,ocy=my+ms/2;
  c.fillStyle='rgba(6,11,19,.8)';c.beginPath();c.arc(ocx,ocy,ms/2+6,0,TAU);c.fill();c.strokeStyle='rgba(79,195,247,.4)';c.lineWidth=1.5;c.stroke();
  for(const zz of ZONES.slice(0,2)){c.strokeStyle=zz.a?'rgba(229,72,59,.5)':'rgba(79,195,247,.5)';c.lineWidth=1;c.beginPath();c.arc(ocx,ocy,zz.b*sc,0,TAU);c.stroke()}
@@ -635,6 +699,7 @@ function hud(c){
  const fw=compact?170:200;frame(c,W-fw-12,my+ms+16,fw,48);c.textAlign='right';c.font='700 14px Rajdhani,sans-serif';c.fillStyle=C.gold;c.fillText(`Ferraille ${P.scrap}`,W-24,my+ms+36);c.fillStyle=droneKills>=10?'#5fd38d':C.ink;c.fillText(`Mission : drones ${Math.min(10,droneKills)} / 10`,W-24,my+ms+54);
  if(!compact){frame(c,W-132,H-44,120,32);c.textAlign='right';c.fillStyle=C.mute;c.font='700 13px Rajdhani,sans-serif';c.fillText(`Zoom ×${Z.toFixed(1).replace('.',',')}`,W-24,H-23)}
  if(toast.life>0){c.globalAlpha=Math.min(1,toast.life);c.textAlign='center';c.font='700 19px Rajdhani,sans-serif';const tw=c.measureText(toast.t).width+36;frame(c,W/2-tw/2,H*.26-26,tw,38);c.fillStyle=C.gold;c.fillText(toast.t,W/2,H*.26);c.globalAlpha=1}
+ if(promo.life>0){const a=Math.max(0,Math.min(1,promo.life,(4.5-promo.life)*3)),g=GRADES[promo.g],bw=Math.min(W-24,460),bx=(W-bw)/2,by=H*.2;c.globalAlpha=a;frame(c,bx,by,bw,96);c.fillStyle='rgba(233,182,90,.07)';c.fillRect(bx,by,bw,96);insig(c,promo.g,bx+46,by+48,68);c.textAlign='left';c.fillStyle=C.mute;c.font='700 13px Rajdhani,sans-serif';c.fillText('PROMOTION',bx+92,by+28);c.fillStyle=C.gold;c.font='700 27px Rajdhani,sans-serif';c.fillText(g[0],bx+92,by+56);const t='Débloque : '+g[2];let f=14;c.font=`600 ${f}px Rajdhani,sans-serif`;while(c.measureText(t).width>bw-104&&f>10){f--;c.font=`600 ${f}px Rajdhani,sans-serif`}c.fillStyle=C.ink;c.fillText(t,bx+92,by+80);c.globalAlpha=1}
  if(P.dead>0){c.textAlign='center';c.fillStyle=C.foe;c.font='700 24px Rajdhani,sans-serif';c.fillText('Retour à la station…',W/2,H/2)}
 }
 document.fonts?.ready.then(()=>{buildSprites();yardKey='';drawSky();drawScale();drawHg()});

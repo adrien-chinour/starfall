@@ -21,7 +21,7 @@ déplacement au clic d'un jeu de stratégie, la boucle butin-niveau d'un action-
 1. **Station** (hub) : choisir les missions du jour, équiper le vaisseau, vendre, réparer.
 2. **Sortie** : voler vers une zone, combattre, récolter ferraille et minerai, atteindre des balises.
 3. **Retour** : rendre les missions, encaisser crédits, XP et insignes.
-4. **Progression** : monter de niveau, dépenser les points de compétence, améliorer ou débloquer un vaisseau.
+4. **Progression** : monter de niveau et en grade, dépenser les points de compétence, améliorer ou débloquer un vaisseau.
 5. La zone suivante devient accessible ; recommencer, plus loin.
 
 Une session type dure 10 à 20 minutes : les trois missions du jour plus une sortie libre.
@@ -62,10 +62,10 @@ distance au centre, et chaque anneau est plus large que le précédent.
 | Zone | Anneau | Niveaux | Ennemis typiques | Accès |
 |---|---|---|---|---|
 | 1. Ceinture d'Origine | 0 à 3 000 u | 1 à 5 | drones, pillards isolés | dès le départ |
-| 2. Champ de débris | 3 000 à 8 000 u | 5 à 12 | essaims, tourelles abandonnées | niveau 5 |
-| 3. Nébuleuse Cendre | 8 000 à 16 000 u | 12 à 20 | chasseurs furtifs, frégates pirates | niveau 12 + corvette |
-| 4. Frontière | 16 000 à 30 000 u | 20 à 30 | escadres, élites | niveau 20 + frégate |
-| 5. L'Abysse | au-delà | 30 et plus | entités, boss errants | niveau 30 + croiseur |
+| 2. Champ de débris | 3 000 à 8 000 u | 5 à 12 | essaims, tourelles abandonnées | grade Lieutenant |
+| 3. Nébuleuse Cendre | 8 000 à 16 000 u | 12 à 20 | chasseurs furtifs, frégates pirates | grade Commandant |
+| 4. Frontière | 16 000 à 30 000 u | 20 à 30 | escadres, élites | grade Capitaine de vaisseau |
+| 5. L'Abysse | au-delà | 30 et plus | entités, boss errants | grade Contre-amiral |
 
 Une zone non débloquée est traversable, mais ses ennemis la rendent mortelle : la barrière est le danger, pas un mur.
 Chaque zone a une station relais (point de réapparition) à débloquer, et un boss de zone.
@@ -80,6 +80,8 @@ Deux couches de progression :
 - **Le pilote** gagne de l'XP et des niveaux. Chaque niveau donne un point de compétence dans trois branches :
   Artillerie (dégâts, critique, cadence), Ingénierie (coque, bouclier, énergie), Pilotage (vitesse, maniabilité,
   esquive).
+- **Le pilote** porte un **grade**, gagné en montant de niveau (voir ci-dessous) : c'est lui qui ouvre vaisseaux,
+  zones et services.
 - **Le vaisseau** a une classe, des stats de base et des emplacements d'équipement.
 
 | Stat | Effet |
@@ -95,15 +97,36 @@ Deux couches de progression :
 **Équipement** : armes, bouclier, moteur, réacteur, modules. Chaque objet a un niveau et une rareté (commun, peu
 commun, rare, épique, légendaire), avec 0 à 3 affixes tirés au sort (« +12 % cadence », « bouclier +40 »).
 
+## Grades
+
+Dix grades, de Cadet à Amiral. Atteindre le niveau requis promeut le pilote : bannière « Promotion » en vol, galons
+mis à jour dans le HUD. Chaque grade débloque quelque chose de concret ; un vaisseau demande en plus des insignes,
+gagnés en mission.
+
+| Grade | Niveau | Galons | Débloque |
+|---|---|---|---|
+| Cadet | 1 | 1 chevron d'argent | Moucheron, Ceinture d'Origine |
+| Enseigne | 3 | 2 chevrons d'argent | atelier : amélioration d'équipement |
+| Lieutenant | 5 | 3 chevrons d'argent | Faucon, Champ de débris |
+| Capitaine | 8 | 2 galons d'or | contrat hebdomadaire contre le boss de zone |
+| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre |
+| Capitaine de frégate | 16 | 4 galons d'or | drone d'escorte |
+| Capitaine de vaisseau | 20 | 5 galons d'or | Héron, Frontière |
+| Commodore | 25 | 1 étoile | équipement épique au marché |
+| Contre-amiral | 30 | 2 étoiles | Léviathan, L'Abysse |
+| Amiral | 40 | 3 étoiles et lauriers | livrée dorée, contrats de boss errants |
+
+Le grade ne se perd jamais. Le niveau continue de monter entre deux grades (points de compétence, coque, bouclier).
+
 ## Vaisseaux
 
 | Classe | Nom | Rôle | Emplacements | Déblocage |
 |---|---|---|---|---|
-| Éclaireur | Moucheron | rapide, fragile | 2 armes, 1 module | départ |
-| Intercepteur | Faucon | dégâts à courte portée | 3 armes, 1 module | niveau 5 + 10 insignes |
-| Corvette | Bastion | coque lourde, tourelle | 3 armes, 2 modules | niveau 12 + 30 insignes |
-| Frégate | Héron | drones, portée | 4 armes, 3 modules | niveau 20 + 80 insignes |
-| Croiseur | Léviathan | batteries latérales, très lent | 6 armes, 4 modules | niveau 30 + 200 insignes |
+| Intercepteur léger | Moucheron | rapide, fragile, railguns d'aile | 2 armes, 1 module | départ (Cadet) |
+| Chasseur lourd | Faucon | dégâts à courte portée, missiles | 3 armes, 1 module | Lieutenant + 10 insignes |
+| Canonnière | Bastion | coque lourde, canons de flanc, tourelles | 3 armes, 2 modules | Commandant + 30 insignes |
+| Frégate lance | Héron | canon spinal, silos, drones, portée | 4 armes, 3 modules | Capitaine de vaisseau + 80 insignes |
+| Cuirassé | Léviathan | canon spinal, batteries de flanc, très lent | 6 armes, 4 modules | Contre-amiral + 200 insignes |
 
 Un vaisseau plus grand n'est pas seulement plus fort : il est plus gros (plus facile à toucher), plus lent à virer,
 et change la façon de jouer.
@@ -172,3 +195,4 @@ l'équipement et l'XP sont conservés. Pas de perte définitive.
 1. Le nom des zones, vaisseaux et ressources.
 2. La perte de soute à la mort (alternative : aucune perte, seulement un retour à la station).
 3. Trois missions par jour, ou davantage avec un plafond d'insignes.
+4. Promotion automatique au niveau requis, ou épreuve de promotion (mission dédiée) à réussir pour obtenir le grade.
