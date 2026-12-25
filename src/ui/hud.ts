@@ -737,7 +737,9 @@ export class Hud {
         });
       }
     }
-    for (const D of DESTINATIONS) {
+    // In a boss fight the jump rows fold away: the camera leans toward the boss and the ship would sit under them.
+    const fight = s.foes.some((f) => f.boss && f.aggro && Math.hypot(f.x - P.x, f.y - P.y) < 900);
+    for (const D of fight ? [] : DESTINATIONS) {
       const dd = Math.hypot(D.at.x - P.x, D.at.y - P.y);
       if (s.progress.known[D.id] && dd > 500)
         rows.push({ label: `Saut · ${D.name}`, detail: fmtDist(dd), action: { type: "jump", dest: D.id } });

@@ -2,10 +2,11 @@ import { h, render } from "preact";
 import "./style.css";
 import { Sound } from "./audio/audio.ts";
 import { VERSION } from "./data/version.ts";
+import { makeFoe } from "./game/combat.ts";
 import { seedFoes } from "./game/foes.ts";
 import { dockNow } from "./game/player.ts";
 import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
-import { createState, maxHull, type GameState } from "./game/state.ts";
+import { createState, maxHull, type Foe, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.ts";
 import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
 import { shipClass } from "./data/ships.ts";
@@ -484,7 +485,14 @@ void cloud.check(saved);
 
 declare global {
   interface Window {
-    starfall: { readonly state: GameState; view: View; store: Store; actions: Actions; telemetry: Telemetry };
+    starfall: {
+      readonly state: GameState;
+      view: View;
+      store: Store;
+      actions: Actions;
+      telemetry: Telemetry;
+      spawn(type: Foe["type"], x: number, y: number, lv: number, opts?: { elite?: boolean; aggro?: boolean }): Foe;
+    };
   }
 }
 window.starfall = {
@@ -495,4 +503,11 @@ window.starfall = {
   store,
   actions,
   telemetry,
+  /** Debug and screenshot scripts (scripts/essai): puts a foe at (x, y), aggressive if asked. */
+  spawn(type, x, y, lv, opts = {}) {
+    const f = makeFoe(game, type, x, y, lv, opts.elite ?? false);
+    if (opts.aggro) f.aggro = true;
+    game.foes.push(f);
+    return f;
+  },
 };
