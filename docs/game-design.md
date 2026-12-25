@@ -47,7 +47,9 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 | Engager un ennemi | clic sur l'ennemi (ordre « orbiter ») | toucher l'ennemi | A : l'ennemi le plus proche |
 | Changer d'ordre | menu radial autour de la cible | menu radial | X : orbiter, distance, approcher |
 | Amarrer à la station | clic sur la station, panneau Navigation, `E` | toucher la station ou le panneau | Y près de la station |
-| Saut quantique | panneau Navigation, `1` et `2` | panneau Navigation | Y loin de la station |
+| Saut quantique | panneau Navigation, carte, `1` à `4` | panneau Navigation, carte | Y loin de la station |
+| Récupérer une épave | clic sur l'épave, `R`, panneau Navigation | toucher l'épave | A quand aucun ennemi n'est proche |
+| Carte du système | `M` ou `Tab`, bouton carte, clic sur la minicarte | bouton carte, minicarte | Select |
 | Ramasser le butin | automatique à moins de 150 u | automatique | automatique |
 | Pause | Échap, `P`, bouton pause | bouton pause | Start |
 
@@ -86,6 +88,16 @@ distance au centre, et chaque anneau est plus large que le précédent.
 
 Une zone non débloquée est traversable, mais ses ennemis la rendent mortelle : la barrière est le danger, pas un mur.
 Chaque zone a une station relais (point de réapparition) à débloquer, et un boss de zone.
+
+**Champ de débris** (chapitre 2) : une quarantaine de nuages d'épaves (six à quatorze pièces, aux deux tiers des
+épaves), treize coques géantes gardées chacune par une ou deux tourelles, l'épave du croiseur colonial « Vigilant »
+(5 600, −2 000) et ses trois tourelles, six nids de l'essaim au nord, entre 5 200 et 7 700 u, autour du repaire de la
+Reine (2 200, −6 900). L'avant-poste Kappa (3 500, −2 600) sert de station relais. Les ennemis ordinaires
+n'apparaissent pas à moins de 650 u d'une station.
+
+**Carte du système** : vue de dessus des zones, des nuages d'épaves, des stations, des points de saut connus, du
+repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête et du vaisseau. Elle suspend le vol et
+permet de lancer un saut quantique vers une destination connue, à plus de 500 u.
 
 Le contenu est généré à partir d'une graine fixe : astéroïdes, épaves et balises restent aux mêmes endroits d'une
 partie à l'autre ; les ennemis réapparaissent par vagues autour de points de spawn.
@@ -154,10 +166,14 @@ et change la façon de jouer.
 |---|---|
 | Drone | fonce sur le joueur, explose au contact |
 | Pillard | garde ses distances, tire en rafale |
-| Tourelle | statique, tir à longue portée, protège une épave |
-| Essaim | groupe de petits drones, se disperse puis converge |
-| Élite | ennemi normal avec 1 à 2 affixes (« blindé », « rapide », « régénérant »), meilleur butin |
+| Tourelle | statique, tête qui pivote, double tir à 440 u ; garde une coque géante, revient 4 min après sa destruction |
+| Essaim | meute de 4 à 5 petits drones qui tournent autour d'un point puis plongent à tour de rôle sur le joueur (5 dégâts au contact) ; 35 % des apparitions dans le Champ de débris |
+| Nid | statique, pond un essaim toutes les 3,2 s jusqu'à 5 ; revient 5 min après sa destruction |
+| Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
+
+Affixes des élites : **blindé** (dégâts subis −40 %), **rapide** (vitesse +35 %, délai de tir −25 %),
+**régénérant** (5 % de la coque par seconde après 2 s sans dégâts). Leur nom s'affiche au-dessus de l'ennemi.
 
 **Rythme détente** : peu d'ennemis à la fois (3 dans la Ceinture d'Origine, 2 de plus par zone), et ils restent
 passifs, à dériver, tant que le joueur n'entre pas dans leur rayon de détection (environ 300 u, soit à peu près le
@@ -183,7 +199,7 @@ avec une graine dérivée de la date : les mêmes pour un même jour.
 Récompenses : crédits, XP, **insignes** (monnaie de déblocage des vaisseaux, gagnée surtout par ces missions).
 Série : chaque jour consécutif où les trois sont faites ajoute un bonus d'insignes, plafonné à 7 jours.
 
-**Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes (à partir du grade Capitaine).
+**Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes (à partir du grade Capitaine). Pas encore jouable.
 
 ## Quête principale
 
@@ -200,7 +216,7 @@ l'accès demande aussi le grade correspondant.
 | Chapitre | Zone | Niveaux | Missions | Boss |
 |---|---|---|---|---|
 | 1. Le cadet | Ceinture d'Origine | 1 à 5 | 5 | « Croc », pillard de la Rouille |
-| 2. Les épaves de la Chute | Champ de débris | 6 à 12 | 6 | la Reine de l'essaim |
+| 2. Les épaves de la Chute | Champ de débris | 5 à 11 | 6 | la Reine de l'essaim |
 | 3. Dans la cendre | Nébuleuse Cendre | 13 à 20 | 6 | Varek, chef de la Rouille |
 | 4. La ligne | Frontière | 21 à 30 | 7 | le croiseur « Hurlant » |
 | 5. Ce qui est tombé | L'Abysse | 31 et plus | 7 | inconnu |
@@ -215,9 +231,24 @@ Chapitre 1, jouable dans la version 0.1 :
 | 1.4 La Rouille | 4 | abattre le pillard « Croc », qui apparaît près du relais | 160 XP, 200 crédits, 2 insignes |
 | 1.5 Le passage | 5 (Lieutenant) | atteindre le Champ de débris | 250 XP, 300 crédits, 3 insignes |
 
+Chapitre 2, jouable depuis le 2026-12-25 :
+
+| Mission | Niveau | Objectif | Récompense |
+|---|---|---|---|
+| 2.1 Le cimetière | 5 | s'amarrer à l'avant-poste Kappa, qui installe le rayon de récupération | 300 XP, 300 crédits, 2 insignes |
+| 2.2 Récupérateurs | 6 | vider 4 épaves au rayon | 400 XP, 350 crédits, 2 insignes |
+| 2.3 Tourelles mortes | 7 | détruire 3 tourelles | 500 XP, 400 crédits, 3 insignes |
+| 2.4 La boîte noire | 8 | récupérer la boîte noire du « Vigilant » | 650 XP, 500 crédits, 3 insignes |
+| 2.5 Le nid | 9 | détruire 2 nids de l'essaim | 800 XP, 600 crédits, 4 insignes |
+| 2.6 La Reine | 11 | abattre la Reine de l'essaim, qui sort de son repaire à 1 300 u | 1 200 XP, 1 000 crédits, 6 insignes |
+
+La Reine a trois phases. Elle tire en éventail de cinq traits ; sous 60 % de sa coque, elle appelle une couvée de
+trois essaims toutes les 7 s ; sous 30 %, elle lâche un anneau de quatorze traits toutes les 3,8 s. Elle ne s'éloigne
+pas à plus de 1 000 u de son repaire. Une barre de vie en haut de l'écran la suit.
+
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris. La Nébuleuse Cendre (8 000 u) reste
-fermée dans la version 0.1.
+fermée.
 
 Retours : bannière « Mission accomplie » avec les récompenses, puis message « Nouvelle mission » ou « Prochaine
 mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, avec la progression ou la distance.
@@ -226,15 +257,18 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, vente de la ferraille (2 crédits pièce) | réparations ; plus tard équipement, composants |
-| Ferraille | ennemis détruits | vente ; plus tard amélioration d'objets et fabrication |
+| Crédits | missions, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations ; plus tard équipement, composants |
+| Ferraille | ennemis détruits, épaves | vente ; plus tard amélioration d'objets et fabrication |
+| Pièces récupérées | épaves vidées au rayon | vente ; plus tard composants |
 | Minerai | astéroïdes | vente, fabrication |
 | Insignes | missions journalières et hebdo | déblocage des vaisseaux |
 
-## Station Origine
+## Stations
 
-Zone sûre : aucun ennemi n'apparaît à moins de 650 u, et les tourelles de la station abattent tout hostile qui entre
-dans un rayon de 520 u. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
+Deux stations : **Origine** (Ceinture d'Origine) et l'**avant-poste Kappa** (Champ de débris), découvert en passant à
+moins de 620 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u, et les tourelles abattent tout hostile, boss
+excepté, qui entre dans un rayon de 520 u (Origine) ou de 440 u (Kappa). Le dernier quai devient le port d'attache :
+c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
 amarrage dans un rayon de 260 u). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
@@ -246,7 +280,8 @@ La partie est sauvegardée à chaque amarrage, chaque décollage, chaque mission
 
 ## Mort
 
-Décision du 2026-12-25 : **réparation payante**. Le vaisseau détruit est remorqué à la station Origine. La soute est
+Décision du 2026-12-25 : **réparation payante**. Le vaisseau détruit est remorqué à son port d'attache (la dernière
+station où il s'est amarré). La soute est
 conservée, l'XP et le niveau aussi ; la coque revient à 25 % et sa réparation se paie au hangar. Si les crédits ne
 suffisent pas et que la coque est sous la moitié, une réparation d'urgence gratuite la remonte à 50 %. Pas de perte
 définitive : on ne perd jamais son vaisseau.
@@ -287,7 +322,13 @@ composants consomment ; la chaleur des armes réduit la cadence au-delà d'un se
 ### Fret et récupération (Star Citizen)
 
 Contrats de transport entre stations (soute, temps limite, prime) et rayon de récupération qui démonte les épaves
-du Champ de débris en ferraille et en pièces. Récupération au jalon 3, fret au jalon 4.
+du Champ de débris en ferraille et en pièces. Fret au jalon 4.
+
+**Récupération, jouable** : le rayon s'installe à l'avant-poste Kappa (mission 2.1). On touche une épave : le
+vaisseau s'en approche à 75 u, ralentit, puis le rayon la vide en 3 s plus 1 s par 40 u de rayon (6 s pour le
+« Vigilant »). S'éloigner de plus de 125 u, donner un ordre ou sauter interrompt la récupération. L'épave rend de
+la ferraille selon sa taille et le niveau de la zone, 5 XP par niveau, et parfois des pièces (1, 2 pour une grosse
+épave, 4 pour le « Vigilant »). Une épave vidée s'assombrit et se recharge en 10 min.
 
 ### Industrie (EVE Online)
 

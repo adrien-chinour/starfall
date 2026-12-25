@@ -78,6 +78,18 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Station Origine : moyeu, anneau habité en rotation éclairé de cyan, bras d'amarrage, panneaux solaires, feux
   clignotants, tourelles qui tirent des traits cyan sur les intrus.
 - Relais Sigma : anneau, parabole, panneaux ; feu rouge clignotant tant que le signal est coupé, cyan ensuite.
+- Avant-poste Kappa : moyeu rafistolé, trois bras chargés de conteneurs, grue de récupération, anneau de feux verts,
+  parabole tournante ; livrée « outpost » beige sale, liserés verts et ambre.
+- Épave du « Vigilant » : croiseur colonial brisé en deux, proue et poupe décalées, tuyères mortes, immatriculation
+  « VIGILANT CC-14 », feux rouges intermittents.
+- Repaire de la Reine : masse de chitine et de pointes, loin sous le plan de jeu, pores vert acide atténués, pour
+  rester un fond.
+- Champ de débris : poussière de métal ambrée qui apparaît au-delà de 2 700 u ; épaves vidées assombries.
+- Essaim et Reine : livrée « chitin », violet sombre tacheté, veines vert acide ; essaim en insecte à ailes de verre
+  et yeux lumineux, Reine en raie à mandibules, abdomen segmenté et cœur incandescent. Tourelles en plateforme
+  hexagonale rouillée, tête à double canon qui pivote ; nids en dôme entouré de cosses et d'épines.
+- Rayon de récupération : faisceau vert animé, anneau autour de l'épave, particules de ferraille aspirées vers le
+  vaisseau.
 
 ## Interface
 

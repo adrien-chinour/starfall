@@ -4,8 +4,10 @@ Action-RPG spatial solo dans le navigateur : on pilote un vaisseau en vue de des
 station de départ, contre des ennemis de plus en plus dangereux. Rendu en 3D vue de haut (Three.js), jouable à la
 souris, au doigt ou à la manette.
 
-État : **version 0.1** (jalon 1). Chapitre 1 de la quête, grades de Cadet à Lieutenant, commandes tactiques, saut
-quantique, station.
+État : **version 0.2**. Chapitres 1 et 2 de la quête (Ceinture d'Origine, Champ de débris), grades de Cadet à
+Capitaine, commandes tactiques, saut quantique, rayon de récupération, deux stations, carte du système.
+
+Jouer : <https://starfall.chinour.fr>.
 
 ## Lancer
 
@@ -17,6 +19,8 @@ vp build        # version statique dans dist/
 ```
 
 Pour déboguer, `window.starfall` expose l'état de la partie, la vue et les actions des écrans.
+
+Image de production : `docker build -t starfall .` puis `docker run -p 8080:80 starfall` (nginx sur le port 80).
 
 ## Documents
 

@@ -21,7 +21,7 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Jouable sur téléphone et à la manette : toucher, pincer, HUD compact.
 - [x] Station Origine : amarrage, réparation payante, vente, remorquage après destruction.
 - [x] Sauvegarde locale versionnée, son procédural.
-- [ ] CI GitHub Actions (le dépôt n'a pas encore de remote).
+- [ ] CI GitHub Actions.
 - [ ] Essai sur un vrai téléphone et une vraie manette.
 
 ## Jalon 2 — Missions, hangar et compétences
@@ -31,12 +31,14 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - Compétences en temps réel : file, six branches, progression hors ligne.
 - Achat du Faucon (grade Lieutenant, insignes, compétence de classe).
 
-## Jalon 3 — Champ de débris
+## Jalon 3 — Champ de débris (chapitre 2 livré le 2026-12-25, avant le jalon 2)
 
-- Zone 2 complète : essaims, tourelles, élites, station relais.
-- Rayon de récupération sur les épaves.
-- Boss de zone et mission hebdomadaire, chapitre 2 de la quête.
-- Carte du monde.
+- [x] Zone 2 : nuages d'épaves, coques géantes, épave du « Vigilant », essaims, tourelles, nids, élites à affixes.
+- [x] Avant-poste Kappa, deuxième station et port d'attache.
+- [x] Rayon de récupération sur les épaves, pièces récupérées.
+- [x] Chapitre 2 de la quête, six missions, boss la Reine de l'essaim en trois phases.
+- [x] Carte du système, avec saut quantique.
+- [ ] Mission hebdomadaire (dépend des missions du jalon 2).
 
 ## Jalon 4 — Industrie et fret
 
