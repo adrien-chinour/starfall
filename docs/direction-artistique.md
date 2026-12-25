@@ -56,12 +56,13 @@ vers +x) :
   les parties lumineuses sont en couleurs HDR, que le bloom transforme en halo ;
 - en vol : le vaisseau s'incline dans les virages, flotte légèrement, ses flammes de réacteur s'allongent avec la
   poussée et laissent une traînée de particules ; le bouclier s'allume en bulle à l'impact. En boost, les flammes
-  s.allongent encore de 160 % et la traînée devient dorée, deux fois plus dense et plus longue.
+  s'allongent encore de 160 % et la traînée devient dorée, deux fois plus dense et plus longue.
 
 Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au zoom de base ; drone 30 u, pillard
 46 u, élites +30 %, « Croc » encore +25 %. Faucon 64 u (chasseur en flèche, tourelle double sur le dos), Bastion
 82 u (canonnière trapue, deux tourelles en tandem) ; chasseur furtif 40 u, frégate de la Rouille 100 u, Varek et
-le « Brasier » 130 u.
+le « Brasier » 130 u. Héron 96 u (croiseur d'escorte effilé, ailes à nacelles, trois tourelles sur l'échine) ;
+lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u.
 
 Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
 cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus
@@ -104,6 +105,18 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Rouille du chapitre 3 : livrée « stealth » graphite à liserés violets pour les chasseurs furtifs, presque
   invisibles quand ils sont occultés (ondulation à 6 % d'opacité) ; frégates en livrée rouille des pirates ; pylônes
   et « Brasier » en livrée « cinder », fer noirci de suie et liserés de braise.
+- Frontière : le fond vire au violet au-delà de 15 000 u.
+- Citadelle : forteresse en livrée « citadel » gris militaire, liserés ambre et bandes rouges ; donjon hexagonal sur
+  un bastion en étoile à douze pointes, six tours de canons aux feux ambre et rouges qui clignotent, anneau de
+  capteurs en rotation lente, jetée d'amarrage balisée au sud, couronne de lumière au sommet.
+- Relais de la ligne : moyeu sombre, mât et quatre pylônes ; éteints, pylônes presque immobiles ; en cours de
+  maintien, lampe ambre qui clignote et cercle de 320 u allumé ; tenus, lampe fixe et pylônes qui tournent.
+- Escadre noire : livrée « legion » acier sombre à liserés cramoisis, flammes cramoisies ; élites à bandes
+  cramoisies. Lancier en pointe de flèche à lames d'aile, bombardier en fer à repasser à soute à torpilles et quatre
+  réacteurs, brouilleur en disque à six émetteurs autour d'un mât, mine en boule hérissée à œil rouge (apparaît en
+  fondu), « Hurlant » en dague à deux ponts de canons, passerelle surélevée et quille cramoisie. Traits cramoisis,
+  torpilles plus longues et plus épaisses ; impulsion du brouilleur en onde rose ; éclair rouge quand une mine
+  s'arme.
 - Rayon de récupération : faisceau vert animé, anneau autour de l'épave, particules de ferraille aspirées vers le
   vaisseau.
 

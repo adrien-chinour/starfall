@@ -12,7 +12,9 @@ export type Livery =
   | "outpost"
   | "lumen"
   | "stealth"
-  | "cinder";
+  | "cinder"
+  | "legion"
+  | "citadel";
 
 interface Palette {
   base: [number, number, number];
@@ -25,6 +27,24 @@ interface Palette {
 }
 
 const PALETTES: Record<Livery, Palette> = {
+  legion: {
+    base: [62, 64, 76],
+    panel: 0.09,
+    line: "rgba(8,8,14,.85)",
+    hi: "rgba(220,220,255,.16)",
+    seam: "#ff2d6f",
+    stripe: "#9aa4b8",
+    grime: 0.35,
+  },
+  citadel: {
+    base: [150, 156, 162],
+    panel: 0.08,
+    line: "rgba(24,28,34,.75)",
+    hi: "rgba(255,255,255,.22)",
+    seam: "#ffb74d",
+    stripe: "#c62828",
+    grime: 0.4,
+  },
   player: {
     base: [188, 198, 210],
     panel: 0.07,

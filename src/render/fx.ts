@@ -158,16 +158,21 @@ export class BoltField {
     this.mesh.count = 0;
   }
 
-  set(list: { x: number; y: number; vx: number; vy: number; hostile: boolean }[]): void {
+  set(list: { x: number; y: number; vx: number; vy: number; hostile: boolean; src?: string; homing?: number }[]): void {
     const n = Math.min(list.length, this.mesh.instanceMatrix.count);
     for (let i = 0; i < n; i++) {
       const b = list[i];
       this.o.position.set(b.x, 3, b.y);
       this.o.rotation.set(0, -Math.atan2(b.vy, b.vx), 0);
-      this.o.scale.set(b.hostile ? 16 : 22, 1, b.hostile ? 7 : 5);
+      // Torpedoes are long and fat; the Black Fleet's bolts are crimson.
+      const big = !!b.homing;
+      this.o.scale.set(big ? 30 : b.hostile ? 16 : 22, 1, big ? 14 : b.hostile ? 7 : 5);
       this.o.updateMatrix();
       this.mesh.setMatrixAt(i, this.o.matrix);
-      this.c.setHex(b.hostile ? 0xff5a2a : 0x6fd8ff).multiplyScalar(b.hostile ? 3.5 : 4);
+      const legion = b.src === "lancer" || b.src === "bomber" || b.src === "hurlant" || b.src === "jammer";
+      this.c
+        .setHex(big ? 0xff2d6f : legion ? 0xff3d7f : b.hostile ? 0xff5a2a : 0x6fd8ff)
+        .multiplyScalar(big ? 5 : b.hostile ? 3.5 : 4);
       this.mesh.setColorAt(i, this.c);
     }
     this.mesh.count = n;

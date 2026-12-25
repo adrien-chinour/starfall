@@ -43,6 +43,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `boss_spawn`, `boss_kill` | boss apparu, abattu | `name`, `level`, `foe` ; `name`, `secs` (durée du combat), `level` |
 | `salvage`, `unlock` | épave vidée, déblocage (`beam` : rayon installé, `forge` : Forge localisée) | `scrap`, `parts`, `blackbox` ; `what` |
 | `beacon` | balise du réseau Lumen rallumée | `index` (0 à 2), `level`, `play` |
+| `line_relay` | relais de la ligne tenu 25 s (mission 4.5) | `index` (0 à 2), `level`, `play` |
 | `ship_buy`, `ship_switch` | chantier naval de Lumen | `ship`, `level`, `credits`, `insignes` (prix payé) ; `ship`, `level` |
 | `gear_buy` | équipementier de Lumen | `slot`, `mk` (niveau atteint), `credits`, `level` |
 | `drone_collect`, `drone_upgrade` | drone de récolte déchargé, amélioré | `hours`, `value` (crédits de valeur), `mk`, `full` (soute pleine), `level` ; `mk` (niveau atteint), `credits`, `level` |

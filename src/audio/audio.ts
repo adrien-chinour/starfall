@@ -277,6 +277,20 @@ export class Sound {
         case "unlock":
           [440, 660, 880, 1320].forEach((f, i) => this.tone("sine", f, f, 0.22, 0.1, i * 0.08));
           break;
+        case "lineRelay":
+          [262, 392, 523, 784].forEach((f, i) => this.tone("triangle", f, f * 1.002, 0.7, 0.09, i * 0.12));
+          this.burst(1, 0.12, 3000, 500, 0.1);
+          break;
+        case "torpedo":
+          this.tone("sawtooth", 240, 60, 0.6, 0.06);
+          this.burst(0.4, 0.1, 1800, 300);
+          break;
+        case "pulse":
+          this.tone("sine", 900, 120, 0.5, 0.07);
+          break;
+        case "mineArm":
+          [1400, 1400, 1400].forEach((f, i) => this.tone("square", f, f, 0.06, 0.05, i * 0.18));
+          break;
         case "beacon":
           [330, 495, 660, 990].forEach((f, i) => this.tone("sine", f, f * 1.003, 0.7, 0.09, i * 0.14));
           this.burst(1.2, 0.12, 4000, 600, 0.1);

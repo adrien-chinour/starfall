@@ -1,14 +1,26 @@
 import { GRADES } from "../data/grades.ts";
-import { BEACONS, DESTINATIONS, FORGE, HIVE, QUEST, RELAY, STATIONS } from "../data/quest.ts";
+import {
+  BEACONS,
+  DESTINATIONS,
+  FORGE,
+  HIVE,
+  HURLANT,
+  LINE,
+  MINEFIELDS,
+  QUEST,
+  RELAY,
+  STATIONS,
+} from "../data/quest.ts";
 import { ZONES } from "../data/zones.ts";
-import { beaconsLit, currentChapter } from "../game/progress.ts";
+import { beaconsLit, currentChapter, missionDone, relaysHeld } from "../game/progress.ts";
 import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
 import { questTarget } from "../game/targets.ts";
 import { COL, font, TAU } from "./draw.ts";
 
 /** Radius of the system shown by the map, in world units: the nebula shows once a Commandant may enter it. */
-export const mapRadius = (p: Progress): number => (p.level >= GRADES[4].level ? 16400 : 8600);
+export const mapRadius = (p: Progress): number =>
+  missionDone(p, "3.6") ? 26400 : p.level >= GRADES[4].level ? 16400 : 8600;
 
 const HIVE_MISSION = QUEST.findIndex((q) => q.boss?.kind === "queen");
 
@@ -31,16 +43,17 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
   c.arc(ox, oy, MAP_RADIUS * sc, 0, TAU);
   c.fill();
   // Zone rings, from the outside in: each fill hides the inner part of the previous one.
-  for (let i = 2; i >= 0; i--) {
+  for (let i = ZONES.length - 1; i >= 0; i--) {
     const z = ZONES[i];
-    c.globalAlpha = i === 2 ? 0.06 : 0.1;
+    if (z.inner >= MAP_RADIUS) continue;
+    c.globalAlpha = i >= 2 ? 0.06 : 0.1;
     c.fillStyle = z.color;
     c.beginPath();
     c.arc(ox, oy, Math.min(z.outer, MAP_RADIUS) * sc, 0, TAU);
     c.fill();
   }
   c.globalAlpha = 1;
-  ZONES.slice(0, MAP_RADIUS > ZONES[1].outer + 1000 ? 3 : 2).forEach((z) => {
+  ZONES.filter((z) => z.inner < MAP_RADIUS).forEach((z) => {
     c.strokeStyle = z.color;
     c.globalAlpha = 0.55;
     c.lineWidth = 1.2;
@@ -73,6 +86,7 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
   c.textAlign = "center";
   font(c, 13);
   ZONES.forEach((z, i) => {
+    if (z.inner >= MAP_RADIUS) return;
     const r =
       i === 0
         ? z.outer * 0.55
@@ -100,7 +114,7 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
     c.lineWidth = 1;
     c.strokeRect(X(x) - size / 2, Y(y) - size / 2, size, size);
   };
-  const stationColor = { origin: COL.cy, kappa: COL.ok, lumen: "#5ff2d6" } as const;
+  const stationColor = { origin: COL.cy, kappa: COL.ok, lumen: "#5ff2d6", citadel: "#ffb74d" } as const;
   for (const st of STATIONS) {
     const known = st.id === "origin" || pr.known[st.dest];
     if (!known) continue;
@@ -120,6 +134,28 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
   if (pr.known.forge) {
     square(FORGE.x, FORGE.y, 9, "#ff8a2a");
     label(FORGE.x, FORGE.y, "La Forge", "#ff8a2a");
+  }
+  if (currentChapter(pr) >= 4) {
+    const held = relaysHeld(pr);
+    LINE.forEach((r, i) => {
+      c.fillStyle = i < held ? "#ffb74d" : "rgba(138,155,176,.8)";
+      c.beginPath();
+      c.arc(X(r.x), Y(r.y), 4, 0, TAU);
+      c.fill();
+      label(r.x, r.y, `Relais ${i + 1}`, i < held ? "#ffb74d" : COL.mute, true);
+    });
+    for (const m of MINEFIELDS) {
+      c.strokeStyle = "rgba(255,45,111,.55)";
+      c.setLineDash([3, 4]);
+      c.beginPath();
+      c.arc(X(m.x), Y(m.y), 520 * sc, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    if (missionDone(pr, "4.6")) {
+      square(HURLANT.x, HURLANT.y, 9, "#ff2d6f");
+      label(HURLANT.x, HURLANT.y, "Mouillage du Hurlant", "#ff2d6f");
+    }
   }
   if (pr.known.sigma) {
     square(RELAY.x, RELAY.y, 6, COL.mute);

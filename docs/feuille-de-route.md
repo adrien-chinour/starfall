@@ -52,6 +52,14 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Chapitre 3 de la quête, six missions, balises du réseau Lumen, boss Varek en trois phases.
 - [ ] Mission hebdomadaire contre Varek (dépend des missions du jalon 2).
 
+## Frontière (chapitre 4, version 0.4)
+
+- [x] Zone 4 : rochers et épaves, trois champs de mines, apparitions propres ; ouverte après Varek.
+- [x] La Citadelle, quatrième port d'attache, avec chantier naval et équipementier.
+- [x] Héron, croiseur d'escorte à trois tourelles.
+- [x] Escadre noire : lanciers en escadrille, bombardiers à torpilles, brouilleurs, mines.
+- [x] Chapitre 4 de la quête, sept missions, relais de la ligne à tenir, boss le « Hurlant » en trois phases.
+
 ## Jalon 4 — Industrie et fret
 
 - Laser minier, raffinage, fabrication en temps réel à partir de plans.
@@ -63,4 +71,4 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 
 ## Ensuite
 
-Zones 4 et 5, Héron, Léviathan, chapitres 4 et 5, expéditions.
+Zone 5, Léviathan, chapitre 5, expéditions.

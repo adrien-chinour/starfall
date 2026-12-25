@@ -20,6 +20,22 @@ export const BEACONS: readonly Vec[] = [
 export const FORGE: Vec = { x: 10200, y: -8600 };
 /** Distance from the Forge to its shield pylons. */
 export const PYLON_RING = 560;
+/** Military fortress at the inner edge of the Frontier, on the line held against the fleets of the Abyss. */
+export const CITADEL: Vec = { x: 17400, y: -3200 };
+/** Relays of the line, held in turn during mission 4.5. */
+export const LINE: readonly Vec[] = [
+  { x: 19800, y: 1400 },
+  { x: 21200, y: -4600 },
+  { x: 19000, y: -10200 },
+];
+/** Minefields laid by the Black Fleet across the Frontier. */
+export const MINEFIELDS: readonly Vec[] = [
+  { x: 16900, y: 600 },
+  { x: 19400, y: -6900 },
+  { x: 22300, y: -1200 },
+];
+/** Anchorage of the cruiser « Hurlant », flagship of the Black Fleet. */
+export const HURLANT: Vec = { x: 23600, y: -7400 };
 
 export type MissionKind =
   | "drone"
@@ -35,10 +51,15 @@ export type MissionKind =
   | "stalker"
   | "frigate"
   | "beacon"
-  | "pylon";
+  | "pylon"
+  | "mine"
+  | "lancer"
+  | "jammer"
+  | "hold"
+  | "bomber";
 
 export interface BossSpec {
-  kind: "raider" | "queen" | "varek";
+  kind: "raider" | "queen" | "varek" | "hurlant";
   name: string;
   /** Where it appears, once the player comes within `trigger`. */
   at: Vec;
@@ -302,6 +323,102 @@ export const QUEST: readonly Mission[] = [
     credits: 3000,
     insignes: 8,
   },
+  {
+    id: "4.1",
+    chapter: 4,
+    name: "La Citadelle",
+    level: 18,
+    text: "Rejoindre la Citadelle, sur la Frontière",
+    goal: 1,
+    kind: "dock",
+    station: "citadel",
+    at: CITADEL,
+    xp: 3200,
+    credits: 2500,
+    insignes: 6,
+  },
+  {
+    id: "4.2",
+    chapter: 4,
+    name: "Champ de mines",
+    level: 19,
+    text: "Détruire 6 mines de l'Escadre noire",
+    goal: 6,
+    kind: "mine",
+    xp: 3400,
+    credits: 2600,
+    insignes: 6,
+  },
+  {
+    id: "4.3",
+    chapter: 4,
+    name: "Escadrilles",
+    level: 20,
+    text: "Abattre 8 lanciers de l'Escadre noire",
+    goal: 8,
+    kind: "lancer",
+    xp: 3800,
+    credits: 2800,
+    insignes: 7,
+  },
+  {
+    id: "4.4",
+    chapter: 4,
+    name: "Silence radio",
+    level: 21,
+    text: "Détruire 3 brouilleurs",
+    goal: 3,
+    kind: "jammer",
+    xp: 4200,
+    credits: 3000,
+    insignes: 7,
+  },
+  {
+    id: "4.5",
+    chapter: 4,
+    name: "Tenir la ligne",
+    level: 22,
+    text: "Tenir les 3 relais de la ligne, 25 s chacun",
+    goal: 3,
+    kind: "hold",
+    xp: 4800,
+    credits: 3400,
+    insignes: 8,
+  },
+  {
+    id: "4.6",
+    chapter: 4,
+    name: "Les bombardiers",
+    level: 23,
+    text: "Abattre 4 bombardiers",
+    goal: 4,
+    kind: "bomber",
+    xp: 5200,
+    credits: 3800,
+    insignes: 8,
+  },
+  {
+    id: "4.7",
+    chapter: 4,
+    name: "Le Hurlant",
+    level: 25,
+    text: "Abattre le croiseur « Hurlant »",
+    goal: 1,
+    kind: "boss",
+    at: HURLANT,
+    boss: {
+      kind: "hurlant",
+      name: "Hurlant",
+      at: HURLANT,
+      trigger: 1400,
+      level: 26,
+      hp: 1,
+      elite: false,
+    },
+    xp: 6500,
+    credits: 6000,
+    insignes: 12,
+  },
 ];
 
 export interface Chapter {
@@ -337,8 +454,8 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     name: "La ligne",
     zone: "Frontière",
-    levels: "21 à 30",
-    pitch: "Tenir la ligne de balises face aux escadres qui sortent de l'Abysse.",
+    levels: "18 à 26",
+    pitch: "Tenir la ligne de la Citadelle face à l'Escadre noire, sortie de l'Abysse.",
     boss: "le croiseur « Hurlant »",
   },
   {
@@ -350,7 +467,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
 ];
 
-export type DestId = "origin" | "sigma" | "kappa" | "vigilant" | "lumen" | "forge";
+export type DestId = "origin" | "sigma" | "kappa" | "vigilant" | "lumen" | "forge" | "citadel";
 
 export interface Destination {
   id: DestId;
@@ -375,9 +492,10 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   { id: "lumen", name: "Cité Lumen", at: { x: LUMEN.x, y: LUMEN.y + 1000 }, near: LUMEN, reveal: 1800 },
   { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
+  { id: "citadel", name: "La Citadelle", at: { x: CITADEL.x, y: CITADEL.y + 800 }, near: CITADEL, reveal: 1600 },
 ];
 
-export type StationId = "origin" | "kappa" | "lumen";
+export type StationId = "origin" | "kappa" | "lumen" | "citadel";
 
 export interface StationDef {
   id: StationId;
@@ -434,6 +552,18 @@ export const STATIONS: readonly StationDef[] = [
     berth: { x: 0, y: 420 },
     dock: 500,
     dest: "lumen",
+  },
+  {
+    id: "citadel",
+    name: "La Citadelle",
+    subtitle: "Frontière · forteresse de la ligne, chantier naval militaire et équipementier",
+    at: CITADEL,
+    guard: 820,
+    safe: 1200,
+    city: true,
+    berth: { x: 0, y: 260 },
+    dock: 340,
+    dest: "citadel",
   },
 ];
 

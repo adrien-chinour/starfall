@@ -9,6 +9,7 @@ const RESPAWN: Record<Site["kind"], number> = {
   turret: SITES.turretRespawn,
   nest: SITES.nestRespawn,
   pylon: SITES.pylonRespawn,
+  mine: SITES.mineRespawn,
 };
 
 /** The Forge's pylons fall for good with mission 3.5. */

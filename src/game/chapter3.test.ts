@@ -3,7 +3,7 @@ import { BEACONS, FORGE, LUMEN, PYLON_RING, QUEST, stationDef } from "../data/qu
 import { FOES } from "../data/tuning.ts";
 import { damageFoe, makeFoe } from "./combat.ts";
 import { lockRange } from "./player.ts";
-import { missionDone, questOver } from "./progress.ts";
+import { missionDone } from "./progress.ts";
 import { maxHull, shipStats } from "./ship.ts";
 import { atCity, buyGear, buyShip, flyShip } from "./shipyard.ts";
 import { step, STEP, type Command } from "./sim.ts";
@@ -290,6 +290,6 @@ describe("chapter 3 foes", () => {
     expect(s.bolts.filter((b) => b.src === "varek").length).toBeGreaterThan(10);
     damageFoe(s, v, 1e9);
     expect(s.events.some((e) => e.type === "chapterDone" && e.chapter === 3)).toBe(true);
-    expect(questOver(s.progress)).toBe(true);
+    expect(QUEST[s.progress.questIndex].id).toBe("4.1");
   });
 });

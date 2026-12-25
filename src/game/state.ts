@@ -18,7 +18,12 @@ export type FoeType =
   | "stalker"
   | "frigate"
   | "pylon"
-  | "varek";
+  | "varek"
+  | "lancer"
+  | "bomber"
+  | "jammer"
+  | "mine"
+  | "hurlant";
 export type Affix = "armored" | "fast" | "regen";
 export type OrderType = "orbit" | "approach" | "keep";
 
@@ -97,6 +102,8 @@ export interface Bolt {
   hostile: boolean;
   /** Type of the foe that fired a hostile bolt. */
   src?: FoeType;
+  /** Torpedo: turns toward the player at this rate (rad/s). */
+  homing?: number;
 }
 
 export type LootKind = "xp" | "scrap" | "part";
@@ -173,6 +180,11 @@ export type GameEvent =
   | { type: "hit"; x: number; y: number; amount: number; crit: boolean; onPlayer: boolean; shield: boolean }
   | { type: "rockHit"; x: number; y: number }
   | { type: "boost" }
+  | { type: "torpedo"; x: number; y: number }
+  | { type: "pulse"; x: number; y: number; r: number }
+  | { type: "mineArm"; id: number }
+  | { type: "lineRelay"; index: number; x: number; y: number }
+  | { type: "holdWave"; index: number; wave: number }
   | { type: "explode"; x: number; y: number; size: number; kind: "foe" | "player" | "drone" }
   | { type: "aggro"; id: number }
   | { type: "pickup"; kind: LootKind; value: number }
@@ -220,6 +232,11 @@ export interface GameState {
   steering: boolean;
   /** The boost control is held this step. */
   boostHeld: boolean;
+  /** Inside a jammer's field: the radar sees less far. */
+  jammed: boolean;
+  /** Mission 4.5: seconds held at the current relay of the line, and the waves already sent there. */
+  hold: number;
+  holdWave: number;
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -243,7 +260,7 @@ export const newProgress = (): Progress => ({
   insignes: 0,
   questIndex: 0,
   questProgress: 0,
-  known: { origin: true, sigma: false, kappa: false, vigilant: false, lumen: false, forge: false },
+  known: { origin: true, sigma: false, kappa: false, vigilant: false, lumen: false, forge: false, citadel: false },
   kills: 0,
   droneKills: 0,
   deaths: 0,
@@ -298,6 +315,9 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     dest: null,
     steering: false,
     boostHeld: false,
+    jammed: false,
+    hold: 0,
+    holdWave: 0,
     dockOnArrival: null,
     port: progress.home,
     order: null,
