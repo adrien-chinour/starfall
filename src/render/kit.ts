@@ -49,9 +49,9 @@ export function shipMaterials(o: {
 }): ShipMaterials {
   const base = { map: o.map, emissiveMap: o.emissive, emissive: new Color(0xffffff), emissiveIntensity: 1.7 };
   return {
-    hull: new MeshStandardMaterial({ ...base, color: o.tint ?? 0xffffff, metalness: 0.55, roughness: 0.48 }),
-    dark: new MeshStandardMaterial({ ...base, color: 0x5a636f, metalness: 0.7, roughness: 0.42 }),
-    accent: new MeshStandardMaterial({ ...base, color: o.accent, metalness: 0.5, roughness: 0.45 }),
+    hull: new MeshStandardMaterial({ ...base, color: o.tint ?? 0xffffff, metalness: 0.55, roughness: 0.72 }),
+    dark: new MeshStandardMaterial({ ...base, color: 0x5a636f, metalness: 0.7, roughness: 0.66 }),
+    accent: new MeshStandardMaterial({ ...base, color: o.accent, metalness: 0.5, roughness: 0.68 }),
     metal: new MeshStandardMaterial({ color: 0x2b3139, metalness: 0.9, roughness: 0.28 }),
     glass: new MeshStandardMaterial({
       color: 0x050c14,

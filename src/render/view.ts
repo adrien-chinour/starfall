@@ -455,7 +455,8 @@ export class View {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new Vector2(256, 256), BLOOM, 0.45, 0.9);
+    // Threshold above 1: only HDR lights (engines, beacons, energy lines) bloom, not sunlit hulls.
+    this.bloom = new UnrealBloomPass(new Vector2(256, 256), BLOOM, 0.45, 1.1);
     this.bloom.enabled = quality.bloom;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
