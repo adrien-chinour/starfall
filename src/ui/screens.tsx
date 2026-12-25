@@ -7,6 +7,7 @@ import { VERSION } from "../data/version.ts";
 import { zoneAt } from "../data/zones.ts";
 import { combatLeft, inCombat } from "../game/player.ts";
 import { currentChapter } from "../game/progress.ts";
+import { droneHaul, droneNext, droneRate, droneTier, fmtHours } from "../game/drone.ts";
 import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
 import type { GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
@@ -26,6 +27,8 @@ export interface Actions {
   repair: () => void;
   emergency: () => void;
   sell: () => void;
+  collectDrone: () => void;
+  upgradeDrone: () => void;
   toggleSound: () => void;
   toggleBloom: () => void;
   toggleStats: () => void;
@@ -540,6 +543,44 @@ function Outfitter({ game, a }: { game: GameState; a: Actions }) {
   );
 }
 
+/** Harvest drone: what it holds since the last unload, unload and upgrade. */
+function DronePanel({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  const now = Date.now();
+  const h = droneHaul(p, now);
+  const t = droneTier(p);
+  const next = droneNext(p);
+  return (
+    <>
+      <h3>Drone de récolte</h3>
+      <div class="stat">
+        <span>
+          {t.name} · {Math.round(droneRate(p))} cr/h
+        </span>
+        <b class={h.full ? "warn" : ""}>
+          {fmtHours(h.hours)} / {t.hours} h
+        </b>
+      </div>
+      <Meter v={h.hours} m={t.hours} cls={h.full ? "low" : "drone"} />
+      <p class="mute small">
+        {h.full
+          ? "Soute du drone pleine : il attend d'être déchargé."
+          : "Il récolte tout seul, jeu ouvert ou fermé, et se décharge à quai."}
+      </p>
+      <div class="menu">
+        <button disabled={h.scrap + h.parts === 0} onClick={a.collectDrone}>
+          {h.scrap + h.parts ? `Décharger · ${h.scrap} ferraille, ${h.parts} pièces (${h.value} cr)` : "Drone vide"}
+        </button>
+        {next && (
+          <button class="ghost" disabled={p.credits < next.cost} onClick={a.upgradeDrone}>
+            {`Améliorer · ${next.name} (×${next.rate}, ${next.hours} h) · ${next.cost} cr`}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 type StationTab = "port" | "shipyard" | "outfitter";
 
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
@@ -641,6 +682,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
               {sale ? `Tout vendre · +${sale} cr` : "Soute vide"}
             </button>
           </div>
+          <DronePanel game={game} a={a} />
           <h3>Grade</h3>
           <div class="grade">
             <Insignia grade={gi} size={56} />

@@ -308,7 +308,8 @@ export class Input {
       if (edge(3)) {
         const s = this.state();
         const P = s.player;
-        if (nearestStation(s).d < 700) cmd.dock = true;
+        const near = nearestStation(s);
+        if (near.d < near.st.dock + 440) cmd.dock = true;
         else {
           const far = DESTINATIONS.filter(
             (D) => s.progress.known[D.id] && Math.hypot(D.at.x - P.x, D.at.y - P.y) > 500,

@@ -170,5 +170,21 @@ export const BOOST = {
   restart: 0.25,
 } as const;
 
+/** Harvest drone: gathers scrap and parts in real time, game open or closed, and unloads at a station. */
+export const DRONE = {
+  /** Credits worth per hour at Mk I: base + perLevel × pilot level. */
+  base: 30,
+  perLevel: 10,
+  /** Share of the haul in parts; the rest is scrap. */
+  partsShare: 0.3,
+  /** Each tier: yield factor, hours its hold covers, price. */
+  tiers: [
+    { name: "Mk I", rate: 1, hours: 6, cost: 0 },
+    { name: "Mk II", rate: 1.5, hours: 8, cost: 1500 },
+    { name: "Mk III", rate: 2.25, hours: 10, cost: 4000 },
+    { name: "Mk IV", rate: 3.4, hours: 12, cost: 9000 },
+  ],
+} as const;
+
 /** In combat, the quantum drive is locked: shots exchanged in the last `calm` s, or an aggressive foe this close. */
 export const COMBAT = { calm: 8, radius: 1200 } as const;

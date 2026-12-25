@@ -62,7 +62,7 @@ export function requestDock(s: GameState): void {
   const pl = s.player;
   if (pl.docked || pl.dead > 0 || s.jump) return;
   const { st, d } = nearestStation(s);
-  if (d < STATION_RULES.dockRadius) {
+  if (d < st.dock) {
     dockNow(s, st.id);
     return;
   }
@@ -79,13 +79,13 @@ export function undock(s: GameState): void {
   const st = stationDef(s.port);
   pl.docked = false;
   pl.x = st.at.x;
-  pl.y = st.at.y + 230;
+  pl.y = st.at.y + st.berth.y + 80;
   pl.a = Math.PI / 2;
   pl.turretA = pl.a;
   pl.vx = 0;
   pl.vy = 70;
   pl.shield = maxShield(s.progress);
-  s.dest = { x: st.at.x, y: st.at.y + 340 };
+  s.dest = { x: st.at.x, y: st.at.y + st.berth.y + 190 };
   s.events.push({ type: "undocked" });
 }
 
