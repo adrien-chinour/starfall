@@ -35,16 +35,27 @@ Rareté : commun `#a9b3bf`, peu commun `#5fd38d`, rare `#5b9dff`, épique `#b47c
 ## Vaisseaux
 
 Vue de dessus, nez vers l'avant, éclairage fixe venant du haut à gauche. Chaque coque se compose avec un petit kit
-de primitives (`metal`, `lines`, `boxes`, `nozzle`, `canopy`, `turret`, `nav`, `stripe`) :
+de primitives (`plate`, `metal`, `grain`, `bevel`, `lines`, `rivets`, `vent`, `lights`, `hazard`, `decal`, `greeble`,
+`gun`, `bell`, `canopy`, `turret`, `dish`, `antenna`, `spec`, `grime`, `nav`, `stripe`) :
 
-- coque en dégradé métallique à arête centrale, liseré clair intérieur, contour sombre ;
-- lignes de panneaux (trait sombre doublé d'un reflet), plaques et grilles d'aération ;
-- cockpit vitré avec reflet, tourelles orientables, tuyères lumineuses ;
-- feux de navigation rouge à bâbord, vert à tribord, blancs à la proue ;
+- plaques empilées : chaque plaque projette une ombre portée sur celle du dessous, porte un dégradé métallique à
+  arête centrale, un grain de métal brossé, un biseau sombre et un liseré clair ;
+- rivets, lignes de panneaux (trait sombre doublé d'un reflet), grilles d'aération à lamelles ;
+- détails mécaniques (« greebles ») sur l'épine dorsale, hublots éclairés en rangées, bandes de danger jaunes et
+  noires, immatriculations peintes (`SF-01`, `BSN-3`…) ;
+- canons à bouches et bagues, tuyères en cloche à intérieur chauffé et halo, antennes avec feu rouge, radars ;
+- usure : suie près des tuyères, rayures et taches ; reflet spéculaire le long de l'arête ;
+- cockpit vitré à montants et reflets, tourelles orientables, feux de navigation rouge à bâbord, vert à tribord,
+  blancs à la proue ;
 - bandes cyan sur les coques du joueur, rouges sur les pirates (rouille et métal sombre).
 
-Taille en vol : Moucheron 48 px, Faucon 68, Bastion 104, Héron 148, Léviathan 240. Chaque vaisseau est rendu une
-fois en sprite hors écran à la résolution de l'écran, puis tourné à chaque frame.
+Taille en vol : la caméra est zoomée (×1,8 par défaut), le Moucheron mesure 54 u, soit près de 100 px à l'écran et
+jusqu'à 140 px au zoom maximal. Les autres coques gardent leurs proportions (Faucon 34, Bastion 52, Héron 74,
+Léviathan 120 pour un Moucheron de 24). Chaque vaisseau est rendu une fois en sprite hors écran à la résolution
+du zoom maximal, puis tourné à chaque frame ; la tourelle du joueur est un sprite à part, qui pivote seul.
+
+Repères de vol : destination en cercle cyan à quatre graduations, trajet en pointillés animés, onde au clic ;
+ennemis hors champ en flèches rouges au bord de l'écran, plus pâles tant qu'ils sont passifs.
 
 ## Décor
 

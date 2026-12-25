@@ -11,8 +11,8 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 
 ## Jalon 1 — Premier vol
 
-- Projet Vite+ (`vp run qa`, CI), boucle à pas fixe, caméra.
-- Le Moucheron : poussée, visée, tir, boost, bouclier.
+- Projet Vite+ (`vp run qa`, CI), boucle à pas fixe, caméra zoomable qui suit le vaisseau.
+- Le Moucheron : déplacement au clic, tourelle à tir automatique, bouclier.
 - Zone 1 : astéroïdes, drones et pillards, apparition par vagues.
 - XP, niveaux du pilote, ferraille.
 - Station Origine : réparer, réapparaître.

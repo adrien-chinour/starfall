@@ -9,11 +9,12 @@ vaisseau sur une carte 2D ouverte, combat, récolte et remplit des missions. Plu
 départ, plus les zones sont vastes et les ennemis dangereux. Les missions journalières donnent les insignes qui
 débloquent des vaisseaux plus grands : la progression se joue par sessions courtes, chaque jour.
 
-C'est un jeu **détente** : on dirige, le vaisseau tire seul. Pas de visée ni de combinaison de touches ; l'attention
-va au placement, à l'esquive et à l'exploration. Il se joue à la manette, ou à la souris seule.
+C'est un jeu **détente**, au rythme lent : on clique où aller, le vaisseau s'y rend et sa tourelle tire seule. Pas
+de visée ni de combinaison de touches ; l'attention va au placement et à l'exploration. La caméra est zoomée sur le
+vaisseau, qui occupe une bonne part de l'écran. Il se joue à la souris seule, au doigt ou à la manette.
 
 Références d'esprit (mécaniques seulement) : la progression par paliers d'un jeu de gestion spatiale en ligne, le
-pilotage nerveux d'un twin-stick shooter, la boucle butin-niveau d'un action-RPG.
+déplacement au clic d'un jeu de stratégie, la boucle butin-niveau d'un action-RPG.
 
 ## Boucle de jeu
 
@@ -27,23 +28,29 @@ Une session type dure 10 à 20 minutes : les trois missions du jour plus une sor
 
 ## Contrôles
 
-Une seule action continue : diriger. Le tir est automatique, sur l'ennemi le plus proche à portée (cercle de
-verrouillage visible autour de la cible).
+Une seule action : choisir où aller. Un clic pose une destination (cercle de visée et trajet en pointillés) ; le
+vaisseau pivote vers elle, accélère, puis freine pour s'arrêter dessus. Le tir est automatique : une tourelle dorsale
+pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (cercle de verrouillage autour de la cible).
 
-| Action | Manette (principal) | Souris | Tactile |
+| Action | Souris (principal) | Tactile | Manette |
 |---|---|---|---|
-| Diriger | stick gauche | le vaisseau suit le curseur, vitesse selon la distance au vaisseau | toucher et glisser |
+| Aller à un point | clic ; maintenir pour guider en continu | toucher | stick gauche (destination devant le vaisseau) |
+| S'arrêter | clic droit | — | relâcher le stick |
+| Zoom | molette, `+` et `−` | pincer (plus tard) | LB et RB |
 | Tir | automatique | automatique | automatique |
-| Boost (énergie) | A ou RT | clic maintenu | double toucher (plus tard) |
-| Module actif | X, Y, B (plus tard) | clic droit (plus tard) | bouton (plus tard) |
-| Interagir (station, balise, butin) | automatique à l'approche, A pour confirmer | clic | toucher |
-| Carte, pause | Select, Start | Tab, Échap | bouton |
+| Module actif | raccourci (plus tard) | bouton (plus tard) | X, Y, B (plus tard) |
+| Interagir (station, balise, butin) | clic sur l'objet | toucher | automatique à l'approche, A pour confirmer |
+| Carte, pause | Tab, Échap | bouton | Select, Start |
 
-Le clavier (ZQSD ou WASD, Maj) reste disponible en secours, sans être le mode de jeu prévu. Le dernier appareil
-utilisé prend la main : toucher le stick reprend le contrôle à la souris.
+Le clavier (ZQSD ou WASD) reste disponible en secours. Le dernier appareil utilisé prend la main.
 
-Physique : inertie amortie. Le vaisseau accélère, dérive légèrement et freine seul quand on relâche. Chaque classe
-de vaisseau a sa masse : un éclaireur vire sec, un croiseur dérive longtemps.
+Physique : le vaisseau ne file que vers l'avant. Il tourne à vitesse limitée (environ 100° par seconde pour le
+Moucheron), ne pousse que lorsqu'il est à peu près aligné et freine à l'approche du point. La dérive latérale est vite
+amortie. Vitesse de croisière du Moucheron : 160 u/s. Chaque classe a sa masse : un éclaireur vire sec, un croiseur
+met plusieurs secondes à faire demi-tour.
+
+Caméra : zoom ×1,8 par défaut, de ×1 à ×2,6. Elle suit le vaisseau avec un léger retard et une avance dans le sens
+de la marche. Un ennemi hors champ qui approche est signalé par une flèche en bord d'écran.
 
 Priorité de cible : l'ennemi le plus proche ; les équipements pourront la changer (le plus faible, l'élite d'abord).
 
@@ -72,14 +79,14 @@ Deux couches de progression :
 
 - **Le pilote** gagne de l'XP et des niveaux. Chaque niveau donne un point de compétence dans trois branches :
   Artillerie (dégâts, critique, cadence), Ingénierie (coque, bouclier, énergie), Pilotage (vitesse, maniabilité,
-  esquive par boost).
+  esquive).
 - **Le vaisseau** a une classe, des stats de base et des emplacements d'équipement.
 
 | Stat | Effet |
 |---|---|
 | Coque | points de vie ; à 0, destruction |
 | Bouclier | absorbe avant la coque, se régénère après 3 s sans dégât |
-| Énergie | alimente boost, armes secondaires, modules |
+| Énergie | alimente armes secondaires et modules |
 | Vitesse, maniabilité | poussée maximale, vitesse de rotation |
 | Dégâts, cadence, portée | par arme |
 | Critique | chance et multiplicateur |
@@ -113,8 +120,9 @@ et change la façon de jouer.
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
 **Rythme détente** : peu d'ennemis à la fois (3 dans la Ceinture d'Origine, 2 de plus par zone), et ils restent
-passifs, à dériver, tant que le joueur n'entre pas dans leur rayon de détection (environ 500 u) ; un « ! » signale
-qu'ils l'ont repéré. Tirs ennemis lents et esquivables, cadence basse, bouclier qui se régénère vite. Le joueur
+passifs, à dériver, tant que le joueur n'entre pas dans leur rayon de détection (environ 300 u, soit à peu près le
+bord de l'écran au zoom par défaut) ; un « ! » signale qu'ils l'ont repéré. Les pillards restent à 180 u et tirent à
+moins de 300 u, pour que le combat se déroule à l'écran. Tirs ennemis lents et esquivables, cadence basse, bouclier qui se régénère vite. Le joueur
 choisit ses combats ; la difficulté vient de la zone où il s'aventure, pas de la pression constante.
 
 Niveau d'un ennemi = niveau minimal de la zone + part de la distance parcourue dans l'anneau. Butin et XP suivent.
@@ -158,7 +166,6 @@ l'équipement et l'XP sont conservés. Pas de perte définitive.
   gestion spatiale par paliers.
 - Flotte d'escorte pilotée par l'IA.
 - Sauvegarde sur serveur et synchronisation entre appareils.
-- Contrôles tactiles et manette.
 
 ## À valider
 

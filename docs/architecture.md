@@ -35,9 +35,11 @@ Simulation à pas fixe de 1/60 s, rendu à chaque frame avec interpolation. La s
 `Date.now()` : l'entrée (manette, souris, tactile, clavier) arrive sous forme de commandes, le temps par l'horloge. Elle est donc
 testable par Vitest sans navigateur, et rejouable.
 
-Entrées : une couche `input` traduit manette (Gamepad API, lue à chaque frame, zone morte de 0,18 sur le stick),
-souris, tactile et clavier en une commande unique `{ move: {x, y}, boost }` ; le dernier appareil utilisé prend la
-main. Le ciblage automatique est une règle de `game`, pas de l'entrée.
+Entrées : une couche `input` traduit souris, tactile, manette (Gamepad API, lue à chaque frame, zone morte de 0,2
+sur le stick) et clavier en une commande unique `{ dest: {x, y} | null, zoom }` en coordonnées du monde. Le clic est
+converti par la caméra (`render`), qui connaît le zoom ; le stick et le clavier posent une destination à 260 u devant
+le vaisseau. Le dernier appareil utilisé prend la main. Rotation, poussée et freinage vers la destination, comme le
+ciblage automatique de la tourelle, sont des règles de `game`, pas de l'entrée.
 
 Entités : tableaux de composants simples (position, vitesse, coque, arme, IA), sans bibliothèque ECS.
 Collisions : grille spatiale uniforme, cellules de 256 u.
