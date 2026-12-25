@@ -155,6 +155,7 @@ export function hurtPlayer(s: GameState, dmg: number, by: FoeType | null = null)
     s.events.push({ type: "jumpCancel", reason: "Saut interrompu par des tirs" });
   }
   pl.sinceHit = 0;
+  pl.sinceFight = 0;
   const absorbed = Math.min(pl.shield, dmg);
   pl.shield -= absorbed;
   pl.hull -= dmg - absorbed;
@@ -197,6 +198,7 @@ export function stepBolts(s: GameState, dt: number): void {
         const dmg = b.dmg * (crit ? 2 : 1);
         const shown = dmg * (hasAffix(f, "armored") ? AFFIXES.armored.damage : 1);
         gone = true;
+        pl.sinceFight = 0;
         s.events.push({ type: "hit", x: b.x, y: b.y, amount: shown, crit, onPlayer: false, shield: false });
         if (damageFoe(s, f, dmg)) s.foes.splice(j, 1);
         break;

@@ -27,6 +27,8 @@ export interface Command {
   salvage?: number;
   /** Salvage the nearest wreck within reach. */
   salvageNearest?: boolean;
+  /** Afterburner, held. */
+  boost?: boolean;
 }
 
 export const STEP = 1 / 60;
@@ -121,6 +123,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   const before = s.time;
   s.time += dt;
   const pl = s.player;
+  s.boostHeld = !!cmd.boost;
   if (pl.dead > 0) {
     pl.dead -= dt;
     if (pl.dead <= 0) respawn(s);

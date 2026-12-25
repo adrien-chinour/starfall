@@ -218,6 +218,10 @@ export class Sound {
         case "questDone":
           [659, 880, 1318].forEach((f, i) => this.tone("triangle", f, f, 0.3, 0.12, i * 0.1));
           break;
+        case "boost":
+          this.burst(0.5, 0.22, 900, 3200);
+          this.tone("sawtooth", 90, 180, 0.4, 0.05);
+          break;
         case "jumpCharge":
           this.startCharge();
           break;

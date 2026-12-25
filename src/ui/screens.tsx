@@ -5,6 +5,7 @@ import { GEAR, GEAR_TIERS, SHIPS, shipClass, type GearSlot, type ShipClass, type
 import { SALVAGE, xpNeeded } from "../data/tuning.ts";
 import { VERSION } from "../data/version.ts";
 import { zoneAt } from "../data/zones.ts";
+import { combatLeft, inCombat } from "../game/player.ts";
 import { currentChapter } from "../game/progress.ts";
 import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
 import type { GameState } from "../game/state.ts";
@@ -398,12 +399,18 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
             <p class="mute">Quête terminée pour ce jalon.</p>
           )}
           <h3>Saut quantique</h3>
+          {inCombat(game) && (
+            <p class="warn small">
+              En combat : saut verrouillé
+              {combatLeft(game) > 0 ? ` encore ${Math.ceil(combatLeft(game))} s` : " tant qu'un ennemi est proche"}.
+            </p>
+          )}
           <div class="menu">
             {DESTINATIONS.map((d) => {
               const known = p.known[d.id];
               const dist = Math.hypot(d.at.x - P.x, d.at.y - P.y);
               return (
-                <button key={d.id} disabled={!known || dist <= 500} onClick={() => a.jump(d.id)}>
+                <button key={d.id} disabled={!known || dist <= 500 || inCombat(game)} onClick={() => a.jump(d.id)}>
                   {known ? `${d.name} · ${(dist / 1000).toFixed(1)} ku` : "Destination inconnue"}
                 </button>
               );
