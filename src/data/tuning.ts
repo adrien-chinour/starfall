@@ -154,7 +154,21 @@ export const JUMP = {
   charge: 3,
   maxSpeed: 2600,
   accel: 4000,
-  blockRadius: 400,
   minDistance: 500,
   discoverRadius: 500,
 } as const;
+
+/** Afterburner: held, it drains the energy gauge (in the ship's boost time) and refills after a short pause. */
+export const BOOST = {
+  speed: 1.8,
+  accel: 2,
+  /** Seconds without boosting before the gauge refills. */
+  regenDelay: 1,
+  /** Gauge refilled per second. */
+  regen: 0.2,
+  /** Share of the gauge needed to boost again once it ran dry. */
+  restart: 0.25,
+} as const;
+
+/** In combat, the quantum drive is locked: shots exchanged in the last `calm` s, or an aggressive foe this close. */
+export const COMBAT = { calm: 8, radius: 1200 } as const;

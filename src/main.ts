@@ -97,6 +97,7 @@ const store = new Store(readSettings());
 const coarse = matchMedia("(pointer: coarse)").matches;
 const view = new View(worldCanvas, { bloom: store.settings.bloom, dpr: coarse ? 1.75 : 2 });
 const hud = new Hud();
+hud.touch = coarse;
 const ui: UiState = { menu: null, buttons: [] };
 const sound = new Sound();
 sound.muted = store.settings.muted;
