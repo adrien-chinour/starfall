@@ -92,7 +92,7 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
         </button>
       </div>
       <Settings store={store} a={a} />
-      <p class="foot">Jalon 1 · version 0.1 · solo, sauvegarde dans ce navigateur</p>
+      <p class="foot">Version 0.2 · chapitres 1 et 2 · solo, sauvegarde dans ce navigateur</p>
     </div>
   );
 }
