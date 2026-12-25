@@ -72,6 +72,8 @@ import { boltTexture, flameTexture, glowTexture, ringTexture } from "./textures.
 const FOV = 38;
 const TILT = 0.42;
 const VIEW_AREA = 235000;
+/** Glow strength: soft, so that lights read without blooming over the scene. */
+const BLOOM = 0.5;
 
 interface FoeView {
   obj: Group;
@@ -164,7 +166,7 @@ export class View {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.97;
     this.renderer.setClearColor(0x02040a);
     this.scene.environment = this.makeEnvironment();
     this.scene.environmentIntensity = 0.9;
@@ -424,7 +426,7 @@ export class View {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new Vector2(256, 256), 0.85, 0.55, 0.82);
+    this.bloom = new UnrealBloomPass(new Vector2(256, 256), BLOOM, 0.45, 0.9);
     this.bloom.enabled = quality.bloom;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -975,7 +977,7 @@ export class View {
     // Planets follow the camera most of the way: a far backdrop that drifts slowly, never under the ship.
     for (const p of this.planets)
       p.group.position.set(p.base.x + this.cam.x * 0.92, p.base.y, p.base.z + this.cam.z * 0.92);
-    this.bloom.strength = 0.85 + (jumping ? 0.5 : 0);
+    this.bloom.strength = BLOOM + (jumping ? 0.4 : 0);
   }
 
   render(s: GameState, dt: number): void {

@@ -47,7 +47,7 @@ export function shipMaterials(o: {
   glass: number;
   tint?: number;
 }): ShipMaterials {
-  const base = { map: o.map, emissiveMap: o.emissive, emissive: new Color(0xffffff), emissiveIntensity: 2.4 };
+  const base = { map: o.map, emissiveMap: o.emissive, emissive: new Color(0xffffff), emissiveIntensity: 1.7 };
   return {
     hull: new MeshStandardMaterial({ ...base, color: o.tint ?? 0xffffff, metalness: 0.55, roughness: 0.48 }),
     dark: new MeshStandardMaterial({ ...base, color: 0x5a636f, metalness: 0.7, roughness: 0.42 }),
@@ -60,10 +60,10 @@ export function shipMaterials(o: {
       emissive: new Color(o.glass),
       emissiveIntensity: 0.55,
     }),
-    glow: new MeshBasicMaterial({ color: hdr(o.glow, 4), toneMapped: false }),
-    hot: new MeshBasicMaterial({ color: hdr(o.hot, 5), toneMapped: false }),
-    red: new MeshBasicMaterial({ color: hdr(0xff2a2a, 5), toneMapped: false }),
-    green: new MeshBasicMaterial({ color: hdr(0x3dff7a, 5), toneMapped: false }),
+    glow: new MeshBasicMaterial({ color: hdr(o.glow, 2.6), toneMapped: false }),
+    hot: new MeshBasicMaterial({ color: hdr(o.hot, 3.2), toneMapped: false }),
+    red: new MeshBasicMaterial({ color: hdr(0xff2a2a, 3.2), toneMapped: false }),
+    green: new MeshBasicMaterial({ color: hdr(0x3dff7a, 3.2), toneMapped: false }),
   };
 }
 
@@ -185,7 +185,7 @@ export class Kit {
 export const flameMaterial = (tex: Texture, color: number): MeshBasicMaterial =>
   new MeshBasicMaterial({
     map: tex,
-    color: hdr(color, 3),
+    color: hdr(color, 2.2),
     blending: AdditiveBlending,
     transparent: true,
     depthWrite: false,
