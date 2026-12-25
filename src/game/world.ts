@@ -53,7 +53,7 @@ const CLEAR: readonly [Vec, number][] = [
 
 /** Landmarks added since: the field is generated as before, then cleared around them. */
 const LATE_CLEAR: readonly [Vec, number][] = [
-  [LUMEN, 950],
+  [LUMEN, 1100],
   [FORGE, PYLON_RING + 140],
   ...BEACONS.map((b): [Vec, number] => [b, 240]),
   ...DESTINATIONS.filter((d) => d.id === "lumen" || d.id === "forge").map((d): [Vec, number] => [d.at, 180]),

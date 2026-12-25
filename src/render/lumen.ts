@@ -21,8 +21,12 @@ import { hullTextures } from "./textures.ts";
 
 const hdr = (hex: number, k: number) => new Color(hex).multiplyScalar(k);
 
-/** City units: the city is drawn with the ship kit at 8 u per unit, so that hull textures cover it. */
-const U = 8;
+/** City units: the city is drawn with the ship kit at 16 u per unit, so that hull textures cover it. */
+const U = 16;
+/** Heights are squashed: the city spreads twice as wide as it rises, so it never towers over the camera. */
+const SQUASH = 0.55;
+/** Radius of the outer dock ring, where the docking arms end. */
+export const CITY_RING = 53 * U;
 
 function light(glow: Texture, color: number, size: number): Sprite {
   const s = new Sprite(
@@ -178,11 +182,11 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
     sail.slab(
       rotate(
         [
-          [58, -6],
-          [86, -10],
-          [90, 0],
-          [86, 10],
-          [58, 6],
+          [57, -5],
+          [72, -8],
+          [75, 0],
+          [72, 8],
+          [57, 5],
         ],
         a,
       ),
@@ -195,8 +199,8 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
       rotate(
         [
           [53, -0.6],
-          [90, -0.6],
-          [90, 0.6],
+          [75, -0.6],
+          [75, 0.6],
           [53, 0.6],
         ],
         a,
@@ -212,16 +216,27 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
   const lights: Sprite[] = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU + TAU / 16;
-    const l = light(glow, i % 2 ? 0x5ff2d6 : 0xffd27a, 40);
+    const l = light(glow, i % 2 ? 0x5ff2d6 : 0xffd27a, 70);
     l.position.set(Math.cos(a) * 53 * U, -2 * U, Math.sin(a) * 53 * U);
     g.add(l);
     lights.push(l);
   }
-  const crown = light(glow, 0x5ff2d6, 160);
+  // Approach corridor: two lines of beacons leading north to the berth's jetty.
+  for (let i = 0; i < 7; i++)
+    for (const s of [-1, 1]) {
+      const l = light(glow, 0xffd27a, 26);
+      l.position.set(s * 4.5 * U, -7 * U, (31 + i * 5) * U);
+      g.add(l);
+      lights.push(l);
+    }
+  const crown = light(glow, 0x5ff2d6, 260);
   crown.position.set(0, 26 * U, 0);
   g.add(crown);
   lights.push(crown);
-  g.position.set(LUMEN.x, -12 * U, LUMEN.y);
+  // Sprites keep their round shape under the squashed group.
+  for (const l of lights) l.scale.y /= SQUASH;
+  g.scale.y = SQUASH;
+  g.position.set(LUMEN.x, -12 * 8, LUMEN.y);
   return { group: g, rings: [ring, outer], lights };
 }
 
@@ -327,6 +342,8 @@ interface Lane {
   model: Group;
   flames: Mesh[];
   prev: { x: number; y: number } | null;
+  /** Fixed heading of a ship parked at the dock ring; moving ships face where they go. */
+  heading?: number;
 }
 
 /** Ping-pong along a straight lane, easing at both ends; never stops for long. */
@@ -359,20 +376,41 @@ export class Traffic {
     const flame = flameMaterial(flameTex, 0x5ff2d6);
     const kappa = { x: KAPPA.x + 500, y: KAPPA.y - 200 };
     const out = (a: number, d: number) => ({ x: LUMEN.x + Math.cos(a) * d, y: LUMEN.y + Math.sin(a) * d });
-    const specs: [Hull, (t: number) => { x: number; y: number }][] = [
-      ["freighter", shuttle(LUMEN.x - 600, LUMEN.y + 300, kappa.x, kappa.y, 150, 0)],
-      ["freighter", shuttle(LUMEN.x - 400, LUMEN.y + 650, kappa.x - 200, kappa.y + 400, 170, 0.45)],
-      ["freighter", shuttle(out(-0.4, 560).x, out(-0.4, 560).y, out(-0.4, 2600).x, out(-0.4, 2600).y, 120, 0.2)],
+    const lane = (a: number, d0: number, d1: number, period: number, phase: number) =>
+      shuttle(out(a, d0).x, out(a, d0).y, out(a, d1).x, out(a, d1).y, period, phase);
+    const R = CITY_RING;
+    const specs: [Hull, (t: number) => { x: number; y: number }, number?][] = [
+      ["freighter", shuttle(out(2.6, R + 80).x, out(2.6, R + 80).y, kappa.x, kappa.y, 150, 0)],
+      ["freighter", shuttle(out(2.2, R + 80).x, out(2.2, R + 80).y, kappa.x - 200, kappa.y + 400, 170, 0.45)],
+      ["freighter", lane(-0.4, R + 80, 3400, 120, 0.2)],
+      ["freighter", lane(0.9, R + 80, 3200, 140, 0.7)],
+      ["freighter", lane(-1.6, R + 80, 3000, 160, 0.35)],
+      ["freighter", lane(3.6, R + 80, 3300, 130, 0.85)],
+      // Inner traffic between the spire, the market and the habitat ring.
       ["shuttle", orbit(620, 0.11, 0)],
       ["shuttle", orbit(700, -0.09, 2.2)],
       ["shuttle", orbit(560, 0.13, 4.1)],
-      ["shuttle", shuttle(LUMEN.x, LUMEN.y + 480, LUMEN.x - 300, LUMEN.y + 1500, 60, 0.6)],
-      ["shuttle", shuttle(out(2.4, 520).x, out(2.4, 520).y, out(2.4, 1700).x, out(2.4, 1700).y, 70, 0.1)],
-      ["patrol", orbit(1050, 0.16, 1, 820)],
-      ["patrol", orbit(1050, 0.16, 1.18, 820)],
-      ["patrol", orbit(980, -0.12, 3.5, 1180)],
+      ["shuttle", orbit(380, -0.16, 1.3)],
+      // Outer traffic along the dock ring.
+      ["shuttle", orbit(R + 150, 0.07, 0.4)],
+      ["shuttle", orbit(R + 210, -0.06, 2.9)],
+      ["shuttle", orbit(R + 130, 0.08, 4.6)],
+      ["shuttle", orbit(R + 260, -0.05, 5.6)],
+      ["shuttle", shuttle(LUMEN.x, LUMEN.y + 480, LUMEN.x - 300, LUMEN.y + 2000, 60, 0.6)],
+      ["patrol", orbit(R + 520, 0.12, 1, R + 300)],
+      ["patrol", orbit(R + 520, 0.12, 1.12, R + 300)],
+      ["patrol", orbit(R + 440, -0.1, 3.5, R + 640)],
+      ["patrol", orbit(R + 440, -0.1, 3.62, R + 640)],
+      ["patrol", orbit(R + 700, 0.08, 5.2)],
     ];
-    for (const [kind, at] of specs) {
+    // Each docking arm: a ship moored at its tip, and a shuttle coming and going.
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + TAU / 16;
+      const tip = out(a, R + 70);
+      specs.push([i % 3 === 0 ? "freighter" : i % 3 === 1 ? "shuttle" : "patrol", () => tip, a + Math.PI / 2]);
+      specs.push(["shuttle", lane(a + 0.12, R + 40, R + 900 + (i % 3) * 250, 50 + i * 7, i * 0.13)]);
+    }
+    for (const [kind, at, heading] of specs) {
       const model = trafficModel(kind, mats, flame);
       const holder = new Group();
       holder.add(model);
@@ -381,7 +419,7 @@ export class Traffic {
       holder.traverse((c) => {
         if (c.name === "flame" && c instanceof Mesh) flames.push(c);
       });
-      this.lanes.push({ kind, at, model: holder, flames, prev: null });
+      this.lanes.push({ kind, at, model: holder, flames, prev: null, heading });
     }
   }
 
@@ -389,10 +427,10 @@ export class Traffic {
     for (const l of this.lanes) {
       const p = l.at(time);
       const q = l.at(time + 0.2);
-      const near = Math.abs(p.x - cx) < 2600 && Math.abs(p.y - cz) < 2600;
+      const near = Math.abs(p.x - cx) < 3200 && Math.abs(p.y - cz) < 3200;
       l.model.visible = near;
       if (!near) continue;
-      const a = Math.atan2(q.y - p.y, q.x - p.x);
+      const a = l.heading ?? Math.atan2(q.y - p.y, q.x - p.x);
       const speed = Math.hypot(q.x - p.x, q.y - p.y) / 0.2;
       const hover = l.kind === "freighter" ? 14 : l.kind === "shuttle" ? 22 : 30;
       l.model.position.set(p.x, hover + Math.sin(time + p.x) * 2, p.y);

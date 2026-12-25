@@ -9,6 +9,7 @@ import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
 import { createState, maxHull, type Foe, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.ts";
 import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
+import { collectDrone, upgradeDrone, wakeDrone } from "./game/drone.ts";
 import { shipClass } from "./data/ships.ts";
 import { Input } from "./input/input.ts";
 import { View } from "./render/view.ts";
@@ -198,6 +199,7 @@ let saveClock = 0;
 /** Local save, mirrored online. `important`: docking, take-off, mission, level, leaving. */
 function persist(important = false): SaveData | null {
   if (store.screen === "title") return null;
+  wakeDrone(game.progress, Date.now());
   const doc = save(storage, game.progress, game.player.hull / maxHull(game.progress), Date.now());
   store.hasSave = true;
   cloud.saved(doc, important);
@@ -263,6 +265,32 @@ const actions: Actions = {
     emergencyRepair(game);
     sound.click();
     persist();
+    store.bump();
+  },
+  collectDrone: () => {
+    const h = collectDrone(game, Date.now());
+    if (!h) return;
+    telemetry.track("drone_collect", {
+      hours: Math.round(h.hours * 100) / 100,
+      value: h.value,
+      mk: game.progress.drone + 1,
+      full: h.full,
+      level: game.progress.level,
+    });
+    sound.purchase();
+    persist(true);
+    store.bump();
+  },
+  upgradeDrone: () => {
+    const credits = game.progress.credits;
+    if (!upgradeDrone(game, Date.now())) return;
+    telemetry.track("drone_upgrade", {
+      mk: game.progress.drone + 1,
+      credits: credits - game.progress.credits,
+      level: game.progress.level,
+    });
+    sound.purchase();
+    persist(true);
     store.bump();
   },
   sell: () => {

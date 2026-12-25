@@ -161,6 +161,10 @@ export interface Progress {
   ships: ShipId[];
   /** Gear level per slot, 0 (Mk I) to 3 (Mk IV): it follows the pilot from ship to ship. */
   gear: Record<GearSlot, number>;
+  /** Harvest drone tier, 0 (Mk I) to 3 (Mk IV). */
+  drone: number;
+  /** Wall-clock time (ms) of the drone's last unload; 0 until the game first sees the save. */
+  droneSince: number;
 }
 
 export type GameEvent =
@@ -250,6 +254,8 @@ export const newProgress = (): Progress => ({
   ship: "moucheron",
   ships: ["moucheron"],
   gear: { weapon: 0, shield: 0, engine: 0, armor: 0 },
+  drone: 0,
+  droneSince: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {

@@ -411,6 +411,10 @@ td {
   background: linear-gradient(90deg, #8e9aa8, #eef3f8);
 }
 
+.meter.drone i {
+  background: linear-gradient(90deg, #7a4f17, var(--gold));
+}
+
 .meter.low i {
   background: linear-gradient(90deg, #8f1f17, var(--foe));
 }
