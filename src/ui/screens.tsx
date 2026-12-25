@@ -202,7 +202,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
           </div>
           <div class="stat">
             <span>Tourelle</span>
-            <b>{boltDamage(p.level).toFixed(1)} dégâts · 3,3 tirs/s</b>
+            <b>{`${boltDamage(p.level).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} dégâts · ${(1 / PLAYER.fireCooldown).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} tirs/s`}</b>
           </div>
           <div class="stat">
             <span>Vitesse</span>
