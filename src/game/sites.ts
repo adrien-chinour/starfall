@@ -1,0 +1,44 @@
+import { SITES } from "../data/tuning.ts";
+import { levelAt } from "../data/zones.ts";
+import { makeFoe } from "./combat.ts";
+import type { GameState } from "./state.ts";
+
+/**
+ * Fixed posts of the debris field. A post rises when the player comes near, sinks back (whole) when the player
+ * leaves, and stays empty for a while once destroyed.
+ */
+export function stepSites(s: GameState): void {
+  const pl = s.player;
+  const hidden = pl.dead > 0 || pl.docked;
+  s.sites.forEach((site, i) => {
+    const st = s.siteState[i];
+    const d = Math.hypot(pl.x - site.x, pl.y - site.y);
+    if (st.foe) {
+      const at = s.foes.findIndex((f) => f.id === st.foe);
+      if (at < 0) {
+        st.foe = 0;
+        st.until = s.time + (site.kind === "turret" ? SITES.turretRespawn : SITES.nestRespawn);
+      } else if (d > SITES.despawnRange || (hidden && d > 900)) {
+        s.foes.splice(at, 1);
+        st.foe = 0;
+      }
+      return;
+    }
+    if (hidden || s.time < st.until || d > SITES.spawnRange) return;
+    const lv = levelAt(Math.hypot(site.x, site.y)) + (site.vigilant ? 1 : 0);
+    const f = makeFoe(s, site.kind, site.x, site.y, lv, false);
+    f.site = i;
+    f.a = Math.atan2(pl.y - site.y, pl.x - site.x);
+    f.cd = 1.5;
+    s.foes.push(f);
+    st.foe = f.id;
+  });
+}
+
+/** Sites still standing or due to rise, of a kind, nearest first. */
+export function liveSites(s: GameState, kind: "turret" | "nest"): { x: number; y: number }[] {
+  const pl = s.player;
+  return s.sites
+    .filter((site, i) => site.kind === kind && (s.siteState[i].foe !== 0 || s.time >= s.siteState[i].until))
+    .sort((a, b) => Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y));
+}

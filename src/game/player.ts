@@ -1,10 +1,11 @@
 import { angDiff, clamp, type Vec } from "../core/math.ts";
 import { GRADES } from "../data/grades.ts";
-import { DESTINATIONS, STATION, type DestId } from "../data/quest.ts";
+import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
 import { boltDamage, JUMP, PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
+import { activeMission, questEvent } from "./progress.ts";
 import type { GameState, OrderType } from "./state.ts";
-import { rockRadius } from "./world.ts";
+import { rockRadius, rocksNear } from "./world.ts";
 
 export const destination = (id: DestId) => DESTINATIONS.find((d) => d.id === id) ?? DESTINATIONS[0];
 
@@ -27,7 +28,8 @@ export function setOrder(s: GameState, type: OrderType, target: number): void {
   const cross = (f.x - pl.x) * pl.vy - (f.y - pl.y) * pl.vx;
   s.order = { type, target, dir: keepDir ?? (cross > 0 ? 1 : -1) };
   s.dest = null;
-  s.dockOnArrival = false;
+  s.dockOnArrival = null;
+  s.salvage = null;
 }
 
 /** Turns the standing tactical order into a destination for this step. */
@@ -54,7 +56,8 @@ function orderDest(s: GameState): void {
 export function steer(s: GameState, dir: Vec | null): void {
   if (dir && (dir.x || dir.y)) {
     s.order = null;
-    s.dockOnArrival = false;
+    s.dockOnArrival = null;
+    s.salvage = null;
     s.steering = true;
     s.dest = { x: s.player.x + dir.x * 260, y: s.player.y + dir.y * 260 };
   } else if (s.steering) {
@@ -100,12 +103,12 @@ function fly(s: GameState, dt: number): void {
 
 function collideRocks(s: GameState): void {
   const pl = s.player;
-  for (const r of s.rocks) {
+  rocksNear(s.grid, s.rocks, pl.x, pl.y, 10, (r) => {
     const dx = pl.x - r.x;
     const dy = pl.y - r.y;
     const d = Math.hypot(dx, dy);
     const m = rockRadius(r) + 10;
-    if (d >= m || d === 0) continue;
+    if (d >= m || d === 0) return;
     const nx = dx / d;
     const ny = dy / d;
     pl.x = r.x + nx * m;
@@ -115,7 +118,7 @@ function collideRocks(s: GameState): void {
       pl.vx -= 1.5 * vn * nx;
       pl.vy -= 1.5 * vn * ny;
     }
-  }
+  });
 }
 
 function enforceLimit(s: GameState, dt: number): void {
@@ -199,7 +202,8 @@ export function startJump(s: GameState, id: DestId): void {
   s.jump = { dest: id, phase: "charge", t: 0 };
   s.dest = null;
   s.order = null;
-  s.dockOnArrival = false;
+  s.dockOnArrival = null;
+  s.salvage = null;
   s.events.push({ type: "jumpCharge", dest: id });
 }
 
@@ -263,24 +267,37 @@ export function stepPlayer(s: GameState, dt: number): void {
   aimAndFire(s, dt);
   pl.sinceHit += dt;
   if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(maxShieldOf(s), pl.shield + PLAYER.shieldRegen * dt);
-  if (s.dockOnArrival && Math.hypot(pl.x - STATION.x, pl.y - STATION.y) < STATION_RULES.dockRadius) {
-    s.dockOnArrival = false;
-    dockNow(s);
+  if (s.dockOnArrival) {
+    const st = stationDef(s.dockOnArrival);
+    if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < STATION_RULES.dockRadius) {
+      const id = s.dockOnArrival;
+      s.dockOnArrival = null;
+      dockNow(s, id);
+    }
   }
 }
 
 const maxShieldOf = (s: GameState): number => PLAYER.baseShield + (s.progress.level - 1) * PLAYER.shieldPerLevel;
 
-export function dockNow(s: GameState): void {
+/** Docks at a station: it becomes the port and the respawn point. */
+export function dockNow(s: GameState, id: StationId = s.port): void {
   const pl = s.player;
+  const st = stationDef(id);
   pl.docked = true;
   pl.vx = 0;
   pl.vy = 0;
-  pl.x = STATION.x;
-  pl.y = STATION.y + 150;
+  pl.x = st.at.x + st.berth.x;
+  pl.y = st.at.y + st.berth.y;
+  s.port = id;
+  s.progress.home = id;
+  s.progress.known[st.dest] = true;
   s.dest = null;
   s.order = null;
   s.jump = null;
+  s.salvage = null;
+  s.dockOnArrival = null;
   s.bolts = s.bolts.filter((b) => !b.hostile);
   s.events.push({ type: "docked" });
+  const m = activeMission(s.progress);
+  if (m?.kind === "dock" && m.station === id) questEvent(s, "dock", 1);
 }

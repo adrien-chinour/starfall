@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   v: number;
@@ -37,6 +37,13 @@ const MIGRATIONS: Migration[] = [
       known: { origin: true, sigma: Boolean(raw.sigma) },
     },
   }),
+  // v1 → v2 (chapter 2): salvaged parts, salvage beam, respawn station, new jump destinations.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    const qi = Number(p.questIndex) || 0;
+    const known = { ...(p.known as Record<string, boolean> | undefined), kappa: qi > 5, vigilant: false };
+    return { ...raw, v: 2, progress: { ...p, known, parts: 0, beam: qi > 5, home: "origin", salvages: 0 } };
+  },
 ];
 
 export function migrate(raw: Record<string, unknown>): SaveData {

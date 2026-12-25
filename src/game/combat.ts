@@ -1,14 +1,31 @@
 import { TAU } from "../core/math.ts";
-import { FOES, foeScale, WORLD } from "../data/tuning.ts";
+import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { gainXp, questEvent } from "./progress.ts";
-import type { Foe, GameState } from "./state.ts";
-import { rockRadius } from "./world.ts";
+import type { Affix, Foe, GameState } from "./state.ts";
+import { rockRadius, rocksNear } from "./world.ts";
 
-export const foeRadius = (f: Foe): number => FOES[f.type].radius * (f.elite ? 1.3 : 1) * (f.boss ? 1.25 : 1);
+export const foeRadius = (f: Foe): number =>
+  FOES[f.type].radius * (f.elite && f.type !== "queen" ? 1.3 : 1) * (f.boss && f.type !== "queen" ? 1.25 : 1);
+
+export const hasAffix = (f: Foe, a: Affix): boolean => f.affixes.includes(a);
+
+/** Turrets, nests and bosses hold their ground: no drifting, no pushing by rocks. */
+export const isStatic = (f: Foe): boolean => f.type === "turret" || f.type === "nest";
+
+const AFFIX_POOL: readonly Affix[] = ["armored", "fast", "regen"];
+
+/** Label of an elite's affixes, for the HUD: « blindé, rapide ». */
+export const affixNames = (f: Foe): string => f.affixes.map((a) => AFFIXES[a].name).join(", ");
 
 export function makeFoe(s: GameState, type: Foe["type"], x: number, y: number, lv: number, elite: boolean): Foe {
   const hp = FOES[type].hp * foeScale(lv) * (elite ? 3 : 1);
   const p = s.player;
+  const affixes: Affix[] = [];
+  if (elite) {
+    const count = lv >= 6 && s.rng() < 0.5 ? 2 : 1;
+    const pool = [...AFFIX_POOL];
+    for (let i = 0; i < count; i++) affixes.push(pool.splice(Math.floor(s.rng() * pool.length), 1)[0]);
+  }
   return {
     id: s.nextId++,
     type,
@@ -28,7 +45,37 @@ export function makeFoe(s: GameState, type: Foe["type"], x: number, y: number, l
     orbit: s.rng() < 0.5 ? 1 : -1,
     wander: s.rng() * TAU,
     hitT: 0,
+    affixes,
+    site: -1,
+    pack: 0,
+    mode: 0,
+    t2: 0,
+    calm: 99,
+    hx: x,
+    hy: y,
   };
+}
+
+/** Damage dealt to a foe, after its armour. Returns true when it dies (the caller removes it). */
+export function damageFoe(s: GameState, f: Foe, dmg: number): boolean {
+  f.hp -= dmg * (hasAffix(f, "armored") ? AFFIXES.armored.damage : 1);
+  f.calm = 0;
+  f.hitT = 0.12;
+  if (!f.aggro) wake(s, f);
+  if (f.hp > 0) return false;
+  killFoe(s, f);
+  return true;
+}
+
+/** Wakes a foe and its pack. */
+export function wake(s: GameState, f: Foe): void {
+  f.aggro = true;
+  s.events.push({ type: "aggro", id: f.id });
+  if (!f.pack) return;
+  for (const o of s.foes)
+    if (o !== f && o.pack === f.pack && !o.aggro && o.type === "swarm") {
+      o.aggro = true;
+    }
 }
 
 export function killFoe(s: GameState, f: Foe): void {
@@ -39,9 +86,14 @@ export function killFoe(s: GameState, f: Foe): void {
     questEvent(s, "drone", 1);
   }
   if (f.boss) questEvent(s, "boss", 1);
-  s.events.push({ type: "explode", x: f.x, y: f.y, size: f.boss ? 3 : f.elite ? 2 : 1, kind: "foe" });
+  if (f.type === "turret") questEvent(s, "turret", 1);
+  if (f.type === "nest") questEvent(s, "nest", 1);
+  const size = f.type === "queen" ? 4 : f.boss || f.type === "nest" ? 3 : f.elite || f.type === "turret" ? 2 : 1;
+  s.events.push({ type: "explode", x: f.x, y: f.y, size, kind: f.type === "swarm" ? "drone" : "foe" });
   const xp = FOES[f.type].xp * f.lv * (f.elite ? 4 : 1) * (f.boss ? 2 : 1);
-  const scrap = Math.ceil(f.lv * (f.elite ? 6 : 1.5) * (f.boss ? 2 : 1));
+  const scrapBase =
+    f.type === "swarm" ? 0.5 : f.type === "turret" ? 3 : f.type === "nest" ? 5 : f.type === "queen" ? 8 : 1.5;
+  const scrap = Math.ceil(f.lv * (f.elite ? 6 : scrapBase) * (f.boss ? 2 : 1));
   for (const [kind, value, spread] of [
     ["xp", xp, 90],
     ["scrap", scrap, 110],
@@ -95,31 +147,26 @@ export function stepBolts(s: GameState, dt: number): void {
     b.y += b.vy * dt;
     b.life -= dt;
     let gone = b.life <= 0;
-    if (!gone) {
-      for (const r of s.rocks) {
+    if (!gone)
+      rocksNear(s.grid, s.rocks, b.x, b.y, 0, (r) => {
         const rr = rockRadius(r);
         if (Math.abs(b.x - r.x) < rr && Math.abs(b.y - r.y) < rr && Math.hypot(b.x - r.x, b.y - r.y) < rr) {
           gone = true;
           s.events.push({ type: "rockHit", x: b.x, y: b.y });
-          break;
+          return true;
         }
-      }
-    }
+        return false;
+      });
     if (!gone && !b.hostile) {
       for (let j = s.foes.length - 1; j >= 0; j--) {
         const f = s.foes[j];
         if (Math.hypot(b.x - f.x, b.y - f.y) >= foeRadius(f)) continue;
         const crit = s.rng() < 0.1;
         const dmg = b.dmg * (crit ? 2 : 1);
-        f.hp -= dmg;
-        f.aggro = true;
-        f.hitT = 0.12;
+        const shown = dmg * (hasAffix(f, "armored") ? AFFIXES.armored.damage : 1);
         gone = true;
-        s.events.push({ type: "hit", x: b.x, y: b.y, amount: dmg, crit, onPlayer: false, shield: false });
-        if (f.hp <= 0) {
-          killFoe(s, f);
-          s.foes.splice(j, 1);
-        }
+        s.events.push({ type: "hit", x: b.x, y: b.y, amount: shown, crit, onPlayer: false, shield: false });
+        if (damageFoe(s, f, dmg)) s.foes.splice(j, 1);
         break;
       }
     } else if (!gone && b.hostile && pl.dead <= 0 && Math.hypot(b.x - pl.x, b.y - pl.y) < 16) {
@@ -150,6 +197,7 @@ export function stepLoot(s: GameState, dt: number): void {
       s.loot.splice(i, 1);
       s.events.push({ type: "pickup", kind: o.kind, value: o.value });
       if (o.kind === "xp") gainXp(s, o.value);
+      else if (o.kind === "part") s.progress.parts += o.value;
       else {
         s.progress.scrap += o.value;
         questEvent(s, "scrap", o.value);

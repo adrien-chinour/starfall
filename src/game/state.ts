@@ -1,10 +1,11 @@
 import type { Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
-import type { DestId } from "../data/quest.ts";
+import type { DestId, StationId } from "../data/quest.ts";
 import { PLAYER, WORLD } from "../data/tuning.ts";
-import { generateRocks, type Rock } from "./world.ts";
+import { buildGrid, generateField, type Rock, type RockGrid, type Site } from "./world.ts";
 
-export type FoeType = "drone" | "raider";
+export type FoeType = "drone" | "raider" | "swarm" | "turret" | "nest" | "queen";
+export type Affix = "armored" | "fast" | "regen";
 export type OrderType = "orbit" | "approach" | "keep";
 
 export interface Player {
@@ -44,6 +45,20 @@ export interface Foe {
   orbit: 1 | -1;
   wander: number;
   hitT: number;
+  affixes: Affix[];
+  /** Index of the fixed site it guards, or -1. */
+  site: number;
+  /** Swarm pack: members share aggro; a nest's brood carries the nest's id. 0 when alone. */
+  pack: number;
+  /** Behaviour state: swarm circling (0) or diving (1); boss phase. */
+  mode: number;
+  /** Second timer (boss broods, bursts). */
+  t2: number;
+  /** Seconds since last damage taken. */
+  calm: number;
+  /** Home point: idle swarms circle it, bosses stay leashed to it. */
+  hx: number;
+  hy: number;
 }
 
 export interface Bolt {
@@ -56,7 +71,7 @@ export interface Bolt {
   hostile: boolean;
 }
 
-export type LootKind = "xp" | "scrap";
+export type LootKind = "xp" | "scrap" | "part";
 
 export interface Loot {
   id: number;
@@ -72,6 +87,20 @@ export interface Order {
   type: OrderType;
   target: number;
   dir: 1 | -1;
+}
+
+/** Salvage in progress: the ship flies to the wreck, then the beam works while it stays close. */
+export interface Salvage {
+  rock: number;
+  t: number;
+  active: boolean;
+}
+
+export interface SiteState {
+  /** Id of the foe standing on the site, 0 when none. */
+  foe: number;
+  /** Time before which a destroyed site stays empty. */
+  until: number;
 }
 
 export interface Jump {
@@ -92,6 +121,13 @@ export interface Progress {
   kills: number;
   droneKills: number;
   deaths: number;
+  /** Salvaged parts, sold at stations. */
+  parts: number;
+  /** Salvage beam installed (mission 2.1). */
+  beam: boolean;
+  /** Last station docked at: where a destroyed ship is towed. */
+  home: StationId;
+  salvages: number;
 }
 
 export type GameEvent =
@@ -105,7 +141,7 @@ export type GameEvent =
   | { type: "levelUp"; level: number }
   | { type: "promotion"; grade: number }
   | { type: "questDone"; index: number }
-  | { type: "chapterDone" }
+  | { type: "chapterDone"; chapter: number }
   | { type: "toast"; text: string }
   | { type: "jumpCharge"; dest: DestId }
   | { type: "jumpStart"; dest: DestId }
@@ -117,7 +153,11 @@ export type GameEvent =
   | { type: "undocked" }
   | { type: "discover"; dest: DestId }
   | { type: "stationFire"; x1: number; y1: number; x2: number; y2: number }
-  | { type: "bossSpawn"; id: number };
+  | { type: "bossSpawn"; id: number }
+  | { type: "bossPhase"; id: number; phase: number }
+  | { type: "brood"; x: number; y: number }
+  | { type: "salvageDone"; x: number; y: number; scrap: number; parts: number; blackbox: boolean }
+  | { type: "unlock"; what: "beam" };
 
 export interface GameState {
   time: number;
@@ -128,10 +168,19 @@ export interface GameState {
   bolts: Bolt[];
   loot: Loot[];
   rocks: Rock[];
+  grid: RockGrid;
+  sites: Site[];
+  siteState: SiteState[];
   dest: Vec | null;
   steering: boolean;
-  dockOnArrival: boolean;
+  /** Station to dock at once the autopilot gets there. */
+  dockOnArrival: StationId | null;
+  /** Station the ship is docked at, or last left. */
+  port: StationId;
   order: Order | null;
+  salvage: Salvage | null;
+  /** Wreck index → time when it can be salvaged again. */
+  salvaged: Map<number, number>;
   jump: Jump | null;
   lock: number | null;
   progress: Progress;
@@ -147,10 +196,14 @@ export const newProgress = (): Progress => ({
   insignes: 0,
   questIndex: 0,
   questProgress: 0,
-  known: { origin: true, sigma: false },
+  known: { origin: true, sigma: false, kappa: false, vigilant: false },
   kills: 0,
   droneKills: 0,
   deaths: 0,
+  parts: 0,
+  beam: false,
+  home: "origin",
+  salvages: 0,
 });
 
 export const maxHull = (lv: number): number => PLAYER.baseHull + (lv - 1) * PLAYER.hullPerLevel;
@@ -158,7 +211,7 @@ export const maxShield = (lv: number): number => PLAYER.baseShield + (lv - 1) * 
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
   const rng = mulberry32(seed);
-  const rocks = generateRocks(mulberry32(WORLD.seed));
+  const { rocks, sites } = generateField(WORLD.seed);
   return {
     time: 0,
     rng,
@@ -183,10 +236,16 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     bolts: [],
     loot: [],
     rocks,
+    grid: buildGrid(rocks),
+    sites,
+    siteState: sites.map(() => ({ foe: 0, until: 0 })),
     dest: null,
     steering: false,
-    dockOnArrival: false,
+    dockOnArrival: null,
+    port: progress.home,
     order: null,
+    salvage: null,
+    salvaged: new Map(),
     jump: null,
     lock: null,
     progress,
