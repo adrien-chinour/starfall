@@ -1,8 +1,8 @@
-import type { Vec } from "../core/math.ts";
-import { DESTINATIONS, type DestId } from "../data/quest.ts";
+import { TAU, type Vec } from "../core/math.ts";
+import { BEACONS, DESTINATIONS, type DestId } from "../data/quest.ts";
 import { JUMP, WORLD } from "../data/tuning.ts";
-import { ZONES } from "../data/zones.ts";
-import { stepBolts, stepLoot } from "./combat.ts";
+import { levelAt, ZONES } from "../data/zones.ts";
+import { makeFoe, stepBolts, stepLoot } from "./combat.ts";
 import { spawnBoss, spawnFoes, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
@@ -89,6 +89,31 @@ function checkWorld(s: GameState): void {
   if (!m) return;
   if (m.kind === "reach" && m.at && Math.hypot(pl.x - m.at.x, pl.y - m.at.y) < 150) questEvent(s, "reach", 1);
   if (m.kind === "edge" && Math.hypot(pl.x, pl.y) > ZONES[0].outer) questEvent(s, "edge", 1);
+  if (m.kind === "beacon") {
+    const index = s.progress.questProgress;
+    const b = BEACONS[index];
+    if (b && Math.hypot(pl.x - b.x, pl.y - b.y) < BEACON_RADIUS) lightBeacon(s, index);
+  }
+}
+
+/** Flying this close to a beacon lights it. */
+export const BEACON_RADIUS = 160;
+
+/** Lights a beacon of mission 3.4; from the second one on, stalkers drawn by the signal come out of the ash. */
+function lightBeacon(s: GameState, index: number): void {
+  const b = BEACONS[index];
+  s.events.push({ type: "beacon", index, x: b.x, y: b.y });
+  questEvent(s, "beacon", 1);
+  if (index === 0) return;
+  const lv = levelAt(Math.hypot(b.x, b.y));
+  for (let i = 0; i < index + 1; i++) {
+    const a = s.rng() * TAU;
+    const f = makeFoe(s, "stalker", b.x + Math.cos(a) * 480, b.y + Math.sin(a) * 480, lv, false);
+    f.aggro = true;
+    f.cd = 1.5 + i;
+    s.foes.push(f);
+  }
+  s.events.push({ type: "toast", text: "Le signal attire des chasseurs furtifs !" });
 }
 
 /** Advances the world by dt seconds. Pure apart from the state it mutates; time comes from the caller. */

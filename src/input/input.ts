@@ -125,6 +125,7 @@ export class Input {
     let best: number | null = null;
     let bd = Infinity;
     for (const f of s.foes) {
+      if (f.cloaked) continue;
       const q = this.view.project(f.x, f.y);
       const d = Math.hypot(p.x - q.x, p.y - q.y);
       if (d < Math.max(30, (foeRadius(f) + 8) * k) && d < bd) {

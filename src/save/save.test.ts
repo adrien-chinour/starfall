@@ -38,15 +38,42 @@ describe("save", () => {
       progress: { ...newProgress(), level: 5, questIndex: 5, credits: 900, known: { origin: true, sigma: true } },
     };
     const m = migrate(JSON.parse(JSON.stringify(v1)) as Record<string, unknown>);
-    expect(m.v).toBe(2);
+    expect(m.v).toBe(SAVE_VERSION);
     expect(m.progress.level).toBe(5);
     expect(m.progress.credits).toBe(900);
     expect(m.progress.questIndex).toBe(5);
-    expect(m.progress.known).toEqual({ origin: true, sigma: true, kappa: false, vigilant: false });
+    expect(m.progress.known).toEqual({
+      origin: true,
+      sigma: true,
+      kappa: false,
+      vigilant: false,
+      lumen: false,
+      forge: false,
+    });
     expect(m.progress.parts).toBe(0);
     expect(m.progress.beam).toBe(false);
     expect(m.progress.home).toBe("origin");
     expect(m.hullRatio).toBe(0.8);
+  });
+
+  it("migrates a chapter 2 save to chapter 3: Moucheron, gear Mk I, Lumen and the Forge unknown", () => {
+    const { ship: _s, ships: _ss, gear: _g, ...rest } = newProgress();
+    const v2 = { v: 2, hullRatio: 1, savedAt: 9, progress: { ...rest, level: 11, questIndex: 11, insignes: 26 } };
+    const m = migrate(JSON.parse(JSON.stringify(v2)) as Record<string, unknown>);
+    expect(m.v).toBe(3);
+    expect(m.progress.ship).toBe("moucheron");
+    expect(m.progress.ships).toEqual(["moucheron"]);
+    expect(m.progress.gear).toEqual({ weapon: 0, shield: 0, engine: 0, armor: 0 });
+    expect(m.progress.known.lumen).toBe(false);
+    expect(m.progress.insignes).toBe(26);
+  });
+
+  it("keeps the ship and gear of a chapter 3 save that an older version marked as version 2", () => {
+    const p = { ...newProgress(), ship: "faucon", ships: ["moucheron", "faucon"], gear: { weapon: 2, armor: 1 } };
+    const m = migrate(JSON.parse(JSON.stringify({ v: 2, progress: p })) as Record<string, unknown>);
+    expect(m.progress.ship).toBe("faucon");
+    expect(m.progress.ships).toEqual(["moucheron", "faucon"]);
+    expect(m.progress.gear).toEqual({ weapon: 2, shield: 0, engine: 0, armor: 1 });
   });
 
   it("ignores a corrupted save", () => {

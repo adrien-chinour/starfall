@@ -1,18 +1,38 @@
 import { TAU } from "../core/math.ts";
 import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { gainXp, questEvent } from "./progress.ts";
+import { shipStats } from "./ship.ts";
 import type { Affix, Foe, FoeType, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
 
+const bossClass = (f: Foe): boolean => f.type === "queen" || f.type === "varek";
+
 export const foeRadius = (f: Foe): number =>
-  FOES[f.type].radius * (f.elite && f.type !== "queen" ? 1.3 : 1) * (f.boss && f.type !== "queen" ? 1.25 : 1);
+  FOES[f.type].radius * (f.elite && !bossClass(f) ? 1.3 : 1) * (f.boss && !bossClass(f) ? 1.25 : 1);
 
 export const hasAffix = (f: Foe, a: Affix): boolean => f.affixes.includes(a);
 
-/** Turrets, nests and bosses hold their ground: no drifting, no pushing by rocks. */
-export const isStatic = (f: Foe): boolean => f.type === "turret" || f.type === "nest";
+/** Turrets, nests and pylons hold their ground: no drifting, no pushing by rocks. */
+export const isStatic = (f: Foe): boolean => f.type === "turret" || f.type === "nest" || f.type === "pylon";
+
+/** Can be locked and seen: not cloaked. */
+export const visible = (f: Foe): boolean => !f.cloaked;
 
 const AFFIX_POOL: readonly Affix[] = ["armored", "fast", "regen"];
+
+/** Scrap dropped per foe level. */
+const SCRAP: Record<FoeType, number> = {
+  drone: 1.5,
+  raider: 1.5,
+  swarm: 0.5,
+  turret: 3,
+  nest: 5,
+  queen: 8,
+  stalker: 2,
+  frigate: 6,
+  pylon: 4,
+  varek: 10,
+};
 
 /** Label of an elite's affixes, for the HUD: « blindé, rapide ». */
 export const affixNames = (f: Foe): string => f.affixes.map((a) => AFFIXES[a].name).join(", ");
@@ -53,6 +73,8 @@ export function makeFoe(s: GameState, type: Foe["type"], x: number, y: number, l
     calm: 99,
     hx: x,
     hy: y,
+    cloaked: type === "stalker",
+    shots: 0,
   };
 }
 
@@ -89,11 +111,19 @@ export function killFoe(s: GameState, f: Foe): void {
   if (f.boss) questEvent(s, "boss", 1);
   if (f.type === "turret") questEvent(s, "turret", 1);
   if (f.type === "nest") questEvent(s, "nest", 1);
-  const size = f.type === "queen" ? 4 : f.boss || f.type === "nest" ? 3 : f.elite || f.type === "turret" ? 2 : 1;
+  if (f.type === "stalker") questEvent(s, "stalker", 1);
+  if (f.type === "frigate") questEvent(s, "frigate", 1);
+  if (f.type === "pylon") questEvent(s, "pylon", 1);
+  const size = bossClass(f)
+    ? 4
+    : f.boss || f.type === "nest" || f.type === "frigate" || f.type === "pylon"
+      ? 3
+      : f.elite || f.type === "turret"
+        ? 2
+        : 1;
   s.events.push({ type: "explode", x: f.x, y: f.y, size, kind: f.type === "swarm" ? "drone" : "foe" });
   const xp = FOES[f.type].xp * f.lv * (f.elite ? 4 : 1) * (f.boss ? 2 : 1);
-  const scrapBase =
-    f.type === "swarm" ? 0.5 : f.type === "turret" ? 3 : f.type === "nest" ? 5 : f.type === "queen" ? 8 : 1.5;
+  const scrapBase = SCRAP[f.type];
   const scrap = Math.ceil(f.lv * (f.elite ? 6 : scrapBase) * (f.boss ? 2 : 1));
   for (const [kind, value, spread] of [
     ["xp", xp, 90],
@@ -142,6 +172,7 @@ export function hurtPlayer(s: GameState, dmg: number, by: FoeType | null = null)
 
 export function stepBolts(s: GameState, dt: number): void {
   const pl = s.player;
+  const hitR = shipStats(s.progress).radius;
   for (let i = s.bolts.length - 1; i >= 0; i--) {
     const b = s.bolts[i];
     b.x += b.vx * dt;
@@ -170,7 +201,7 @@ export function stepBolts(s: GameState, dt: number): void {
         if (damageFoe(s, f, dmg)) s.foes.splice(j, 1);
         break;
       }
-    } else if (!gone && b.hostile && pl.dead <= 0 && Math.hypot(b.x - pl.x, b.y - pl.y) < 16) {
+    } else if (!gone && b.hostile && pl.dead <= 0 && !pl.docked && Math.hypot(b.x - pl.x, b.y - pl.y) < hitR) {
       hurtPlayer(s, b.dmg, b.src ?? null);
       gone = true;
     }

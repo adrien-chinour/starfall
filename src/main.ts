@@ -7,6 +7,8 @@ import { dockNow } from "./game/player.ts";
 import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
 import { createState, maxHull, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.ts";
+import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
+import { shipClass } from "./data/ships.ts";
 import { Input } from "./input/input.ts";
 import { View } from "./render/view.ts";
 import { adoptDoc, clear, load, migrate, save, SAVE_VERSION, type SaveData, type Storage } from "./save/save.ts";
@@ -194,7 +196,7 @@ let saveClock = 0;
 /** Local save, mirrored online. `important`: docking, take-off, mission, level, leaving. */
 function persist(important = false): SaveData | null {
   if (store.screen === "title") return null;
-  const doc = save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+  const doc = save(storage, game.progress, game.player.hull / maxHull(game.progress), Date.now());
   store.hasSave = true;
   cloud.saved(doc, important);
   return doc;
@@ -265,6 +267,35 @@ const actions: Actions = {
     telemetry.track("sell", { credits: sellScrap(game), station: game.port });
     sound.click();
     persist();
+    store.bump();
+  },
+  buyShip: (id) => {
+    if (!buyShip(game, id)) return;
+    const c = shipClass(id);
+    telemetry.track("ship_buy", { ship: id, level: game.progress.level, credits: c.credits, insignes: c.insignes });
+    sound.purchase();
+    persist(true);
+    store.bump();
+  },
+  flyShip: (id) => {
+    if (!flyShip(game, id)) return;
+    telemetry.track("ship_switch", { ship: id, level: game.progress.level });
+    sound.click();
+    persist(true);
+    store.bump();
+  },
+  buyGear: (slot) => {
+    const credits = game.progress.credits;
+    const level = buyGear(game, slot);
+    if (!level) return;
+    telemetry.track("gear_buy", {
+      slot,
+      mk: level + 1,
+      credits: credits - game.progress.credits,
+      level: game.progress.level,
+    });
+    sound.purchase();
+    persist(true);
     store.bump();
   },
   toggleSound: () => {
@@ -344,7 +375,7 @@ hot?.snapshot?.(() =>
     ? {
         v: SAVE_VERSION,
         progress: game.progress,
-        hullRatio: game.player.hull / maxHull(game.progress.level),
+        hullRatio: game.player.hull / maxHull(game.progress),
         savedAt: 0,
       }
     : {},

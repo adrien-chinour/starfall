@@ -1,12 +1,14 @@
-import { DESTINATIONS, HIVE, QUEST, RELAY, STATIONS } from "../data/quest.ts";
+import { GRADES } from "../data/grades.ts";
+import { BEACONS, DESTINATIONS, FORGE, HIVE, QUEST, RELAY, STATIONS } from "../data/quest.ts";
 import { ZONES } from "../data/zones.ts";
+import { beaconsLit, currentChapter } from "../game/progress.ts";
 import { isWreck } from "../game/salvage.ts";
-import type { GameState } from "../game/state.ts";
+import type { GameState, Progress } from "../game/state.ts";
 import { questTarget } from "../game/targets.ts";
 import { COL, font, TAU } from "./draw.ts";
 
-/** Radius of the system shown by the map, in world units. */
-export const MAP_RADIUS = 8600;
+/** Radius of the system shown by the map, in world units: the nebula shows once a Commandant may enter it. */
+export const mapRadius = (p: Progress): number => (p.level >= GRADES[4].level ? 16400 : 8600);
 
 const HIVE_MISSION = QUEST.findIndex((q) => q.boss?.kind === "queen");
 
@@ -14,6 +16,7 @@ const HIVE_MISSION = QUEST.findIndex((q) => q.boss?.kind === "queen");
 export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: number, H: number, time: number): void {
   const P = s.player;
   const pr = s.progress;
+  const MAP_RADIUS = mapRadius(pr);
   const sc = (Math.min(W, H) / 2 - 18) / MAP_RADIUS;
   const ox = W / 2;
   const oy = H / 2;
@@ -37,7 +40,7 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
     c.fill();
   }
   c.globalAlpha = 1;
-  ZONES.slice(0, 2).forEach((z) => {
+  ZONES.slice(0, MAP_RADIUS > ZONES[1].outer + 1000 ? 3 : 2).forEach((z) => {
     c.strokeStyle = z.color;
     c.globalAlpha = 0.55;
     c.lineWidth = 1.2;
@@ -49,16 +52,33 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
   c.setLineDash([]);
   c.globalAlpha = 1;
   // Rocks and wrecks as faint dust, so the debris clouds show.
+  // Ash clouds as warm smudges.
+  for (const cl of s.clouds) {
+    if (Math.hypot(cl.x, cl.y) > MAP_RADIUS) continue;
+    c.fillStyle = "rgba(154,116,98,.16)";
+    c.beginPath();
+    c.arc(X(cl.x), Y(cl.y), cl.r * sc, 0, TAU);
+    c.fill();
+  }
   for (const r of s.rocks) {
-    if (r.kind === "vigilant") continue;
-    c.fillStyle = isWreck(r) ? "rgba(233,182,90,.32)" : "rgba(138,155,176,.22)";
+    if (r.kind === "vigilant" || r.kind === "forge" || Math.hypot(r.x, r.y) > MAP_RADIUS) continue;
+    c.fillStyle = isWreck(r)
+      ? "rgba(233,182,90,.32)"
+      : r.kind === "cinder"
+        ? "rgba(190,140,110,.22)"
+        : "rgba(138,155,176,.22)";
     const sz = Math.max(1, r.r * sc * 1.6);
     c.fillRect(X(r.x) - sz / 2, Y(r.y) - sz / 2, sz, sz);
   }
   c.textAlign = "center";
   font(c, 13);
   ZONES.forEach((z, i) => {
-    const r = i === 0 ? z.outer * 0.55 : i === 1 ? (z.inner + z.outer) / 2 : MAP_RADIUS - 220;
+    const r =
+      i === 0
+        ? z.outer * 0.55
+        : i === 1
+          ? (z.inner + z.outer) / 2
+          : Math.min(MAP_RADIUS - 220, (z.inner + z.outer) / 2);
     c.fillStyle = z.color;
     c.globalAlpha = 0.85;
     c.fillText(`${z.name} · niv. ${z.lvLo}–${z.lvHi}`.toUpperCase(), ox, Y(r) + 4);
@@ -80,11 +100,26 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
     c.lineWidth = 1;
     c.strokeRect(X(x) - size / 2, Y(y) - size / 2, size, size);
   };
+  const stationColor = { origin: COL.cy, kappa: COL.ok, lumen: "#5ff2d6" } as const;
   for (const st of STATIONS) {
-    const known = st.id === "origin" || pr.known.kappa;
+    const known = st.id === "origin" || pr.known[st.dest];
     if (!known) continue;
-    square(st.at.x, st.at.y, 9, st.id === "origin" ? COL.cy : COL.ok);
-    label(st.at.x, st.at.y, st.name, st.id === "origin" ? COL.cy : COL.ok);
+    square(st.at.x, st.at.y, st.city ? 12 : 9, stationColor[st.id]);
+    label(st.at.x, st.at.y, st.name, stationColor[st.id]);
+  }
+  if (currentChapter(pr) >= 3 && MAP_RADIUS > ZONES[1].outer + 1000) {
+    const lit = beaconsLit(pr);
+    BEACONS.forEach((b, i) => {
+      c.fillStyle = i < lit ? "#5ff2d6" : "rgba(138,155,176,.8)";
+      c.beginPath();
+      c.arc(X(b.x), Y(b.y), 4, 0, TAU);
+      c.fill();
+      label(b.x, b.y, `Balise ${i + 1}`, i < lit ? "#5ff2d6" : COL.mute, true);
+    });
+  }
+  if (pr.known.forge) {
+    square(FORGE.x, FORGE.y, 9, "#ff8a2a");
+    label(FORGE.x, FORGE.y, "La Forge", "#ff8a2a");
   }
   if (pr.known.sigma) {
     square(RELAY.x, RELAY.y, 6, COL.mute);

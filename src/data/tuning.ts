@@ -47,7 +47,59 @@ export const FOES = {
   nest: { hp: 240, spawnEvery: 3.2, brood: 5, radius: 32, xp: 24, aggro: 560, length: 72 },
   /** Boss of the debris field: fans of bolts, then broods, then rings of bolts. */
   queen: { hp: 420, keep: 260, bolt: 5, boltSpeed: 210, leash: 1000, radius: 42, xp: 30, aggro: 760, length: 120 },
+  /**
+   * Stealth fighter of the ash nebula: cloaked, it closes in, shows itself to fire a short burst, then cloaks
+   * again. Seen when hit or closer than `seen`.
+   */
+  stalker: {
+    hp: 40,
+    speed: 205,
+    strike: 150,
+    reveal: 2.2,
+    burst: 3,
+    gap: 0.16,
+    bolt: 3,
+    boltSpeed: 300,
+    cooldown: 3.4,
+    seen: 110,
+    radius: 15,
+    xp: 14,
+    aggro: 300,
+    length: 40,
+  },
+  /** Rust frigate: slow, keeps its broadside to the player, fires fans of bolts and launches drones. */
+  frigate: {
+    hp: 180,
+    speed: 60,
+    keep: 290,
+    bolt: 4,
+    boltSpeed: 200,
+    cooldown: 3.6,
+    launch: 8,
+    escort: 3,
+    radius: 34,
+    xp: 40,
+    aggro: 430,
+    length: 100,
+  },
+  /** Shield pylon of the Forge: static, slow heavy orbs. */
+  pylon: {
+    hp: 150,
+    fireRange: 480,
+    bolt: 5,
+    boltSpeed: 170,
+    cooldown: 2.8,
+    radius: 26,
+    xp: 30,
+    aggro: 520,
+    length: 60,
+  },
+  /** Varek's flagship: broadsides, then cloaking with stealth reinforcements, then spirals of bolts. */
+  varek: { hp: 300, keep: 300, bolt: 3.5, boltSpeed: 230, leash: 1100, radius: 40, xp: 40, aggro: 800, length: 130 },
 } as const;
+
+/** Ash clouds of the nebula: inside one, the ship's lock range and the foes' detection both shrink. */
+export const ASH = { lock: 0.7, aggro: 0.7 } as const;
 
 /** Elite affixes: armored takes 40 % less damage, fast moves and fires faster, regenerating heals when left alone. */
 export const AFFIXES = {
@@ -72,6 +124,7 @@ export const SITES = {
   despawnRange: 2600,
   turretRespawn: 240,
   nestRespawn: 300,
+  pylonRespawn: 300,
 } as const;
 
 export const WORLD = {

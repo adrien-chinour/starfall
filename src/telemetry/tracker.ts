@@ -59,7 +59,7 @@ export class GameTracker {
   /** Position, zone and kills since the last summary. */
   heartbeat(s: GameState, screen: string): void {
     const p = s.player;
-    const data: Record<string, number | string> = {
+    const data: Record<string, number | string | boolean> = {
       screen,
       x: round(p.x),
       y: round(p.y),
@@ -67,6 +67,8 @@ export class GameTracker {
       level: s.progress.level,
       credits: s.progress.credits,
       play: round(this.play),
+      ship: s.progress.ship,
+      ash: s.inAsh,
     };
     for (const [k, v] of Object.entries(this.kills)) data[`k_${k}`] = v;
     this.kills = {};
@@ -117,7 +119,7 @@ export class GameTracker {
         t.track("dock", { station: s.port, level: p.level });
         break;
       case "undocked":
-        t.track("undock", { station: s.port, hull: round((s.player.hull / maxHull(p.level)) * 100) });
+        t.track("undock", { station: s.port, hull: round((s.player.hull / maxHull(p)) * 100) });
         break;
       case "jumpStart":
         t.track("jump", { dest: e.dest, x: round(s.player.x), y: round(s.player.y) });
@@ -149,6 +151,9 @@ export class GameTracker {
         break;
       case "unlock":
         t.track("unlock", { what: e.what });
+        break;
+      case "beacon":
+        t.track("beacon", { index: e.index, level: p.level, play: round(this.play) });
         break;
       default:
         break;

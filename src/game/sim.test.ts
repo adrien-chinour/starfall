@@ -153,7 +153,7 @@ describe("death and station", () => {
     run(s, 3);
     expect(s.player.docked).toBe(true);
     expect(s.progress.scrap).toBe(12);
-    expect(s.player.hull).toBeLessThan(maxHull(1));
+    expect(s.player.hull).toBeLessThan(maxHull(newProgress()));
     expect(repairCost(s)).toBeGreaterThan(0);
   });
 
@@ -162,11 +162,11 @@ describe("death and station", () => {
     s.player.hull = 10;
     expect(canEmergencyRepair(s)).toBe(true);
     emergencyRepair(s);
-    expect(s.player.hull).toBe(maxHull(1) / 2);
+    expect(s.player.hull).toBe(maxHull(newProgress()) / 2);
     expect(sellScrap(s)).toBe(20);
     repair(s);
     expect(s.progress.credits).toBe(0);
-    expect(s.player.hull).toBeGreaterThan(maxHull(1) / 2);
+    expect(s.player.hull).toBeGreaterThan(maxHull(newProgress()) / 2);
   });
 });
 

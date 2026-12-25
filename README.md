@@ -4,8 +4,9 @@ Action-RPG spatial solo dans le navigateur : on pilote un vaisseau en vue de des
 station de départ, contre des ennemis de plus en plus dangereux. Rendu en 3D vue de haut (Three.js), jouable à la
 souris, au doigt ou à la manette.
 
-État : **version 0.2**. Chapitres 1 et 2 de la quête (Ceinture d'Origine, Champ de débris), grades de Cadet à
-Capitaine, commandes tactiques, saut quantique, rayon de récupération, deux stations, carte du système.
+État : **version 0.3**. Chapitres 1 à 3 de la quête (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre), grades
+de Cadet à Capitaine de frégate, commandes tactiques, saut quantique, rayon de récupération, trois stations dont la
+cité Lumen avec son chantier naval (Moucheron, Faucon, Bastion) et son équipementier, carte du système.
 
 Jouer : <https://starfall.chinour.fr>.
 

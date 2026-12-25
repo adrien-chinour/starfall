@@ -29,7 +29,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 |---|---|---|
 | `session_start` | chargement de la page | `touch`, `w`, `h`, `dpr`, `lang`, `standalone`, `save`, `level`, `quest`, `bloom`, `muted` |
 | `session_end` | fermeture de la page | `secs` (durée de la page), `play` (secondes de vol) |
-| `heartbeat` | chaque minute de vol | `screen`, `x`, `y`, `zone`, `level`, `credits`, `play`, `k_<type>` (ennemis détruits depuis le précédent, `k_elite`) |
+| `heartbeat` | chaque minute de vol | `screen`, `x`, `y`, `zone`, `level`, `credits`, `play`, `ship` (vaisseau piloté), `ash` (dans un nuage de cendre), `k_<type>` (ennemis détruits depuis le précédent, `k_elite`) |
 | `new_game`, `continue` | écran titre | `had` ; `level`, `quest` |
 | `mission_start` | une mission devient jouable | `id`, `level`, `resumed` (déjà en cours à l'ouverture) |
 | `mission_done` | mission accomplie | `id`, `level`, `secs` (vol depuis son début), `deaths`, `whole` (commencée dans la session) |
@@ -41,7 +41,10 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `repair`, `emergency_repair`, `sell` | services de la station | `cost`, `level` ; `level` ; `credits`, `station` |
 | `jump`, `jump_cancel`, `discover` | saut quantique, découverte | `dest`, `x`, `y` ; `reason` ; `dest`, `level` |
 | `boss_spawn`, `boss_kill` | boss apparu, abattu | `name`, `level`, `foe` ; `name`, `secs` (durée du combat), `level` |
-| `salvage`, `unlock` | épave vidée, rayon installé | `scrap`, `parts`, `blackbox` ; `what` |
+| `salvage`, `unlock` | épave vidée, déblocage (`beam` : rayon installé, `forge` : Forge localisée) | `scrap`, `parts`, `blackbox` ; `what` |
+| `beacon` | balise du réseau Lumen rallumée | `index` (0 à 2), `level`, `play` |
+| `ship_buy`, `ship_switch` | chantier naval de Lumen | `ship`, `level`, `credits`, `insignes` (prix payé) ; `ship`, `level` |
+| `gear_buy` | équipementier de Lumen | `slot`, `mk` (niveau atteint), `credits`, `level` |
 | `map_open`, `settings`, `stats_on` | interface | — ; `muted`, `bloom` ; — |
 | `cloud_on`, `cloud_link`, `cloud_claim`, `cloud_resolve` | sauvegarde en ligne | `level` ; — ; `ok` ; `keep` |
 | `gamepad`, `error` | manette branchée, erreur JavaScript (5 par session) | `id` ; `msg`, `src` |

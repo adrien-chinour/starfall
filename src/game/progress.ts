@@ -22,8 +22,8 @@ export function gainXp(s: GameState, v: number): void {
     p.xp -= xpNeeded(p.level);
     const before = gradeAt(p.level);
     p.level++;
-    s.player.hull = maxHull(p.level);
-    s.player.shield = maxShield(p.level);
+    s.player.hull = maxHull(p);
+    s.player.shield = maxShield(p);
     s.events.push({ type: "levelUp", level: p.level });
     const after = gradeAt(p.level);
     if (after > before) s.events.push({ type: "promotion", grade: after });
@@ -45,6 +45,10 @@ function completeMission(s: GameState, m: Mission): void {
     p.beam = true;
     s.events.push({ type: "unlock", what: "beam" });
   }
+  if (m.unlock === "forge" && !p.known.forge) {
+    p.known.forge = true;
+    s.events.push({ type: "unlock", what: "forge" });
+  }
   gainXp(s, m.xp);
   const next = QUEST[p.questIndex];
   if (!next || next.chapter !== m.chapter) s.events.push({ type: "chapterDone", chapter: m.chapter });
@@ -57,6 +61,16 @@ function completeMission(s: GameState, m: Mission): void {
 
 /** Chapter of the current mission, or of the last one when the quest is over. */
 export const currentChapter = (p: Progress): number => (QUEST[p.questIndex] ?? QUEST[QUEST.length - 1]).chapter;
+
+/** True once the mission with this id is done. */
+export const missionDone = (p: Progress, id: string): boolean => {
+  const i = QUEST.findIndex((m) => m.id === id);
+  return i >= 0 && p.questIndex > i;
+};
+
+/** Beacons of mission 3.4 lit so far. */
+export const beaconsLit = (p: Progress): number =>
+  missionDone(p, "3.4") ? 3 : QUEST[p.questIndex]?.id === "3.4" ? p.questProgress : 0;
 
 /** True when every mission written so far is done. */
 export const questOver = (p: Progress): boolean => p.questIndex >= QUEST.length;

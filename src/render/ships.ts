@@ -1,7 +1,9 @@
-import { Group, type MeshStandardMaterial, type Object3D, type Texture } from "three";
+import { Group, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import type { Rng } from "../core/rng.ts";
-import { FOES, PLAYER } from "../data/tuning.ts";
+import { shipClass, type ShipId } from "../data/ships.ts";
+import { FOES } from "../data/tuning.ts";
 import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2 } from "./kit.ts";
+import { buildFrigate, buildPylon, buildStalker, buildVarek } from "./rust.ts";
 import { hullTextures } from "./textures.ts";
 
 const line = (c: CanvasRenderingContext2D, pts: readonly P2[], w = 0.6) => {
@@ -56,6 +58,10 @@ const decalText = (
 export interface ShipModel {
   root: Group;
   turret?: Object3D;
+  /** Player ships: every turret, all aimed together. */
+  turrets?: Object3D[];
+  /** Player ships: shield bubble half-sizes (length, height, width), u. */
+  shield?: [number, number, number];
 }
 
 function playerTextures(): { map: Texture; emissive: Texture } {
@@ -118,9 +124,33 @@ function playerTextures(): { map: Texture; emissive: Texture } {
   );
 }
 
-export function buildPlayer(flameTex: Texture): ShipModel {
-  const tx = playerTextures();
-  const mats = shipMaterials({ ...tx, accent: 0x3c5875, glow: 0x4fc3f7, hot: 0x7fd8ff, glass: 0x1a6a9a });
+let playerTex: { map: Texture; emissive: Texture } | null = null;
+
+const playerMats = () => {
+  playerTex ??= playerTextures();
+  return shipMaterials({ ...playerTex, accent: 0x3c5875, glow: 0x4fc3f7, hot: 0x7fd8ff, glass: 0x1a6a9a });
+};
+
+/** Twin-barrel turret of the player's ships, barrels along +x, in ship units. */
+function playerTurret(mats: ReturnType<typeof shipMaterials>, flame: Material, size: number): Object3D {
+  const t = new Kit();
+  t.post(0, 0, 0, 2.2, 5.6, "metal", 16, 4.6);
+  t.ball(0, 0, 2.1, 4.2, "dark", 0.55);
+  t.box(-4, 4, 0, 6, 2, 2.4, "hull");
+  for (const s of [-1, 1]) t.tube(1, 15, s * 1.9, 3.3, 0.85, "metal", 8);
+  t.box(13.5, 15.5, 0, 5.4, 2.6, 1.4, "dark");
+  return t.build(mats, flame, size);
+}
+
+/** The ship the pilot flies. */
+export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron"): ShipModel {
+  if (ship === "faucon") return buildFaucon(flameTex);
+  if (ship === "bastion") return buildBastion(flameTex);
+  return buildMoucheron(flameTex);
+}
+
+function buildMoucheron(flameTex: Texture): ShipModel {
+  const mats = playerMats();
   const k = new Kit();
   k.slab(
     sym([
@@ -238,17 +268,223 @@ export function buildPlayer(flameTex: Texture): ShipModel {
   k.ball(-31, 40, 3.5, 1.3, "green");
   k.ball(-44, 0, 10.6, 0.9, "glow");
   const flame = flameMaterial(flameTex, 0x6fd0ff);
-  const root = k.build(mats, flame, PLAYER.length / 100);
-  const t = new Kit();
-  t.post(0, 0, 0, 2.2, 5.6, "metal", 16, 4.6);
-  t.ball(0, 0, 2.1, 4.2, "dark", 0.55);
-  t.box(-4, 4, 0, 6, 2, 2.4, "hull");
-  for (const s of [-1, 1]) t.tube(1, 15, s * 1.9, 3.3, 0.85, "metal", 8);
-  t.box(13.5, 15.5, 0, 5.4, 2.6, 1.4, "dark");
-  const turret = t.build(mats, flame, 1);
+  const root = k.build(mats, flame, shipClass("moucheron").length / 100);
+  const turret = playerTurret(mats, flame, 1);
   turret.position.set(-8, 10.8, 0);
   root.add(turret);
-  return { root, turret };
+  return { root, turret, turrets: [turret], shield: [34, 14, 30] };
+}
+
+/** Faucon, heavy fighter: broad arrowhead, forward canards, a heavy twin turret on the nose, three engines. */
+function buildFaucon(flameTex: Texture): ShipModel {
+  const mats = playerMats();
+  const k = new Kit();
+  k.slab(
+    sym([
+      [50, 0],
+      [40, 5],
+      [22, 10],
+      [0, 13],
+      [-28, 14],
+      [-44, 12],
+      [-50, 8],
+      [-50, 0],
+    ]),
+    0,
+    6,
+    "dark",
+  );
+  k.pair(
+    [
+      [14, 12],
+      [-16, 44],
+      [-30, 47],
+      [-38, 44],
+      [-34, 14],
+    ],
+    1.5,
+    2.4,
+    "hull",
+    0.7,
+  );
+  k.pair(
+    [
+      [-16, 44],
+      [-6, 48],
+      [-30, 49],
+    ],
+    2,
+    1.4,
+    "accent",
+    0.3,
+  );
+  k.pair(
+    [
+      [36, 6],
+      [28, 18],
+      [20, 18],
+      [24, 7],
+    ],
+    3.5,
+    1.4,
+    "accent",
+    0.4,
+  );
+  k.slab(
+    sym([
+      [44, 0],
+      [30, 6],
+      [4, 9.5],
+      [-30, 10],
+      [-44, 8],
+      [-48, 0],
+    ]),
+    5.5,
+    4,
+    "hull",
+  );
+  k.slab(
+    sym([
+      [8, 0],
+      [0, 3.2],
+      [-22, 3.4],
+      [-30, 0],
+    ]),
+    10.5,
+    1.8,
+    "glass",
+    0.8,
+  );
+  k.slab(
+    sym([
+      [-6, 0],
+      [-14, 5],
+      [-40, 6],
+      [-46, 0],
+    ]),
+    10,
+    2.2,
+    "dark",
+    0.6,
+  );
+  for (const s of [-1, 1]) {
+    k.tube(-6, 30, s * 26, 3.4, 2.4, "dark", 12);
+    k.tube(30, 44, s * 26, 3.4, 1.1, "metal", 8);
+    for (let i = 0; i < 3; i++) k.box(-22 + i * 8, -17 + i * 8, s * 41, 3.4, 5, 0.6, "glow");
+    k.engine(-55, -36, s * 9, 4.6, 4.8);
+  }
+  k.engine(-57, -40, 0, 8, 4);
+  k.ball(-36, -47, 3.8, 1.4, "red");
+  k.ball(-36, 47, 3.8, 1.4, "green");
+  k.ball(-46, 0, 12.5, 1, "glow");
+  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const root = k.build(mats, flame, shipClass("faucon").length / 100);
+  const turret = playerTurret(mats, flame, 1.25);
+  turret.position.set(8, 11.2, 0);
+  root.add(turret);
+  return { root, turret, turrets: [turret], shield: [40, 15, 36] };
+}
+
+/** Bastion, gunboat: armoured slab hull, flank sponsons, two turrets fore and aft, four engines. */
+function buildBastion(flameTex: Texture): ShipModel {
+  const mats = playerMats();
+  const k = new Kit();
+  k.slab(
+    sym([
+      [50, 0],
+      [44, 8],
+      [30, 14],
+      [-36, 17],
+      [-48, 14],
+      [-52, 9],
+      [-52, 0],
+    ]),
+    0,
+    8,
+    "dark",
+    1,
+  );
+  k.slab(
+    sym([
+      [42, 0],
+      [34, 9],
+      [18, 12],
+      [-38, 13],
+      [-46, 10],
+      [-48, 0],
+    ]),
+    7.5,
+    5,
+    "hull",
+    1,
+  );
+  k.pair(
+    [
+      [20, 14],
+      [12, 30],
+      [-30, 32],
+      [-38, 17],
+    ],
+    1,
+    6,
+    "hull",
+    0.9,
+  );
+  k.pair(
+    [
+      [14, 30],
+      [8, 34],
+      [-26, 35],
+      [-30, 32],
+    ],
+    2,
+    4,
+    "accent",
+    0.5,
+  );
+  k.slab(
+    sym([
+      [8, 0],
+      [2, 5],
+      [-6, 5.5],
+      [-10, 0],
+    ]),
+    13.5,
+    5,
+    "dark",
+    0.6,
+  );
+  k.slab(
+    sym([
+      [7, 0],
+      [3, 3.6],
+      [-3, 3.8],
+      [-5, 0],
+    ]),
+    18.5,
+    1.4,
+    "glass",
+    0.5,
+  );
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 5; i++) k.box(-24 + i * 9, -19 + i * 9, s * 33.5, 3.4, 4.2, 0.7, "glow");
+    k.box(-30, 16, s * 15, 2, 13, 1, "accent");
+    k.engine(-57, -40, s * 7, 5, 5);
+    k.engine(-55, -40, s * 24, 4.2, 4.2);
+  }
+  k.ball(-30, -36, 5, 1.6, "red");
+  k.ball(-30, 36, 5, 1.6, "green");
+  k.ball(-48, 0, 13.5, 1.1, "glow");
+  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const scale = shipClass("bastion").length / 100;
+  const root = k.build(mats, flame, scale);
+  const turrets = shipClass("bastion").guns.map((g) => {
+    const t = playerTurret(mats, flame, 1.35);
+    t.position.set(g / scale, 13, 0);
+    root.add(t);
+    return t;
+  });
+  return { root, turret: turrets[0], turrets, shield: [50, 18, 44] };
 }
 
 function rustTextures(livery: "rust" | "boss", seed: number, raider: boolean): { map: Texture; emissive: Texture } {
@@ -795,7 +1031,13 @@ export type FoeModelKey =
   | "swarmElite"
   | "turret"
   | "nest"
-  | "queen";
+  | "queen"
+  | "stalker"
+  | "stalkerElite"
+  | "frigate"
+  | "frigateElite"
+  | "pylon"
+  | "varek";
 
 export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipModel> {
   return {
@@ -809,5 +1051,11 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
     turret: buildTurret(flameTex),
     nest: buildNest(flameTex),
     queen: buildQueen(flameTex),
+    stalker: buildStalker(flameTex, false),
+    stalkerElite: buildStalker(flameTex, true),
+    frigate: buildFrigate(flameTex, false),
+    frigateElite: buildFrigate(flameTex, true),
+    pylon: buildPylon(flameTex),
+    varek: buildVarek(flameTex),
   };
 }

@@ -3,13 +3,13 @@ import { SALVAGE, STATION_RULES } from "../data/tuning.ts";
 import { dockNow } from "./player.ts";
 import { maxHull, maxShield, type GameState } from "./state.ts";
 
-export const missingHull = (s: GameState): number => Math.max(0, maxHull(s.progress.level) - s.player.hull);
+export const missingHull = (s: GameState): number => Math.max(0, maxHull(s.progress) - s.player.hull);
 
 export const repairCost = (s: GameState): number => Math.ceil(missingHull(s) * STATION_RULES.repairCostPerHull);
 
 /** Free emergency repair: only when credits cannot pay and the hull is under half. */
 export const canEmergencyRepair = (s: GameState): boolean =>
-  s.player.hull < maxHull(s.progress.level) * STATION_RULES.emergencyHull && s.progress.credits < repairCost(s);
+  s.player.hull < maxHull(s.progress) * STATION_RULES.emergencyHull && s.progress.credits < repairCost(s);
 
 /** Pays what the credits allow; a partial repair spends everything. Returns the hull points restored. */
 export function repair(s: GameState): number {
@@ -18,7 +18,7 @@ export function repair(s: GameState): number {
   const before = s.player.hull;
   if (s.progress.credits >= cost) {
     s.progress.credits -= cost;
-    s.player.hull = maxHull(s.progress.level);
+    s.player.hull = maxHull(s.progress);
   } else {
     s.player.hull += s.progress.credits / STATION_RULES.repairCostPerHull;
     s.progress.credits = 0;
@@ -28,7 +28,7 @@ export function repair(s: GameState): number {
 
 export function emergencyRepair(s: GameState): void {
   if (!canEmergencyRepair(s)) return;
-  s.player.hull = maxHull(s.progress.level) * STATION_RULES.emergencyHull;
+  s.player.hull = maxHull(s.progress) * STATION_RULES.emergencyHull;
 }
 
 export const scrapValue = (s: GameState): number => s.progress.scrap * STATION_RULES.scrapPrice;
@@ -84,7 +84,7 @@ export function undock(s: GameState): void {
   pl.turretA = pl.a;
   pl.vx = 0;
   pl.vy = 70;
-  pl.shield = maxShield(s.progress.level);
+  pl.shield = maxShield(s.progress);
   s.dest = { x: st.at.x, y: st.at.y + 340 };
   s.events.push({ type: "undocked" });
 }
@@ -93,8 +93,8 @@ export function undock(s: GameState): void {
 export function respawn(s: GameState): void {
   const pl = s.player;
   pl.dead = 0;
-  pl.hull = Math.max(1, maxHull(s.progress.level) * STATION_RULES.respawnHull);
-  pl.shield = maxShield(s.progress.level);
+  pl.hull = Math.max(1, maxHull(s.progress) * STATION_RULES.respawnHull);
+  pl.shield = maxShield(s.progress);
   pl.sinceHit = 99;
   s.foes = s.foes.filter((f) => f.boss);
   s.bolts = [];

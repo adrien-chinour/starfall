@@ -2,7 +2,17 @@ import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace
 import { mulberry32, type Rng } from "../core/rng.ts";
 import { makeNoise } from "./noise.ts";
 
-export type Livery = "player" | "rust" | "boss" | "station" | "wreck" | "chitin" | "outpost";
+export type Livery =
+  | "player"
+  | "rust"
+  | "boss"
+  | "station"
+  | "wreck"
+  | "chitin"
+  | "outpost"
+  | "lumen"
+  | "stealth"
+  | "cinder";
 
 interface Palette {
   base: [number, number, number];
@@ -75,6 +85,36 @@ const PALETTES: Record<Livery, Palette> = {
     line: "rgba(20,16,10,.8)",
     hi: "rgba(255,240,210,.2)",
     seam: "#5fd38d",
+    stripe: "#e9b65a",
+    grime: 0.6,
+  },
+  /** Free city of Lumen and its traffic: pale ceramic, teal lights. */
+  lumen: {
+    base: [168, 176, 184],
+    panel: 0.06,
+    line: "rgba(28,40,46,.65)",
+    hi: "rgba(255,255,255,.3)",
+    seam: "#5ff2d6",
+    stripe: "#e9b65a",
+    grime: 0.18,
+  },
+  /** Stealth fighters of the nebula: graphite, violet seams. */
+  stealth: {
+    base: [52, 54, 62],
+    panel: 0.1,
+    line: "rgba(6,6,10,.85)",
+    hi: "rgba(200,180,255,.14)",
+    seam: "#b07aff",
+    stripe: "#3a3f4a",
+    grime: 0.35,
+  },
+  /** The Forge and Varek's fleet: soot-black iron, ember seams. */
+  cinder: {
+    base: [70, 58, 52],
+    panel: 0.12,
+    line: "rgba(10,4,2,.85)",
+    hi: "rgba(255,190,140,.16)",
+    seam: "#ff8a2a",
     stripe: "#e9b65a",
     grime: 0.6,
   },
@@ -435,4 +475,25 @@ export function solarTexture(): Texture {
   c.fillStyle = "rgba(200,220,255,.5)";
   c.fillRect(0, 63, 256, 2);
   return tex(cv);
+}
+
+/** Soft puff of ash: a lumpy radial blob, white, alpha only; tinted by the sprite material. */
+export function smokeTexture(seed: number, size = 256): Texture {
+  const [cv, c] = canvas(size);
+  const noise = makeNoise(seed);
+  const img = c.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * 2 - 1;
+      const v = (y / size) * 2 - 1;
+      const r = Math.hypot(u, v);
+      const n = noise.fbm2(x / 38, y / 38, 5);
+      const a = Math.max(0, 1 - r * (1.05 + (0.5 - n) * 0.9)) ** 1.6 * (0.55 + n * 0.6);
+      const i = (y * size + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.max(0, Math.min(255, a * 255));
+    }
+  }
+  c.putImageData(img, 0, 0);
+  return tex(cv, false);
 }

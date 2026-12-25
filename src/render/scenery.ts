@@ -115,16 +115,34 @@ export class RockField {
       roughness: 0.55,
       color: 0x9aa0a8,
     });
+    // Cinders of the ash nebula: dark basalt with a faint ember glow.
+    const cinderMat = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0.05,
+      flatShading: true,
+      color: 0x8a7468,
+      emissive: new Color(0x3a1206),
+      emissiveIntensity: 0.6,
+    });
     const geos = [0, 1, 2, 3, 4, 5].map((i) => rockGeometry(100 + i * 17));
     const wgeos = [0, 1, 2].map((i) => wreckGeometry(300 + i * 29));
+    const cgeos = [0, 1, 2].map((i) => rockGeometry(500 + i * 23));
     const counts = new Map<string, number>();
-    const key = (r: Rock) => (r.kind === "wreck" ? `w${r.variant % 3}` : `r${r.variant}`);
-    for (const r of rocks) if (r.kind !== "vigilant") counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
+    const key = (r: Rock) =>
+      r.kind === "wreck" ? `w${r.variant % 3}` : r.kind === "cinder" ? `c${r.variant % 3}` : `r${r.variant}`;
+    const drawnElsewhere = (r: Rock) => r.kind === "vigilant" || r.kind === "forge";
+    for (const r of rocks) if (!drawnElsewhere(r)) counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
     const lookup = new Map<string, number>();
     for (const [k, n] of counts) {
       const wreck = k[0] === "w";
+      const cinder = k[0] === "c";
       const idx = Number(k.slice(1));
-      const mesh = new InstancedMesh(wreck ? wgeos[idx] : geos[idx], wreck ? wreckMat : rockMat, n);
+      const mesh = new InstancedMesh(
+        wreck ? wgeos[idx] : cinder ? cgeos[idx] : geos[idx],
+        wreck ? wreckMat : cinder ? cinderMat : rockMat,
+        n,
+      );
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       if (wreck) for (let i = 0; i < n; i++) mesh.setColorAt(i, this.white);
       mesh.count = 0;
@@ -133,7 +151,7 @@ export class RockField {
       this.meshes.push(mesh);
       this.group.add(mesh);
     }
-    this.meshOf = rocks.map((r) => (r.kind === "vigilant" ? -1 : (lookup.get(key(r)) ?? 0)));
+    this.meshOf = rocks.map((r) => (drawnElsewhere(r) ? -1 : (lookup.get(key(r)) ?? 0)));
     this.update(0, 0, 0, () => false);
   }
 

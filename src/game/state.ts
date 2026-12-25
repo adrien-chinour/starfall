@@ -1,10 +1,24 @@
 import type { Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import type { DestId, StationId } from "../data/quest.ts";
+import type { GearSlot, ShipId } from "../data/ships.ts";
 import { PLAYER, WORLD } from "../data/tuning.ts";
-import { buildGrid, generateField, type Rock, type RockGrid, type Site } from "./world.ts";
+import { maxHull, maxShield } from "./ship.ts";
+import { buildGrid, generateField, type Cloud, type Rock, type RockGrid, type Site } from "./world.ts";
 
-export type FoeType = "drone" | "raider" | "swarm" | "turret" | "nest" | "queen";
+export { maxHull, maxShield };
+
+export type FoeType =
+  | "drone"
+  | "raider"
+  | "swarm"
+  | "turret"
+  | "nest"
+  | "queen"
+  | "stalker"
+  | "frigate"
+  | "pylon"
+  | "varek";
 export type Affix = "armored" | "fast" | "regen";
 export type OrderType = "orbit" | "approach" | "keep";
 
@@ -59,6 +73,10 @@ export interface Foe {
   /** Home point: idle swarms circle it, bosses stay leashed to it. */
   hx: number;
   hy: number;
+  /** Cloaked (stalkers, Varek): cannot be locked nor seen on the radar. */
+  cloaked: boolean;
+  /** Shots left in the current burst. */
+  shots: number;
 }
 
 export interface Bolt {
@@ -130,6 +148,11 @@ export interface Progress {
   /** Last station docked at: where a destroyed ship is towed. */
   home: StationId;
   salvages: number;
+  /** Ship flown, and every ship bought (chapter 3). */
+  ship: ShipId;
+  ships: ShipId[];
+  /** Gear level per slot, 0 (Mk I) to 3 (Mk IV): it follows the pilot from ship to ship. */
+  gear: Record<GearSlot, number>;
 }
 
 export type GameEvent =
@@ -160,7 +183,9 @@ export type GameEvent =
   | { type: "bossPhase"; id: number; phase: number }
   | { type: "brood"; x: number; y: number }
   | { type: "salvageDone"; x: number; y: number; scrap: number; parts: number; blackbox: boolean }
-  | { type: "unlock"; what: "beam" };
+  | { type: "unlock"; what: "beam" | "forge" }
+  | { type: "beacon"; index: number; x: number; y: number }
+  | { type: "cloak"; id: number; on: boolean };
 
 export interface GameState {
   time: number;
@@ -174,6 +199,10 @@ export interface GameState {
   grid: RockGrid;
   sites: Site[];
   siteState: SiteState[];
+  /** Ash clouds of the nebula. */
+  clouds: Cloud[];
+  /** The player is inside an ash cloud. */
+  inAsh: boolean;
   dest: Vec | null;
   steering: boolean;
   /** Station to dock at once the autopilot gets there. */
@@ -199,7 +228,7 @@ export const newProgress = (): Progress => ({
   insignes: 0,
   questIndex: 0,
   questProgress: 0,
-  known: { origin: true, sigma: false, kappa: false, vigilant: false },
+  known: { origin: true, sigma: false, kappa: false, vigilant: false, lumen: false, forge: false },
   kills: 0,
   droneKills: 0,
   deaths: 0,
@@ -207,14 +236,14 @@ export const newProgress = (): Progress => ({
   beam: false,
   home: "origin",
   salvages: 0,
+  ship: "moucheron",
+  ships: ["moucheron"],
+  gear: { weapon: 0, shield: 0, engine: 0, armor: 0 },
 });
-
-export const maxHull = (lv: number): number => PLAYER.baseHull + (lv - 1) * PLAYER.hullPerLevel;
-export const maxShield = (lv: number): number => PLAYER.baseShield + (lv - 1) * PLAYER.shieldPerLevel;
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
   const rng = mulberry32(seed);
-  const { rocks, sites } = generateField(WORLD.seed);
+  const { rocks, sites, clouds } = generateField(WORLD.seed);
   return {
     time: 0,
     rng,
@@ -229,8 +258,8 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
       turretA: Math.PI / 2,
       barrel: 1,
       cd: 0,
-      hull: maxHull(progress.level) * hullRatio,
-      shield: maxShield(progress.level),
+      hull: maxHull(progress) * hullRatio,
+      shield: maxShield(progress),
       sinceHit: 99,
       dead: 0,
       docked: false,
@@ -242,6 +271,8 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     grid: buildGrid(rocks),
     sites,
     siteState: sites.map(() => ({ foe: 0, until: 0 })),
+    clouds,
+    inAsh: false,
     dest: null,
     steering: false,
     dockOnArrival: null,
