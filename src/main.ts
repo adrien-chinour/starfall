@@ -8,16 +8,66 @@ import { createState, maxHull, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, sellScrap } from "./game/station.ts";
 import { Input } from "./input/input.ts";
 import { View } from "./render/view.ts";
-import { clear, load, save } from "./save/save.ts";
+import { clear, load, migrate, save, type Storage } from "./save/save.ts";
 import { Hud, type UiState } from "./ui/hud.ts";
 import { App, type Actions } from "./ui/screens.tsx";
 import { Store, type Settings } from "./ui/store.ts";
 
 const SETTINGS_KEY = "starfall.settings";
 
+/** Browser storage when allowed; a sandboxed frame may refuse it, so fall back to memory. */
+function safeStorage(): Storage {
+  const memory = new Map<string, string>();
+  const fallback: Storage = {
+    getItem: (k) => memory.get(k) ?? null,
+    setItem: (k, v) => void memory.set(k, v),
+    removeItem: (k) => void memory.delete(k),
+  };
+  try {
+    const ls = window.localStorage;
+    const probe = "starfall.probe";
+    ls.setItem(probe, "1");
+    ls.removeItem(probe);
+    return {
+      getItem: (k) => {
+        try {
+          return ls.getItem(k);
+        } catch {
+          return fallback.getItem(k);
+        }
+      },
+      setItem: (k, v) => {
+        try {
+          ls.setItem(k, v);
+        } catch {
+          fallback.setItem(k, v);
+        }
+      },
+      removeItem: (k) => {
+        try {
+          ls.removeItem(k);
+        } catch {
+          fallback.removeItem(k);
+        }
+      },
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+const storage = safeStorage();
+
+interface Hot {
+  data?: Record<string, unknown>;
+  ready?: (fn: (data: Record<string, unknown> | undefined) => void) => void;
+  snapshot?: (fn: () => unknown) => void;
+}
+const hot = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
+
 function readSettings(): Settings {
   try {
-    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<Settings>;
+    const raw = JSON.parse(storage.getItem(SETTINGS_KEY) ?? "{}") as Partial<Settings>;
     const mobile = matchMedia("(pointer: coarse)").matches;
     return {
       bloom: raw.bloom ?? true,
@@ -43,7 +93,7 @@ const ui: UiState = { menu: null, buttons: [] };
 const sound = new Sound();
 sound.muted = store.settings.muted;
 
-const saved = load(localStorage);
+const saved = load(storage);
 store.hasSave = !!saved;
 let game: GameState = saved ? createState(saved.progress, saved.hullRatio) : createState();
 dockNow(game);
@@ -62,12 +112,12 @@ const input = new Input(hudCanvas, view, () => game, ui, {
 let saveClock = 0;
 function persist(): void {
   if (store.screen === "title") return;
-  save(localStorage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+  save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
   store.hasSave = true;
 }
 
 function saveSettings(): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(store.settings));
+  storage.setItem(SETTINGS_KEY, JSON.stringify(store.settings));
 }
 
 let pendingUndock = false;
@@ -75,7 +125,7 @@ let pendingUndock = false;
 const actions: Actions = {
   newGame: () => {
     sound.unlock();
-    clear(localStorage);
+    clear(storage);
     game = createState();
     seedFoes(game);
     view.setRocks(game);
@@ -144,6 +194,29 @@ const actions: Actions = {
 };
 
 render(h(App, { store, a: actions, game: () => game }), uiRoot);
+
+// When hosted where storage is refused, the host keeps the run across page reloads instead.
+function restoreHot(data: Record<string, unknown> | undefined): void {
+  if (store.hasSave || store.screen !== "title" || !data || typeof data.v !== "number") return;
+  let doc: ReturnType<typeof migrate>;
+  try {
+    doc = migrate(data);
+  } catch {
+    return;
+  }
+  game = createState(doc.progress, doc.hullRatio);
+  dockNow(game);
+  drainEvents(game);
+  store.hasSave = true;
+  store.bump();
+}
+if (hot?.ready) hot.ready(restoreHot);
+else restoreHot(hot?.data);
+hot?.snapshot?.(() =>
+  store.hasSave
+    ? { v: 1, progress: game.progress, hullRatio: game.player.hull / maxHull(game.progress.level), savedAt: 0 }
+    : {},
+);
 store.subscribe(() => {
   hudCanvas.style.visibility = store.screen === "play" ? "visible" : "hidden";
 });
