@@ -21,6 +21,7 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Jouable sur téléphone et à la manette : toucher, pincer, HUD compact.
 - [x] Station Origine : amarrage, réparation payante, vente, remorquage après destruction.
 - [x] Sauvegarde locale versionnée, son procédural.
+- [x] Sauvegarde en ligne sans compte, codes de transfert et de secours (2026-12-25).
 - [ ] CI GitHub Actions.
 - [ ] Essai sur un vrai téléphone et une vraie manette.
 

@@ -20,7 +20,9 @@ vp build        # version statique dans dist/
 
 Pour déboguer, `window.starfall` expose l'état de la partie, la vue et les actions des écrans.
 
-Image de production : `docker build -t starfall .` puis `docker run -p 8080:80 starfall` (nginx sur le port 80).
+Serveur (jeu et sauvegarde en ligne) : `vp build` puis `vp run serve`, sur <http://localhost:3000>, base SQLite
+dans `data/`. Image de production : `docker build -t starfall .` puis
+`docker run -p 3000:3000 -v starfall-data:/data starfall`.
 
 ## Documents
 

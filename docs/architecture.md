@@ -76,7 +76,25 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 - Document JSON avec un champ `v` ; chaque changement de schéma ajoute une migration `vN → vN+1` dans `MIGRATIONS`.
   La version 1 migre aussi l'instantané du prototype de la planche (version 0).
 - Sauvegarde à l'amarrage, au décollage, à chaque mission ou niveau, toutes les 10 s et quand la page est masquée.
-- Plus tard : export et import d'un fichier, puis sauvegarde serveur derrière la même interface.
+
+### Sauvegarde en ligne
+
+- **Serveur** (`server/`) : Node 24 sans dépendance, TypeScript exécuté tel quel (`node server/main.ts`). Il sert le
+  jeu (`dist/`) et l'API sous `/api`. Stockage SQLite intégré à Node (`node:sqlite`), fichier `DB_PATH`
+  (`/data/starfall.db` en production) ; une copie par jour dans `BACKUP_DIR` (`VACUUM INTO`), 14 gardées.
+- **Tables** : `saves` (document JSON opaque, révision, empreinte du code de secours), `tokens` (un jeton par
+  appareil, stocké haché), `revisions` (20 dernières par sauvegarde), `links` (codes de transfert hachés, 10 min).
+- **API** (format dans `src/save/protocol.ts`) : `POST /api/saves` crée ; `GET` et `PUT /api/saves/me` lisent et
+  écrivent avec `Authorization: Bearer <jeton>` ; un `PUT` porte `baseRev` et reçoit `409` avec la version du
+  serveur si elle a avancé ; `POST /api/saves/me/link` et `/recovery` donnent un code de transfert ou un nouveau
+  code de secours ; `POST /api/claim` échange un code contre un jeton et la sauvegarde. Corps limité à 64 Ko,
+  limites de débit par adresse (en-tête `CF-Connecting-IP`), CORS ouvert : pas de cookie, donc une version servie
+  ailleurs (réseau local) peut synchroniser.
+- **Client** : `save/cloud.ts` (client HTTP, règle `decide`, résumé d'une partie) et `save/sync.ts` (`CloudSync`),
+  appelés par `main.ts` après chaque sauvegarde locale ; la simulation n'en sait rien. Le serveur ne lit pas la
+  progression : les migrations restent dans le client. Seul un vrai changement de contenu (`contentKey`) marque la
+  partie à envoyer, pour que les sauvegardes périodiques ne créent pas de faux conflits. L'API est cherchée sur
+  l'origine de la page (`/api`), puis sur `VITE_STARFALL_API` (production par défaut) si la page n'a pas d'API.
 
 ## Monde et performances
 
@@ -89,9 +107,10 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 
 ## Hébergement
 
-Site statique (`vp build` → `dist/`), servi par nginx dans une image Docker (`Dockerfile`, `nginx.conf`) : cache
-long sur `assets/` (noms hachés), aucun cache sur `index.html`. Déployé par Coolify, projet Starfall, sur
-<https://starfall.chinour.fr>.
+Image Docker (`Dockerfile`) : build Vite+, puis `node:24-alpine` qui lance `server/main.ts` sur le port 3000, en
+utilisateur `node`, avec le volume `/data` pour la base et ses copies. Cache long sur `assets/` (noms hachés), aucun
+cache sur `index.html`. Déployé par Coolify, projet Starfall, sur <https://starfall.chinour.fr> ; contrôle de santé
+`/api/health`.
 
 ## À valider
 

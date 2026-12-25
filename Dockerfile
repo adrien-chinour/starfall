@@ -1,4 +1,4 @@
-# Build: Vite+ produces a static site in dist/.
+# Build: Vite+ produces the static game in dist/.
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 RUN npm install -g pnpm@12.30.1
@@ -7,9 +7,17 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
 
-# Serve: nginx, with long cache for hashed assets and none for index.html.
-FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1
+# Run: Node serves the game and the save API (server/, TypeScript run as is, no dependency).
+# Alpine brings wget, which the Coolify health check needs.
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000 DB_PATH=/data/starfall.db BACKUP_DIR=/data/backups STATIC_DIR=/app/dist
+COPY server ./server
+COPY src/save/protocol.ts ./src/save/protocol.ts
+COPY --from=build /app/dist ./dist
+RUN mkdir -p /data && chown node:node /data && rm -f server/*.test.ts server/tsconfig.json
+USER node
+VOLUME /data
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
+CMD ["node", "server/main.ts"]

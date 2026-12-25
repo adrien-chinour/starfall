@@ -1,0 +1,208 @@
+import { readFile, stat } from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { extname, join, normalize, sep } from "node:path";
+import type { CloudDoc } from "../src/save/protocol.ts";
+import type { SaveStore } from "./store.ts";
+
+export const MAX_BODY = 64 * 1024;
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+/** Requests allowed per client and per window, by bucket. */
+const LIMITS = { create: [20, 3600_000], claim: [30, 600_000], api: [1200, 600_000] } as const;
+type Bucket = keyof typeof LIMITS;
+
+export interface AppOptions {
+  store: SaveStore;
+  /** Built game (dist/); without it only the API answers. */
+  staticDir?: string;
+  now?: () => number;
+}
+
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** A save document: integer version, a progress object, two numbers. Anything else is dropped. */
+export function parseDoc(x: unknown): CloudDoc {
+  const d = x as Partial<CloudDoc> | null;
+  if (
+    !d ||
+    typeof d !== "object" ||
+    !Number.isInteger(d.v) ||
+    (d.v as number) < 0 ||
+    (d.v as number) > 1000 ||
+    !d.progress ||
+    typeof d.progress !== "object" ||
+    Array.isArray(d.progress) ||
+    typeof d.hullRatio !== "number" ||
+    typeof d.savedAt !== "number"
+  )
+    throw new HttpError(400, "invalid save document");
+  return { v: d.v as number, progress: d.progress, hullRatio: d.hullRatio, savedAt: d.savedAt };
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw new HttpError(413, "body too large");
+    chunks.push(chunk);
+  }
+  try {
+    const v: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    if (!v || typeof v !== "object") throw new Error();
+    return v as Record<string, unknown>;
+  } catch {
+    throw new HttpError(400, "invalid JSON");
+  }
+}
+
+function send(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+/** Client address: Cloudflare's header first, then the proxy chain, then the socket. */
+function clientIp(req: IncomingMessage): string {
+  const cf = req.headers["cf-connecting-ip"];
+  if (typeof cf === "string" && cf) return cf;
+  const xff = req.headers["x-forwarded-for"];
+  if (typeof xff === "string" && xff) return xff.split(",")[0].trim();
+  return req.socket.remoteAddress ?? "?";
+}
+
+/** HTTP handler: the save API under /api, the built game everywhere else. */
+export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResponse) => void {
+  const now = o.now ?? Date.now;
+  const hits = new Map<string, { n: number; until: number }>();
+
+  const limit = (bucket: Bucket, ip: string): void => {
+    const [max, win] = LIMITS[bucket];
+    const k = `${bucket}:${ip}`;
+    const t = now();
+    let h = hits.get(k);
+    if (!h || h.until < t) {
+      if (hits.size > 50_000) for (const [key, v] of hits) if (v.until < t) hits.delete(key);
+      h = { n: 0, until: t + win };
+      hits.set(k, h);
+    }
+    if (++h.n > max) throw new HttpError(429, "too many requests");
+  };
+
+  const auth = (req: IncomingMessage): string => {
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
+    const id = m ? o.store.auth(m[1], now()) : null;
+    if (!id) throw new HttpError(401, "unknown device");
+    return id;
+  };
+
+  async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+    const ip = clientIp(req);
+    const route = `${req.method} ${path}`;
+    limit("api", ip);
+    switch (route) {
+      case "GET /api/health":
+        return send(res, 200, { ok: true });
+      case "POST /api/saves": {
+        limit("create", ip);
+        const body = await readJson(req);
+        return send(res, 201, o.store.create(parseDoc(body.doc), now()));
+      }
+      case "GET /api/saves/me": {
+        const save = o.store.get(auth(req));
+        if (!save) throw new HttpError(404, "save not found");
+        return send(res, 200, save);
+      }
+      case "PUT /api/saves/me": {
+        const id = auth(req);
+        const body = await readJson(req);
+        if (!Number.isInteger(body.baseRev)) throw new HttpError(400, "baseRev required");
+        const r = o.store.put(id, parseDoc(body.doc), body.baseRev as number, now());
+        return send(res, r.ok ? 200 : 409, r.value);
+      }
+      case "POST /api/saves/me/link":
+        return send(res, 200, o.store.link(auth(req), now()));
+      case "POST /api/saves/me/recovery":
+        return send(res, 200, { recovery: o.store.renewRecovery(auth(req)) });
+      case "POST /api/claim": {
+        limit("claim", ip);
+        const body = await readJson(req);
+        const claimed = typeof body.code === "string" ? o.store.claim(body.code, now()) : null;
+        if (!claimed) throw new HttpError(404, "unknown or expired code");
+        return send(res, 200, claimed);
+      }
+      default:
+        throw new HttpError(404, "no such route");
+    }
+  }
+
+  async function file(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+    if (!o.staticDir || (req.method !== "GET" && req.method !== "HEAD")) throw new HttpError(404, "not found");
+    const root = normalize(o.staticDir);
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(path);
+    } catch {
+      throw new HttpError(404, "not found");
+    }
+    let target = normalize(join(root, decoded));
+    if (target !== root && !target.startsWith(root + sep)) throw new HttpError(404, "not found");
+    let info = await stat(target).catch(() => null);
+    if (info?.isDirectory()) {
+      target = join(target, "index.html");
+      info = await stat(target).catch(() => null);
+    }
+    if (!info?.isFile()) throw new HttpError(404, "not found");
+    const hashed = path.startsWith("/assets/");
+    res.writeHead(200, {
+      "Content-Type": TYPES[extname(target)] ?? "application/octet-stream",
+      "Content-Length": info.size,
+      "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (req.method === "HEAD") return void res.end();
+    res.end(await readFile(target));
+  }
+
+  return (req, res) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const isApi = path === "/api" || path.startsWith("/api/");
+    if (isApi) {
+      // Bearer tokens, no cookies: any page (local build, other host) may call the API.
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Access-Control-Allow-Methods", "GET, PUT, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      res.setHeader("Access-Control-Max-Age", "86400");
+      if (req.method === "OPTIONS") {
+        res.writeHead(204);
+        return void res.end();
+      }
+    }
+    (isApi ? api(req, res, path) : file(req, res, path)).catch((e: unknown) => {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (status === 500) console.error(e);
+      if (res.headersSent) return void res.end();
+      if (isApi) send(res, status, { error: e instanceof HttpError ? e.message : "server error" });
+      else {
+        res.writeHead(status, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(status === 404 ? "Not found" : "Server error");
+      }
+    });
+  };
+}

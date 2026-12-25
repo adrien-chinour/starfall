@@ -8,7 +8,8 @@ import { createState, maxHull, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, sellScrap } from "./game/station.ts";
 import { Input } from "./input/input.ts";
 import { View } from "./render/view.ts";
-import { clear, load, migrate, save, SAVE_VERSION, type Storage } from "./save/save.ts";
+import { adoptDoc, clear, load, migrate, save, SAVE_VERSION, type SaveData, type Storage } from "./save/save.ts";
+import { CloudSync } from "./save/sync.ts";
 import { Hud, type UiState } from "./ui/hud.ts";
 import { App, type Actions } from "./ui/screens.tsx";
 import { Store, type Settings } from "./ui/store.ts";
@@ -113,11 +114,36 @@ const input = new Input(hudCanvas, view, () => game, ui, {
   active: () => store.screen === "play",
 });
 
-let saveClock = 0;
-function persist(): void {
-  if (store.screen === "title") return;
-  save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+/** Replaces the game with a save received from the online save (title or station screen only). */
+function adopt(raw: Record<string, unknown>): void {
+  const doc = adoptDoc(storage, raw);
+  game = createState(doc.progress, doc.hullRatio);
+  dockNow(game);
+  drainEvents(game);
+  view.setRocks(game);
+  ui.menu = null;
   store.hasSave = true;
+  store.towed = false;
+  store.bump();
+}
+
+const cloud = new CloudSync(storage, {
+  fetch: (input, init) => fetch(input, init),
+  now: () => Date.now(),
+  adopt,
+  canAdopt: () => store.screen === "title" || store.screen === "station" || store.screen === "controls",
+  changed: () => store.bump(),
+});
+store.cloud = cloud;
+
+let saveClock = 0;
+/** Local save, mirrored online. `important`: docking, take-off, mission, level, leaving. */
+function persist(important = false): SaveData | null {
+  if (store.screen === "title") return null;
+  const doc = save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+  store.hasSave = true;
+  cloud.saved(doc, important);
+  return doc;
 }
 
 function saveSettings(): void {
@@ -130,6 +156,7 @@ const actions: Actions = {
   newGame: () => {
     sound.unlock();
     clear(storage);
+    cloud.forget();
     game = createState();
     seedFoes(game);
     view.setRocks(game);
@@ -141,13 +168,17 @@ const actions: Actions = {
   continueGame: () => {
     sound.unlock();
     store.go("station");
+    const doc = load(storage);
+    // Continuing plays this device's save: past the first mission it goes online right away.
+    if (doc && !cloud.view.active) cloud.saved(doc, true);
+    else void cloud.check(doc);
   },
   resume: () => {
     sound.unlock();
     store.go("play");
   },
   quit: () => {
-    persist();
+    persist(true);
     if (!game.player.docked) {
       dockNow(game);
       drainEvents(game);
@@ -195,6 +226,11 @@ const actions: Actions = {
   back: () => {
     store.go(store.back);
   },
+  cloudEnable: () => void cloud.enable(),
+  cloudLink: () => void cloud.link(),
+  cloudRecovery: () => void cloud.renewRecovery(),
+  cloudClaim: (code) => cloud.claim(code),
+  cloudResolve: (keep) => void cloud.resolveConflict(keep),
   closeMap: () => {
     store.go("play");
   },
@@ -293,13 +329,14 @@ function tick(now: number): void {
         if (e.type === "docked") {
           store.go("station");
           ui.menu = null;
-          persist();
+          persist(true);
+          void cloud.check(null);
         } else if (e.type === "undocked") {
           store.towed = false;
           store.go("play");
-          persist();
+          persist(true);
         } else if (e.type === "respawn") store.towed = true;
-        else if (e.type === "questDone" || e.type === "levelUp") persist();
+        else if (e.type === "questDone" || e.type === "levelUp") persist(true);
       }
     }
     saveClock += dt;
@@ -319,11 +356,16 @@ performance.mark("starfall-ready");
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    persist();
+    const doc = persist();
+    if (doc) cloud.flush(doc);
     if (store.screen === "play") store.go("pause");
-  }
+  } else if (store.screen === "title" || store.screen === "station") void cloud.check(load(storage));
 });
-window.addEventListener("pagehide", persist);
+window.addEventListener("pagehide", () => {
+  const doc = persist();
+  if (doc) cloud.flush(doc);
+});
+void cloud.check(saved);
 
 declare global {
   interface Window {

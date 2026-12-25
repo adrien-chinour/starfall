@@ -1,3 +1,5 @@
+import type { CloudSync } from "../save/sync.ts";
+
 export type Screen = "title" | "play" | "pause" | "station" | "controls" | "map";
 
 export interface Settings {
@@ -12,6 +14,7 @@ export class Store {
   towed = false;
   settings: Settings;
   hasSave = false;
+  cloud: CloudSync | null = null;
   private version = 0;
   private listeners = new Set<() => void>();
 

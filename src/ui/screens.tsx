@@ -7,6 +7,8 @@ import { currentChapter } from "../game/progress.ts";
 import { maxHull, maxShield, type GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
+import { formatCode, summary } from "../save/cloud.ts";
+import type { CloudView } from "../save/sync.ts";
 import { insignia } from "./draw.ts";
 import { drawSystemMap } from "./map.ts";
 import type { Store } from "./store.ts";
@@ -26,6 +28,156 @@ export interface Actions {
   back: () => void;
   closeMap: () => void;
   jump: (dest: DestId) => void;
+  cloudEnable: () => void;
+  cloudLink: () => void;
+  cloudRecovery: () => void;
+  /** Resolves to an error message, or null once the save is taken over. */
+  cloudClaim: (code: string) => Promise<string | null>;
+  cloudResolve: (keep: "local" | "remote") => void;
+}
+
+const when = (t: number) =>
+  t
+    ? new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    : "";
+
+/** Takes over an online save on this device, with a link code or the recovery code. */
+function Recover({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <button class="ghost" onClick={() => setOpen(true)}>
+        Récupérer une partie
+      </button>
+    );
+  const go = async () => {
+    if (code.replace(/[^0-9a-z]/gi, "").length < 8) return setMsg("Code de 8 ou 16 caractères.");
+    if (store.hasSave && !confirm) {
+      setConfirm(true);
+      return setMsg(`La partie de cet appareil (${summary({ progress: { ...game.progress } })}) sera remplacée.`);
+    }
+    setBusy(true);
+    const err = await a.cloudClaim(code);
+    setBusy(false);
+    if (err) setMsg(err);
+    else {
+      setOpen(false);
+      setCode("");
+      setMsg("");
+      setConfirm(false);
+    }
+  };
+  return (
+    <form
+      class="recover"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void go();
+      }}
+    >
+      <label for="recover-code">Code de transfert (8 caractères) ou de secours (16)</label>
+      <input
+        id="recover-code"
+        value={code}
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck={false}
+        placeholder="ABCD-EFGH"
+        onInput={(e) => {
+          setCode((e.target as HTMLInputElement).value);
+          setConfirm(false);
+          setMsg("");
+        }}
+      />
+      <button class="primary" type="submit" disabled={busy}>
+        {busy ? "Récupération…" : confirm ? "Confirmer le remplacement" : "Récupérer"}
+      </button>
+      {msg && <p class={confirm ? "gold small" : "warn small"}>{msg}</p>}
+    </form>
+  );
+}
+
+/** Two versions of the same save: the player keeps one. */
+function ConflictPanel({ c, a }: { c: NonNullable<CloudView["conflict"]>; a: Actions }) {
+  return (
+    <div class="screen panel-screen conflict">
+      <div class="panel narrow">
+        <h2>Deux versions de la partie</h2>
+        <p class="mute">
+          Un autre appareil a joué pendant que celui-ci avait des progrès non envoyés. Laquelle garder ?
+        </p>
+        <div class="menu">
+          <button class="primary" onClick={() => a.cloudResolve("local")}>
+            Cet appareil <small>{`${summary(c.local)} · ${when(c.local.savedAt)}`}</small>
+          </button>
+          <button onClick={() => a.cloudResolve("remote")}>
+            En ligne <small>{`${summary(c.remote.doc)} · ${when(c.remote.doc.savedAt)}`}</small>
+          </button>
+        </div>
+        <p class="mute small">L'autre version reste dans l'historique du serveur.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Station panel: state of the online save, link code for another device, recovery code. */
+function CloudPanel({ store, a }: { store: Store; a: Actions }) {
+  const v = store.cloud?.view;
+  const [showRecovery, setShowRecovery] = useState(false);
+  if (!v) return null;
+  const left = v.link ? Math.max(0, Math.ceil((v.link.expiresAt - Date.now()) / 60_000)) : 0;
+  const state = !v.active
+    ? v.status === "offline"
+      ? "Serveur injoignable : la partie reste sur cet appareil."
+      : "Pas encore active : elle démarre après la première mission."
+    : v.status === "offline"
+      ? "Serveur injoignable : envoi au prochain essai."
+      : v.status === "syncing" || v.status === "connecting"
+        ? "Synchronisation…"
+        : v.dirty
+          ? "Envoi en attente."
+          : `À jour · révision ${v.rev}`;
+  return (
+    <div class="cloud">
+      <h3>Sauvegarde en ligne</h3>
+      <p class={v.active && !v.dirty && v.status === "idle" ? "ok small" : "mute small"}>{state}</p>
+      {!v.active && v.status !== "offline" && (
+        <div class="menu">
+          <button onClick={a.cloudEnable}>Activer maintenant</button>
+        </div>
+      )}
+      {v.active && (
+        <div class="menu">
+          <button onClick={a.cloudLink}>Lier un autre appareil</button>
+          {v.link && left > 0 && (
+            <p class="code-box">
+              <b class="code">{formatCode(v.link.code)}</b>
+              <span class="mute small">
+                À saisir sur l'autre appareil, écran titre, « Récupérer une partie » · valable {left} min
+              </span>
+            </p>
+          )}
+          <button class="ghost" onClick={() => (v.recovery ? setShowRecovery(!showRecovery) : a.cloudRecovery())}>
+            {v.recovery
+              ? showRecovery
+                ? "Masquer le code de secours"
+                : "Code de secours"
+              : "Créer un code de secours"}
+          </button>
+          {v.recovery && showRecovery && (
+            <p class="code-box">
+              <b class="code">{formatCode(v.recovery)}</b>
+              <span class="mute small">À noter : il restaure la partie sur n'importe quel appareil.</span>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function useStore(store: Store): number {
@@ -87,6 +239,7 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
         >
           {confirm ? "Confirmer : effacer la partie en cours" : "Nouvelle partie"}
         </button>
+        <Recover store={store} a={a} game={game} />
         <button class="ghost" onClick={a.controls}>
           Commandes
         </button>
@@ -313,6 +466,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
               </button>
             )}
           </div>
+          <CloudPanel store={store} a={a} />
         </section>
         <section class="panel">
           <h3>Soute et marché</h3>
@@ -386,6 +540,8 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
 export function App({ store, a, game }: { store: Store; a: Actions; game: () => GameState }) {
   useStore(store);
   const g = game();
+  const conflict = store.cloud?.view.conflict;
+  if (conflict && (store.screen === "title" || store.screen === "station")) return <ConflictPanel c={conflict} a={a} />;
   switch (store.screen) {
     case "title":
       return <Title store={store} a={a} game={g} />;

@@ -7,6 +7,8 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 
 - TypeScript, Vite+ (convention `tooling-js` du workspace), Three.js pour le monde (3D vue de haut), canvas 2D pour
   le HUD, Preact pour les écrans, WebAudio pour le son. Tout le contenu visuel et sonore est généré par le code.
+- Serveur `server/` : Node 24 sans dépendance (TypeScript exécuté tel quel, `node:sqlite`), sert le jeu et l'API de
+  sauvegarde en ligne ; ses tests tournent avec ceux du jeu.
 - Prose en français, code et commentaires en anglais, Conventional Commits en français (cadre du workspace).
 
 ## Règles
