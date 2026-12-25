@@ -96,6 +96,9 @@ export function respawn(s: GameState): void {
   pl.hull = Math.max(1, maxHull(s.progress) * STATION_RULES.respawnHull);
   pl.shield = maxShield(s.progress);
   pl.sinceHit = 99;
+  pl.sinceFight = 99;
+  pl.energy = 1;
+  pl.drained = false;
   s.foes = s.foes.filter((f) => f.boss);
   s.bolts = [];
   s.events.push({ type: "respawn" });

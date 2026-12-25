@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { RELAY } from "../data/quest.ts";
-import { JUMP, PLAYER } from "../data/tuning.ts";
+import { BOOST, COMBAT, JUMP, PLAYER } from "../data/tuning.ts";
 import { makeFoe } from "./combat.ts";
 import { activeMission, lockedMission } from "./progress.ts";
 import { step, STEP, type Command } from "./sim.ts";
@@ -10,6 +10,11 @@ import { canEmergencyRepair, emergencyRepair, repair, repairCost, sellScrap } fr
 const run = (s: ReturnType<typeof createState>, seconds: number, cmd: Command = {}) => {
   step(s, cmd);
   for (let t = STEP; t < seconds; t += STEP) step(s, {});
+};
+
+/** Like run, but the command is held every step (the boost). */
+const hold = (s: ReturnType<typeof createState>, seconds: number, cmd: Command) => {
+  for (let t = 0; t < seconds; t += STEP) step(s, cmd);
 };
 
 describe("flight", () => {
@@ -29,6 +34,28 @@ describe("flight", () => {
       top = Math.max(top, Math.hypot(s.player.vx, s.player.vy));
     }
     expect(top).toBeLessThanOrEqual(PLAYER.maxSpeed + 1);
+  });
+
+  it("boosts faster than the top speed, drains the gauge, then refills it", () => {
+    const s = createState();
+    s.rocks = [];
+    let top = 0;
+    for (let i = 0; i < 120; i++) {
+      step(s, { boost: true });
+      top = Math.max(top, Math.hypot(s.player.vx, s.player.vy));
+    }
+    expect(top).toBeGreaterThan(PLAYER.maxSpeed * 1.3);
+    expect(top).toBeLessThanOrEqual(PLAYER.maxSpeed * BOOST.speed + 1);
+    hold(s, 1.7, { boost: true });
+    expect(s.player.energy).toBe(0);
+    expect(s.player.drained).toBe(true);
+    expect(s.player.boosting).toBe(false);
+    run(s, 3, {});
+    expect(s.player.drained).toBe(false);
+    expect(s.player.energy).toBeGreaterThan(BOOST.restart);
+    run(s, 4, {});
+    expect(s.player.energy).toBe(1);
+    expect(Math.hypot(s.player.vx, s.player.vy)).toBeLessThanOrEqual(PLAYER.maxSpeed + 1);
   });
 
   it("keeps a cadet inside the first ring", () => {
@@ -90,6 +117,23 @@ describe("quantum jump", () => {
     s.foes.push(f);
     step(s, { jump: "sigma" });
     expect(s.jump).toBeNull();
+  });
+
+  it("stays locked for a while after shots are exchanged, even with no foe left", () => {
+    const s = createState();
+    s.progress.known.sigma = true;
+    const f = makeFoe(s, "raider", s.player.x + 1100, s.player.y, 1, false);
+    f.aggro = true;
+    s.foes.push(f);
+    step(s, { jump: "sigma" });
+    expect(s.jump).toBeNull();
+    s.foes = [];
+    s.player.sinceFight = 0;
+    step(s, { jump: "sigma" });
+    expect(s.jump).toBeNull();
+    run(s, COMBAT.calm + 0.1, {});
+    step(s, { jump: "sigma" });
+    expect(s.jump?.phase).toBe("charge");
   });
 
   it("charges, jumps and arrives at the relay", () => {
