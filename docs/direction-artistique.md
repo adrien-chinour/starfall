@@ -55,7 +55,8 @@ vers +x) :
 - matériaux métalliques (reflets d'un environnement sombre, clé chaude côté soleil, appoint bleu côté planète) ;
   les parties lumineuses sont en couleurs HDR, que le bloom transforme en halo ;
 - en vol : le vaisseau s'incline dans les virages, flotte légèrement, ses flammes de réacteur s'allongent avec la
-  poussée et laissent une traînée de particules ; le bouclier s'allume en bulle à l'impact.
+  poussée et laissent une traînée de particules ; le bouclier s'allume en bulle à l'impact. En boost, les flammes
+  s.allongent encore de 160 % et la traînée devient dorée, deux fois plus dense et plus longue.
 
 Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au zoom de base ; drone 30 u, pillard
 46 u, élites +30 %, « Croc » encore +25 %. Faucon 64 u (chasseur en flèche, tourelle double sur le dos), Bastion
@@ -92,9 +93,11 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   hexagonale rouillée, tête à double canon qui pivote ; nids en dôme entouré de cosses et d'épines.
 - Nébuleuse Cendre : le fond vire au brun-rouge au-delà de 7 200 u ; nuages de cendre en sprites de fumée brune
   au-dessus et au-dessous du plan de jeu, braises orange qui dérivent ; rochers de cendre bruns et poreux.
-- Cité Lumen : la plus grande structure du jeu (près de 900 u d'envergure), livrée gris clair à liserés turquoise et bandes dorées ;
-  flèche centrale à étages, tours du marché éclairées, huit bras d'amarrage, anneau d'habitat en rotation, cerceau
-  extérieur lumineux, voiles solaires. Cargos, navettes et patrouilles amicaux circulent autour.
+- Cité Lumen : la plus grande structure du jeu (environ 2 400 u d'envergure, voiles comprises), livrée gris clair à
+  liserés turquoise et bandes dorées ; flèche centrale à étages, tours du marché éclairées, huit bras d'amarrage,
+  anneau d'habitat en rotation, cerceau extérieur lumineux, voiles solaires, couloir d'approche balisé de feux dorés.
+  Les hauteurs sont écrasées de moitié (la cité s'étale sans jamais monter vers la caméra). Un vaisseau à quai au bout
+  de chaque bras, et cargos, navettes et patrouilles amicaux qui circulent autour, trente-six en tout.
 - Balises du réseau Lumen : mât et lampe rouge éteinte, faisceau turquoise et anneau une fois rallumées.
 - Forge : astéroïde évidé en fonderie, tours de fusion, veines en fusion, évents orange ; dôme de bouclier discret
   (bord orangé, alvéoles) tant que la mission 3.5 n'est pas faite. Pylônes en obélisques rouillés à cœur orange.

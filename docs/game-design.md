@@ -42,6 +42,7 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 |---|---|---|---|
 | Aller à un point | clic ; maintenir pour guider en continu | toucher | stick gauche (destination devant le vaisseau) |
 | S'arrêter | clic droit, ou clic sur son vaisseau | toucher son vaisseau | relâcher le stick |
+| Boost (postcombustion) | maintenir `Maj` | maintenir le bouton BOOST | maintenir RT |
 | Zoom | molette, `+` et `−` | pincer à deux doigts | LB et RB |
 | Tir | automatique | automatique | automatique |
 | Engager un ennemi | clic sur l'ennemi (ordre « orbiter ») | toucher l'ennemi | A : l'ennemi le plus proche |
@@ -55,6 +56,12 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 
 Le clavier (ZQSD ou WASD) reste disponible en secours, `Espace` engage l'ennemi le plus proche. Le dernier appareil
 utilisé prend la main. Le module actif viendra avec les composants (jalon 2).
+
+**Boost** : tant qu'on le maintient, la vitesse maximale passe à ×1,8 et la poussée à ×2 ; sans destination, le
+vaisseau fonce tout droit. Il vide une jauge d'énergie (barre ambre sous le bouclier, anneau du bouton tactile) en
+3,6 s (Moucheron), 3 s (Faucon) ou 2,4 s (Bastion), +10 % par niveau de propulseurs. La jauge se recharge à 20 %
+par seconde après 1 s sans boost. Vidée à fond, elle passe au rouge et le boost reste coupé jusqu'à 25 %. À la fin
+du boost, l'excédent de vitesse se dissipe en une seconde environ. Le boost est disponible dès le début.
 
 Physique : le vaisseau ne file que vers l'avant. Il tourne à vitesse limitée (environ 100° par seconde pour le
 Moucheron), ne pousse que lorsqu'il est à peu près aligné et freine à l'approche du point. La dérive latérale est vite
@@ -305,7 +312,7 @@ s'éloigne pas à plus de 1 100 u de la Forge. Phase 1 : un obus lent et lourd (
 Sous 60 % de sa coque : il s'occulte 3,5 s en appelant jusqu'à trois chasseurs furtifs, puis réapparaît dans un
 anneau de seize traits. Sous 30 % : il tire des spirales de deux traits toutes les 0,1 s pendant 2,6 s, avec 1,8 s de
 répit. Pendant un combat de boss (boss engagé à moins de 900 u), la caméra recule et se centre entre le joueur et le
-boss, et le panneau Navigation replie ses lignes de saut ; la carte du système permet toujours de sauter.
+boss.
 
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
@@ -318,7 +325,7 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations, vaisseaux, équipement ; plus tard composants |
+| Crédits | missions, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations, vaisseaux, équipement, drone de récolte ; plus tard composants |
 | Ferraille | ennemis détruits, épaves | vente ; plus tard amélioration d'objets et fabrication |
 | Pièces récupérées | épaves vidées au rayon | vente ; plus tard composants |
 | Minerai | astéroïdes | vente, fabrication |
@@ -327,24 +334,43 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 ## Stations
 
 Trois stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
-moins de 620 u, et la **cité Lumen**, découverte à 1 300 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u
-(1 150 u autour de Lumen), et les tourelles abattent tout hostile, boss excepté, qui entre dans un rayon de 520 u
-(Origine), 440 u (Kappa) ou 760 u (Lumen).
+moins de 620 u, et la **cité Lumen**, découverte à 1 800 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u
+(1 600 u autour de Lumen), et les tourelles abattent tout hostile, boss excepté, qui entre dans un rayon de 520 u
+(Origine), 440 u (Kappa) ou 1 250 u (Lumen).
 
-La **cité Lumen** est une grande cité marchande : flèche centrale, tours du marché, huit bras d'amarrage, anneau
-d'habitat, voiles solaires. Onze vaisseaux amicaux (cargos, navettes, patrouilles) y font la navette ou tournent en
-orbite ; ce trafic est décoratif, sans collision. À quai, l'écran de la cité a trois onglets : **Quai** (les services
+La **cité Lumen** est une grande cité marchande, de 1 700 u de diamètre à l'anneau d'amarrage : flèche centrale,
+tours du marché, anneau d'habitat, huit bras d'amarrage, voiles solaires, et un couloir d'approche balisé de feux
+qui mène au quai, au sud. Trente-six vaisseaux amicaux l'animent : un vaisseau à quai au bout de chaque bras, une
+navette qui va et vient depuis chaque bras, des cargos sur six routes (dont deux vers Kappa), des navettes entre la
+flèche et l'anneau d'habitat et le long de l'anneau d'amarrage, deux patrouilles en formation. Ce trafic est
+décoratif, sans collision. À quai, l'écran de la cité a trois onglets : **Quai** (les services
 de toute station), **Chantier naval** (achat et changement de vaisseau) et **Équipementier** (amélioration des quatre
 emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
-amarrage dans un rayon de 260 u). Une fois à quai :
+amarrage dans un rayon de 260 u du centre, 500 u pour Lumen). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
 - **Soute et marché** : vente de la ferraille ;
+- **Drone de récolte** : déchargement et amélioration (voir ci-dessous) ;
 - **Grade** et **quête** : progression du chapitre en cours ;
 - **Décoller** : retour dans l'espace, bouclier plein.
 
 La partie est sauvegardée à chaque amarrage, chaque décollage, chaque mission et toutes les 10 s.
+
+**Drone de récolte** (mode hors ligne) : il récolte de la ferraille et des pièces en temps réel, jeu ouvert ou
+fermé, depuis la première fois que le jeu voit la sauvegarde. Il rapporte (30 + 10 × niveau du pilote) crédits de
+valeur par heure en Mk I, 30 % en pièces et le reste en ferraille. Sa soute couvre un nombre d'heures limité ; pleine,
+il s'arrête jusqu'au déchargement. On le décharge à quai, dans n'importe quelle station, dans la soute du vaisseau,
+puis on vend comme d'habitude ; il repart aussitôt. Une horloge reculée ne donne jamais de récolte négative.
+
+| Drone | Rendement | Soute | Prix |
+|---|---|---|---|
+| Mk I | ×1 | 6 h | offert |
+| Mk II | ×1,5 | 8 h | 1 500 crédits |
+| Mk III | ×2,25 | 10 h | 4 000 crédits |
+| Mk IV | ×3,4 | 12 h | 9 000 crédits |
+
+Améliorer décharge d'abord ce qu'il a récolté à l'ancien rendement.
 
 **Sauvegarde en ligne** (décision du 2026-12-25) : sans compte ni e-mail. Elle démarre seule après la première
 mission réussie (ou par « Activer maintenant » à la station) et suit la partie : envoi immédiat à l'amarrage, au
@@ -384,8 +410,10 @@ l'espace, le stick ou le clavier annulent l'ordre ; la destruction de la cible a
 ### Saut quantique (Star Citizen) · jouable
 
 Voyage rapide vers un lieu connu : la station Origine dès le départ, le relais Sigma une fois approché à moins de
-500 u. Conditions : destination à plus de 500 u, aucun ennemi agressif à moins de 400 u. Le vaisseau s'aligne et
-charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
+500 u. Conditions : destination à plus de 500 u, et pas en combat. **En combat** : des tirs échangés (dégât reçu ou
+infligé) il y a moins de 8 s, ou un ennemi agressif et visible à moins de 1 200 u. Le panneau Navigation remplace
+alors ses lignes de saut par « Saut verrouillé · combat » et le compte à rebours (ou « ennemi »), et la carte grise ses boutons de
+saut. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
 puis le vaisseau ressort à 140 u/s. Pas de carburant dans la version 0.1 ; la portée dépendra du propulseur
 quantique (composants).
 
