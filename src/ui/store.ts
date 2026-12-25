@@ -1,8 +1,12 @@
+import type { CloudSync } from "../save/sync.ts";
+
 export type Screen = "title" | "play" | "pause" | "station" | "controls" | "map";
 
 export interface Settings {
   bloom: boolean;
   muted: boolean;
+  /** Anonymous game statistics sent to the server. */
+  stats: boolean;
 }
 
 /** Tiny observable for the Preact screens: the game loop bumps it when screen data changes. */
@@ -12,6 +16,7 @@ export class Store {
   towed = false;
   settings: Settings;
   hasSave = false;
+  cloud: CloudSync | null = null;
   private version = 0;
   private listeners = new Set<() => void>();
 

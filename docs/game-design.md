@@ -278,6 +278,21 @@ amarrage dans un rayon de 260 u). Une fois à quai :
 
 La partie est sauvegardée à chaque amarrage, chaque décollage, chaque mission et toutes les 10 s.
 
+**Sauvegarde en ligne** (décision du 2026-12-25) : sans compte ni e-mail. Elle démarre seule après la première
+mission réussie (ou par « Activer maintenant » à la station) et suit la partie : envoi immédiat à l'amarrage, au
+décollage, à chaque mission, à chaque niveau et à la fermeture de la page, sinon au plus une fois par minute. Le
+panneau « Sauvegarde en ligne » de la station donne :
+
+- un **code de transfert** de 8 caractères, valable 10 min et à usage unique, à saisir sur un autre appareil (écran
+  titre, « Récupérer une partie ») ;
+- un **code de secours** de 16 caractères, permanent, à noter : il restaure la partie sur n'importe quel appareil ;
+  le renouveler invalide l'ancien.
+
+Récupérer une partie remplace celle de l'appareil, après confirmation. Si deux appareils ont progressé chacun de
+leur côté, le jeu montre les deux versions (grade, niveau, mission, date) et le joueur garde celle qu'il veut ; le
+serveur conserve les 20 dernières révisions. « Nouvelle partie » détache l'appareil de sa sauvegarde en ligne, qui
+reste récupérable avec son code de secours. Sans réseau, le jeu continue sur la sauvegarde locale.
+
 ## Mort
 
 Décision du 2026-12-25 : **réparation payante**. Le vaisseau détruit est remorqué à son port d'attache (la dernière
@@ -345,7 +360,6 @@ nid, anomalie), tirés chaque jour d'une graine. Jalon 5.
 - Expéditions automatiques en temps réel (envoyer un vaisseau de la flotte pendant qu'on est absent), clin d'œil à la
   gestion spatiale par paliers.
 - Flotte d'escorte pilotée par l'IA.
-- Sauvegarde sur serveur et synchronisation entre appareils.
 
 ## À valider
 

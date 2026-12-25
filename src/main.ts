@@ -1,14 +1,18 @@
 import { h, render } from "preact";
 import "./style.css";
 import { Sound } from "./audio/audio.ts";
+import { VERSION } from "./data/version.ts";
 import { seedFoes } from "./game/foes.ts";
 import { dockNow } from "./game/player.ts";
 import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
 import { createState, maxHull, type GameState } from "./game/state.ts";
-import { emergencyRepair, repair, sellScrap } from "./game/station.ts";
+import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.ts";
 import { Input } from "./input/input.ts";
 import { View } from "./render/view.ts";
-import { clear, load, migrate, save, SAVE_VERSION, type Storage } from "./save/save.ts";
+import { adoptDoc, clear, load, migrate, save, SAVE_VERSION, type SaveData, type Storage } from "./save/save.ts";
+import { CloudSync } from "./save/sync.ts";
+import { randomId, Telemetry, FLUSH_EVERY } from "./telemetry/telemetry.ts";
+import { GameTracker } from "./telemetry/tracker.ts";
 import { Hud, type UiState } from "./ui/hud.ts";
 import { App, type Actions } from "./ui/screens.tsx";
 import { Store, type Settings } from "./ui/store.ts";
@@ -72,10 +76,11 @@ function readSettings(): Settings {
     return {
       bloom: raw.bloom ?? true,
       muted: raw.muted ?? false,
+      stats: raw.stats ?? true,
       ...(mobile && raw.bloom === undefined ? { bloom: true } : {}),
     };
   } catch {
-    return { bloom: true, muted: false };
+    return { bloom: true, muted: false, stats: true };
   }
 }
 
@@ -106,18 +111,93 @@ const input = new Input(hudCanvas, view, () => game, ui, {
     else if (store.screen === "pause" || store.screen === "map") store.go("play");
   },
   map: () => {
-    if (store.screen === "play" && !game.player.docked && game.player.dead <= 0) store.go("map");
-    else if (store.screen === "map") store.go("play");
+    if (store.screen === "play" && !game.player.docked && game.player.dead <= 0) {
+      store.go("map");
+      telemetry.track("map_open");
+    } else if (store.screen === "map") store.go("play");
   },
   click: () => sound.click(),
   active: () => store.screen === "play",
 });
 
-let saveClock = 0;
-function persist(): void {
-  if (store.screen === "title") return;
-  save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+/** Replaces the game with a save received from the online save (title or station screen only). */
+function adopt(raw: Record<string, unknown>): void {
+  const doc = adoptDoc(storage, raw);
+  game = createState(doc.progress, doc.hullRatio);
+  dockNow(game);
+  drainEvents(game);
+  view.setRocks(game);
+  ui.menu = null;
   store.hasSave = true;
+  store.towed = false;
+  store.bump();
+}
+
+/** Set once the statistics exist: the online save reports changes from its constructor on. */
+let ready = false;
+let cloudActive = false;
+const cloud = new CloudSync(storage, {
+  fetch: (input, init) => fetch(input, init),
+  now: () => Date.now(),
+  adopt,
+  canAdopt: () => store.screen === "title" || store.screen === "station" || store.screen === "controls",
+  changed: () => {
+    if (ready) {
+      // The online save turned on (after the first mission, or asked): worth a statistic.
+      const active = cloud.view.active;
+      if (!cloudActive && active) telemetry.track("cloud_on", { level: game.progress.level });
+      cloudActive = active;
+    }
+    store.bump();
+  },
+});
+store.cloud = cloud;
+
+const telemetry = new Telemetry(
+  storage,
+  {
+    fetch: (input, init) => fetch(input, init),
+    now: () => Date.now(),
+    base: () => cloud.base(),
+    save: () => cloud.saveId,
+    enabled: () => store.settings.stats,
+    id: () => randomId((n) => crypto.getRandomValues(new Uint8Array(n))),
+  },
+  VERSION,
+);
+const tracker = new GameTracker(telemetry);
+cloudActive = cloud.view.active;
+ready = true;
+telemetry.track("session_start", {
+  touch: coarse,
+  w: Math.round(innerWidth),
+  h: Math.round(innerHeight),
+  dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+  lang: (navigator.language || "").slice(0, 8),
+  standalone: matchMedia("(display-mode: standalone)").matches,
+  save: !!saved,
+  level: game.progress.level,
+  quest: game.progress.questIndex,
+  bloom: store.settings.bloom,
+  muted: store.settings.muted,
+});
+let errors = 0;
+const trackError = (msg: string, src: string) => {
+  if (++errors <= 5) telemetry.track("error", { msg: msg.slice(0, 160), src: src.slice(0, 120) });
+};
+window.addEventListener("error", (e) => trackError(String(e.message), `${e.filename ?? ""}:${e.lineno ?? 0}`));
+window.addEventListener("unhandledrejection", (e) => trackError(String(e.reason), "promise"));
+window.addEventListener("gamepadconnected", (e) => telemetry.track("gamepad", { id: e.gamepad.id.slice(0, 60) }));
+setInterval(() => void telemetry.flush(), FLUSH_EVERY * 1000);
+
+let saveClock = 0;
+/** Local save, mirrored online. `important`: docking, take-off, mission, level, leaving. */
+function persist(important = false): SaveData | null {
+  if (store.screen === "title") return null;
+  const doc = save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+  store.hasSave = true;
+  cloud.saved(doc, important);
+  return doc;
 }
 
 function saveSettings(): void {
@@ -130,6 +210,9 @@ const actions: Actions = {
   newGame: () => {
     sound.unlock();
     clear(storage);
+    cloud.forget();
+    telemetry.track("new_game", { had: store.hasSave });
+    tracker.begin(true);
     game = createState();
     seedFoes(game);
     view.setRocks(game);
@@ -141,13 +224,19 @@ const actions: Actions = {
   continueGame: () => {
     sound.unlock();
     store.go("station");
+    telemetry.track("continue", { level: game.progress.level, quest: game.progress.questIndex });
+    tracker.begin(false);
+    const doc = load(storage);
+    // Continuing plays this device's save: past the first mission it goes online right away.
+    if (doc && !cloud.view.active) cloud.saved(doc, true);
+    else void cloud.check(doc);
   },
   resume: () => {
     sound.unlock();
     store.go("play");
   },
   quit: () => {
-    persist();
+    persist(true);
     if (!game.player.docked) {
       dockNow(game);
       drainEvents(game);
@@ -159,19 +248,21 @@ const actions: Actions = {
     pendingUndock = true;
   },
   repair: () => {
+    telemetry.track("repair", { cost: repairCost(game), level: game.progress.level });
     repair(game);
     sound.click();
     persist();
     store.bump();
   },
   emergency: () => {
+    telemetry.track("emergency_repair", { level: game.progress.level });
     emergencyRepair(game);
     sound.click();
     persist();
     store.bump();
   },
   sell: () => {
-    sellScrap(game);
+    telemetry.track("sell", { credits: sellScrap(game), station: game.port });
     sound.click();
     persist();
     store.bump();
@@ -181,12 +272,21 @@ const actions: Actions = {
     store.settings.muted = !store.settings.muted;
     sound.setMuted(store.settings.muted);
     saveSettings();
+    telemetry.track("settings", { muted: store.settings.muted, bloom: store.settings.bloom });
     store.bump();
   },
   toggleBloom: () => {
     store.settings.bloom = !store.settings.bloom;
     view.setQuality({ bloom: store.settings.bloom, dpr: coarse ? 1.75 : 2 });
     saveSettings();
+    telemetry.track("settings", { muted: store.settings.muted, bloom: store.settings.bloom });
+    store.bump();
+  },
+  toggleStats: () => {
+    store.settings.stats = !store.settings.stats;
+    saveSettings();
+    if (store.settings.stats) telemetry.track("stats_on");
+    else telemetry.clear();
     store.bump();
   },
   controls: () => {
@@ -194,6 +294,22 @@ const actions: Actions = {
   },
   back: () => {
     store.go(store.back);
+  },
+  cloudEnable: () => void cloud.enable(),
+  cloudLink: () => {
+    telemetry.track("cloud_link");
+    void cloud.link();
+  },
+  cloudRecovery: () => void cloud.renewRecovery(),
+  cloudClaim: async (code) => {
+    const err = await cloud.claim(code);
+    telemetry.track("cloud_claim", { ok: !err });
+    if (!err) tracker.begin(false);
+    return err;
+  },
+  cloudResolve: (keep) => {
+    telemetry.track("cloud_resolve", { keep });
+    void cloud.resolveConflict(keep);
   },
   closeMap: () => {
     store.go("play");
@@ -285,6 +401,7 @@ function tick(now: number): void {
       step(game, cmd, h);
     }
     const evs = drainEvents(game);
+    tracker.update(game, evs, dt, store.screen === "play");
     if (evs.length) {
       view.events(evs, game);
       hud.events(evs, game);
@@ -293,13 +410,14 @@ function tick(now: number): void {
         if (e.type === "docked") {
           store.go("station");
           ui.menu = null;
-          persist();
+          persist(true);
+          void cloud.check(null);
         } else if (e.type === "undocked") {
           store.towed = false;
           store.go("play");
-          persist();
+          persist(true);
         } else if (e.type === "respawn") store.towed = true;
-        else if (e.type === "questDone" || e.type === "levelUp") persist();
+        else if (e.type === "questDone" || e.type === "levelUp") persist(true);
       }
     }
     saveClock += dt;
@@ -319,15 +437,23 @@ performance.mark("starfall-ready");
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    persist();
+    const doc = persist();
+    if (doc) cloud.flush(doc);
+    void telemetry.flush(true);
     if (store.screen === "play") store.go("pause");
-  }
+  } else if (store.screen === "title" || store.screen === "station") void cloud.check(load(storage));
 });
-window.addEventListener("pagehide", persist);
+window.addEventListener("pagehide", () => {
+  const doc = persist();
+  if (doc) cloud.flush(doc);
+  telemetry.track("session_end", { secs: Math.round(performance.now() / 1000), play: Math.round(tracker.play) });
+  void telemetry.flush(true);
+});
+void cloud.check(saved);
 
 declare global {
   interface Window {
-    starfall: { readonly state: GameState; view: View; store: Store; actions: Actions };
+    starfall: { readonly state: GameState; view: View; store: Store; actions: Actions; telemetry: Telemetry };
   }
 }
 window.starfall = {
@@ -337,4 +463,5 @@ window.starfall = {
   view,
   store,
   actions,
+  telemetry,
 };

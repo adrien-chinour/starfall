@@ -1,0 +1,65 @@
+# Starfall — statistiques de jeu
+
+Décision du 2026-12-25 : le jeu enregistre des événements anonymes pour étudier la progression, la difficulté et
+les appareils des joueurs. Ni compte, ni e-mail, ni adresse IP stockée. Le joueur coupe l'envoi depuis l'écran titre
+(« Statistiques : actives / coupées ») ; une fois coupé, rien n'est enregistré ni envoyé, et la file en attente est
+vidée.
+
+## Fonctionnement
+
+- **Identifiants** : un identifiant d'appareil tiré au hasard et gardé par le navigateur (`starfall.device`), un
+  identifiant de session par chargement de page, l'identifiant de la sauvegarde en ligne quand l'appareil en a une
+  (il relie les appareils d'un même joueur) et la version du jeu (`src/data/version.ts`).
+- **Client** : `src/telemetry/telemetry.ts` met les événements en file et les envoie par lots de 150 au plus, toutes
+  les 30 s, quand la page est masquée et à sa fermeture. Le corps part en `text/plain` (requête simple, sans
+  pré-vérification CORS) vers la même API que la sauvegarde en ligne. Sans réseau, les événements attendent (600 au
+  plus, les plus anciens partent d'abord). `src/telemetry/tracker.ts` tire les événements du jeu de ceux de la
+  simulation ; la simulation n'en sait rien.
+- **Serveur** : `POST /api/events` (`server/events.ts`) vérifie le lot (identifiants, 200 événements, 24 clés de
+  24 caractères, textes coupés à 160), écarte un événement mal formé sans refuser le reste, et limite à 120 lots par
+  adresse et par 10 min. Les événements vont dans une base à part, `EVENTS_PATH` (`/data/events.db` en production),
+  copiée chaque jour avec la base des sauvegardes (`backups/events-AAAA-MM-JJ.db`, 14 gardées) et purgée au-delà de
+  365 jours.
+
+## Catalogue des événements
+
+Chaque événement porte son heure (client, en ms) et son type ; les données sont plates.
+
+| Type | Quand | Données |
+|---|---|---|
+| `session_start` | chargement de la page | `touch`, `w`, `h`, `dpr`, `lang`, `standalone`, `save`, `level`, `quest`, `bloom`, `muted` |
+| `session_end` | fermeture de la page | `secs` (durée de la page), `play` (secondes de vol) |
+| `heartbeat` | chaque minute de vol | `screen`, `x`, `y`, `zone`, `level`, `credits`, `play`, `k_<type>` (ennemis détruits depuis le précédent, `k_elite`) |
+| `new_game`, `continue` | écran titre | `had` ; `level`, `quest` |
+| `mission_start` | une mission devient jouable | `id`, `level`, `resumed` (déjà en cours à l'ouverture) |
+| `mission_done` | mission accomplie | `id`, `level`, `secs` (vol depuis son début), `deaths`, `whole` (commencée dans la session) |
+| `chapter_done` | dernier objectif d'un chapitre | `chapter`, `level`, `play` |
+| `level_up`, `promotion` | gain de niveau, de grade | `level`, `play` ; `grade`, `level` |
+| `death` | vaisseau détruit | `x`, `y`, `zone`, `level`, `by` (type d'ennemi ou `inconnu`), `boss` (un boss était là), `mission` |
+| `towed` | remorquage au port | `home`, `level` |
+| `dock`, `undock` | amarrage, décollage | `station`, `level` ; `station`, `hull` (% de coque) |
+| `repair`, `emergency_repair`, `sell` | services de la station | `cost`, `level` ; `level` ; `credits`, `station` |
+| `jump`, `jump_cancel`, `discover` | saut quantique, découverte | `dest`, `x`, `y` ; `reason` ; `dest`, `level` |
+| `boss_spawn`, `boss_kill` | boss apparu, abattu | `name`, `level`, `foe` ; `name`, `secs` (durée du combat), `level` |
+| `salvage`, `unlock` | épave vidée, rayon installé | `scrap`, `parts`, `blackbox` ; `what` |
+| `map_open`, `settings`, `stats_on` | interface | — ; `muted`, `bloom` ; — |
+| `cloud_on`, `cloud_link`, `cloud_claim`, `cloud_resolve` | sauvegarde en ligne | `level` ; — ; `ok` ; `keep` |
+| `gamepad`, `error` | manette branchée, erreur JavaScript (5 par session) | `id` ; `msg`, `src` |
+
+Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans la même PR.
+
+## Lire les statistiques
+
+`node server/stats.ts <events.db> --days 30` affiche : appareils, sessions et temps de vol, appareils tactiles,
+souris et manettes, missions terminées (joueurs, durée et morts médianes), morts par zone et par cause, boss
+(apparitions, victoires, durée médiane), niveau atteint par appareil, sauvegarde en ligne et erreurs ; `--json` donne
+le même rapport en JSON. En production, depuis le terminal du conteneur dans Coolify :
+`node server/stats.ts /data/events.db --days 7`.
+
+Pour aller plus loin, la table `events` (`received_at`, `t`, `device`, `session`, `save`, `version`, `type`, `data`
+en JSON) se lit avec `sqlite3` et `json_extract`, par exemple les morts du Champ de débris par cause :
+
+```sql
+SELECT json_extract(data, '$.by') AS cause, COUNT(*) FROM events
+WHERE type = 'death' AND json_extract(data, '$.zone') = 'Champ de débris' GROUP BY cause ORDER BY 2 DESC;
+```

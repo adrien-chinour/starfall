@@ -71,9 +71,25 @@ export function load(store: Storage): SaveData | null {
   }
 }
 
-export function save(store: Storage, progress: Progress, hullRatio: number, now: number): void {
-  const data: SaveData = { v: SAVE_VERSION, progress, hullRatio, savedAt: now };
+/** A snapshot: the game keeps changing `progress` after the save. */
+export const makeDoc = (progress: Progress, hullRatio: number, now: number): SaveData => ({
+  v: SAVE_VERSION,
+  progress: structuredClone(progress),
+  hullRatio,
+  savedAt: now,
+});
+
+export function save(store: Storage, progress: Progress, hullRatio: number, now: number): SaveData {
+  const data = makeDoc(progress, hullRatio, now);
   store.setItem(SAVE_KEY, JSON.stringify(data));
+  return data;
+}
+
+/** Stores a document received from elsewhere (online save), after migrating it to the current version. */
+export function adoptDoc(store: Storage, raw: Record<string, unknown>): SaveData {
+  const data = migrate(raw);
+  store.setItem(SAVE_KEY, JSON.stringify(data));
+  return data;
 }
 
 export const clear = (store: Storage): void => store.removeItem(SAVE_KEY);

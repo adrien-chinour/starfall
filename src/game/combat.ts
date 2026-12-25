@@ -1,7 +1,7 @@
 import { TAU } from "../core/math.ts";
 import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { gainXp, questEvent } from "./progress.ts";
-import type { Affix, Foe, GameState } from "./state.ts";
+import type { Affix, Foe, FoeType, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
 
 export const foeRadius = (f: Foe): number =>
@@ -85,6 +85,7 @@ export function killFoe(s: GameState, f: Foe): void {
     p.droneKills++;
     questEvent(s, "drone", 1);
   }
+  s.events.push({ type: "kill", foe: f.type, elite: f.elite, boss: f.boss, name: f.name });
   if (f.boss) questEvent(s, "boss", 1);
   if (f.type === "turret") questEvent(s, "turret", 1);
   if (f.type === "nest") questEvent(s, "nest", 1);
@@ -114,8 +115,8 @@ export function killFoe(s: GameState, f: Foe): void {
   }
 }
 
-/** Damage to the player: shield first, then hull. Interrupts a charging jump. */
-export function hurtPlayer(s: GameState, dmg: number): void {
+/** Damage to the player: shield first, then hull. Interrupts a charging jump. `by`: who dealt it. */
+export function hurtPlayer(s: GameState, dmg: number, by: FoeType | null = null): void {
   const pl = s.player;
   if (pl.dead > 0 || pl.docked) return;
   if (s.jump) {
@@ -135,7 +136,7 @@ export function hurtPlayer(s: GameState, dmg: number): void {
     s.order = null;
     s.progress.deaths++;
     s.events.push({ type: "explode", x: pl.x, y: pl.y, size: 2, kind: "player" });
-    s.events.push({ type: "death", x: pl.x, y: pl.y });
+    s.events.push({ type: "death", x: pl.x, y: pl.y, by, boss: s.foes.some((f) => f.boss) });
   }
 }
 
@@ -170,7 +171,7 @@ export function stepBolts(s: GameState, dt: number): void {
         break;
       }
     } else if (!gone && b.hostile && pl.dead <= 0 && Math.hypot(b.x - pl.x, b.y - pl.y) < 16) {
-      hurtPlayer(s, b.dmg);
+      hurtPlayer(s, b.dmg, b.src ?? null);
       gone = true;
     }
     if (gone) s.bolts.splice(i, 1);

@@ -3,4 +3,5 @@ dist
 .git
 design
 docs
+data
 *.md

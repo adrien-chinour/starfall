@@ -1,12 +1,13 @@
 {
   "name": "starfall",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
     "preview": "vp preview",
+    "serve": "node server/main.ts",
     "qa": "vp check --deny-warnings && vp test"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/three": "^0.188.0",
     "vite": "catalog:",
     "vite-plus": "catalog:"

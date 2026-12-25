@@ -119,7 +119,7 @@ function droneAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   f.vy += ((dy / d) * sp - f.vy) * 1.6 * dt;
   f.a += dt * 3;
   if (d < 20 && s.player.dead <= 0) {
-    hurtPlayer(s, FOES.drone.contact * foeScale(f.lv) * (f.elite ? 2 : 1));
+    hurtPlayer(s, FOES.drone.contact * foeScale(f.lv) * (f.elite ? 2 : 1), "drone");
     s.events.push({ type: "explode", x: f.x, y: f.y, size: 1, kind: "drone" });
     return true;
   }
@@ -135,6 +135,7 @@ function shoot(s: GameState, f: Foe, a: number, speed: number, dmg: number, life
     life,
     dmg,
     hostile: true,
+    src: f.type,
   });
 }
 
@@ -179,7 +180,7 @@ function swarmAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
     f.vx += ((dx / d) * S.dive * sp - f.vx) * 5 * dt;
     f.vy += ((dy / d) * S.dive * sp - f.vy) * 5 * dt;
     if (d < 18 && pl.dead <= 0) {
-      hurtPlayer(s, S.contact * foeScale(f.lv) * (f.elite ? 2 : 1));
+      hurtPlayer(s, S.contact * foeScale(f.lv) * (f.elite ? 2 : 1), "swarm");
       f.mode = 0;
       f.cd = (2.6 + s.rng() * 2) * cooldownOf(f);
       f.vx = (-dx / d) * 160;
@@ -213,6 +214,7 @@ function turretAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: n
       life: 2.6,
       dmg: T.bolt * foeScale(f.lv),
       hostile: true,
+      src: "turret",
     });
   }
   s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
