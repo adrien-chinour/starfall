@@ -24,4 +24,4 @@ dist-ssr
 *.sw?
 
 # Local save server database
-data/
+/data/
