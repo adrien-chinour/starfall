@@ -11,7 +11,7 @@ import {
   VIGILANT,
   type DestId,
 } from "../data/quest.ts";
-import { PLAYER, STATION_RULES, xpNeeded } from "../data/tuning.ts";
+import { PLAYER, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
 import { combatLeft, destination, inCombat, lockRange } from "../game/player.ts";
@@ -313,7 +313,7 @@ export class Hud {
       }
     }
     const near = nearestStation(s);
-    if (near.d < 900) {
+    if (near.d < near.st.dock + 640) {
       const at = near.st.at;
       const p = view.project(at.x, at.y, -40);
       c.textAlign = "center";
@@ -323,11 +323,7 @@ export class Hud {
       c.fillText(near.st.name, p.x, p.y - lift);
       c.fillStyle = COL.mute;
       font(c, 12, 600);
-      c.fillText(
-        near.d < STATION_RULES.dockRadius ? "Zone d'amarrage" : "Toucher la station pour amarrer",
-        p.x,
-        p.y - lift + 15,
-      );
+      c.fillText(near.d < near.st.dock ? "Zone d'amarrage" : "Toucher la station pour amarrer", p.x, p.y - lift + 15);
     }
     this.drawSalvage(c, s, view);
     const qt = questTarget(s);
@@ -756,7 +752,7 @@ export class Hud {
     }
     const rows: { label: string; detail: string; action: UiAction; off?: boolean }[] = [];
     const near = nearestStation(s);
-    if (near.d < 700)
+    if (near.d < near.st.dock + 440)
       rows.push({
         label: s.dockOnArrival ? "Approche de la station…" : `Amarrer · ${near.st.name}`,
         detail: fmtDist(near.d),

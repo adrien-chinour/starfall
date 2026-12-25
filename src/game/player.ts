@@ -1,7 +1,7 @@
 import { angDiff, clamp, type Vec } from "../core/math.ts";
 import { GRADES } from "../data/grades.ts";
 import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
-import { ASH, BOOST, COMBAT, JUMP, PLAYER, STATION_RULES } from "../data/tuning.ts";
+import { ASH, BOOST, COMBAT, JUMP, PLAYER } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { visible } from "./combat.ts";
 import { activeMission, questEvent } from "./progress.ts";
@@ -332,7 +332,7 @@ export function stepPlayer(s: GameState, dt: number): void {
   if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(st.maxShield, pl.shield + st.shieldRegen * dt);
   if (s.dockOnArrival) {
     const st = stationDef(s.dockOnArrival);
-    if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < STATION_RULES.dockRadius) {
+    if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < st.dock) {
       const id = s.dockOnArrival;
       s.dockOnArrival = null;
       dockNow(s, id);

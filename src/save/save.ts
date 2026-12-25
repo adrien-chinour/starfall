@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveData {
   v: number;
@@ -53,6 +53,13 @@ const MIGRATIONS: Migration[] = [
     const ship = typeof p.ship === "string" && ships.includes(p.ship) ? p.ship : ships[0];
     const gear = { weapon: 0, shield: 0, engine: 0, armor: 0, ...(p.gear as Record<string, number> | undefined) };
     return { ...raw, v: 3, progress: { ...p, known, ships, ship, gear } };
+  },
+  // v3 → v4: harvest drone. Its clock starts when the game first sees the save (droneSince 0).
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    const drone = typeof p.drone === "number" ? p.drone : 0;
+    const droneSince = typeof p.droneSince === "number" ? p.droneSince : 0;
+    return { ...raw, v: 4, progress: { ...p, drone, droneSince } };
   },
 ];
 

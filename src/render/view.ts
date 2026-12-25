@@ -950,7 +950,8 @@ export class View {
     }
     const near = nearestStation(s);
     this.dockRing.position.set(near.st.at.x, 1, near.st.at.y);
-    this.dockRing.visible = !P.docked && P.dead <= 0 && near.d < 700;
+    this.dockRing.visible = !P.docked && P.dead <= 0 && near.d < near.st.dock + 440;
+    this.dockRing.scale.setScalar(near.st.dock / STATION_RULES.dockRadius);
     (this.dockRing.material as MeshBasicMaterial).opacity =
       0.18 + 0.12 * Math.sin(this.time * 3) + (s.dockOnArrival ? 0.25 : 0);
     const j = s.jump;

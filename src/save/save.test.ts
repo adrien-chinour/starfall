@@ -56,11 +56,23 @@ describe("save", () => {
     expect(m.hullRatio).toBe(0.8);
   });
 
+  it("migrates a chapter 3 save: drone Mk I, its clock not started yet", () => {
+    const v3 = { v: 3, hullRatio: 1, savedAt: 9, progress: { ...newProgress(), level: 14, credits: 300 } };
+    const raw = JSON.parse(JSON.stringify(v3)) as { progress: Record<string, unknown> };
+    delete raw.progress.drone;
+    delete raw.progress.droneSince;
+    const m = migrate(raw as unknown as Record<string, unknown>);
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.level).toBe(14);
+    expect(m.progress.drone).toBe(0);
+    expect(m.progress.droneSince).toBe(0);
+  });
+
   it("migrates a chapter 2 save to chapter 3: Moucheron, gear Mk I, Lumen and the Forge unknown", () => {
     const { ship: _s, ships: _ss, gear: _g, ...rest } = newProgress();
     const v2 = { v: 2, hullRatio: 1, savedAt: 9, progress: { ...rest, level: 11, questIndex: 11, insignes: 26 } };
     const m = migrate(JSON.parse(JSON.stringify(v2)) as Record<string, unknown>);
-    expect(m.v).toBe(3);
+    expect(m.v).toBe(SAVE_VERSION);
     expect(m.progress.ship).toBe("moucheron");
     expect(m.progress.ships).toEqual(["moucheron"]);
     expect(m.progress.gear).toEqual({ weapon: 0, shield: 0, engine: 0, armor: 0 });
