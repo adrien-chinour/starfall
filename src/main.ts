@@ -242,7 +242,6 @@ new ResizeObserver(resize).observe(stage);
 resize();
 
 let last = performance.now();
-let acc = 0;
 
 function tick(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000);
@@ -256,15 +255,17 @@ function tick(now: number): void {
   }
   if (store.screen === "station" && input.padConfirm()) actions.undock();
   if (running) {
-    acc += dt;
-    while (acc >= STEP) {
-      const cmd: Command = store.screen === "play" ? input.poll(STEP) : {};
+    // One step per displayed frame (split when the frame is long): a fixed 1/60 s step judders on 90 and 120 Hz
+    // screens, where some frames would advance nothing.
+    const n = Math.max(1, Math.ceil(dt / STEP - 0.05));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const cmd: Command = store.screen === "play" ? input.poll(h) : {};
       if (pendingUndock) {
         cmd.undock = true;
         pendingUndock = false;
       }
-      step(game, cmd, STEP);
-      acc -= STEP;
+      step(game, cmd, h);
     }
     const evs = drainEvents(game);
     if (evs.length) {
@@ -289,7 +290,7 @@ function tick(now: number): void {
       saveClock = 0;
       persist();
     }
-  } else acc = 0;
+  }
   view.render(game, store.screen === "pause" ? 0 : dt);
   if (store.screen === "play") hud.draw(hudCtx, game, view, ui, dt, W, H);
   else hudCtx.clearRect(0, 0, W, H);

@@ -21,6 +21,8 @@ export class Input {
   private touches = new Map<number, Vec>();
   private pinch: { d: number; zoom: number } | null = null;
   private dragging = false;
+  /** Screen point of the finger or button that guides the ship, re-aimed every step while held. */
+  private drag: { id: number; at: Vec } | null = null;
   private padPrev: boolean[] = [];
   device: "pointer" | "keys" | "pad" = "pointer";
 
@@ -100,6 +102,7 @@ export class Input {
       const [a, b] = [...this.touches.values()];
       this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: this.view.zoom };
       this.dragging = false;
+      this.drag = null;
       return;
     }
     if (e.button === 2) return;
@@ -140,6 +143,7 @@ export class Input {
     if (w) {
       this.pending.dest = w;
       this.dragging = true;
+      this.drag = { id: e.pointerId, at: p };
     }
   }
 
@@ -152,16 +156,17 @@ export class Input {
       this.view.zoom = clamp((this.pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / this.pinch.d, 0.55, 1.45);
       return;
     }
-    if (this.dragging) {
-      const w = this.view.pick(p.x, p.y);
-      if (w) this.pending.dest = w;
-    }
+    if (this.dragging && this.drag?.id === e.pointerId) this.drag.at = p;
   }
 
   private up(e: PointerEvent): void {
     this.touches.delete(e.pointerId);
     if (this.touches.size < 2) this.pinch = null;
-    if (this.touches.size === 0) this.dragging = false;
+    if (this.drag?.id === e.pointerId) this.drag = null;
+    if (this.touches.size === 0) {
+      this.dragging = false;
+      this.drag = null;
+    }
   }
 
   private key(e: KeyboardEvent, down: boolean): void {
@@ -207,6 +212,12 @@ export class Input {
   poll(dt: number): Command {
     const cmd = this.pending;
     this.pending = {};
+    // A held finger keeps pointing: the camera follows the ship, so the same screen point aims further ahead.
+    if (this.dragging && this.drag && !this.pinch && cmd.dest === undefined) {
+      const w = this.view.pick(this.drag.at.x, this.drag.at.y);
+      const s = this.state();
+      if (w && !s.order && !s.jump) cmd.dest = w;
+    }
     let kx = 0;
     let ky = 0;
     const k = this.keys;
