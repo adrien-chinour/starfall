@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { gradeAt, GRADES } from "../data/grades.ts";
 import { CHAPTERS, DESTINATIONS, QUEST, stationDef, type DestId } from "../data/quest.ts";
-import { boltDamage, PLAYER, SALVAGE, xpNeeded } from "../data/tuning.ts";
+import { GEAR, GEAR_TIERS, SHIPS, shipClass, type GearSlot, type ShipClass, type ShipId } from "../data/ships.ts";
+import { SALVAGE, xpNeeded } from "../data/tuning.ts";
 import { VERSION } from "../data/version.ts";
 import { zoneAt } from "../data/zones.ts";
 import { currentChapter } from "../game/progress.ts";
-import { maxHull, maxShield, type GameState } from "../game/state.ts";
+import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
+import type { GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
@@ -36,6 +38,9 @@ export interface Actions {
   /** Resolves to an error message, or null once the save is taken over. */
   cloudClaim: (code: string) => Promise<string | null>;
   cloudResolve: (keep: "local" | "remote") => void;
+  buyShip: (id: ShipId) => void;
+  flyShip: (id: ShipId) => void;
+  buyGear: (slot: GearSlot) => void;
 }
 
 const when = (t: number) =>
@@ -251,7 +256,7 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
       </div>
       <Settings store={store} a={a} />
       <p class="foot">
-        {`Version ${VERSION} · chapitres 1 et 2 · solo`}
+        {`Version ${VERSION} · chapitres 1 à 3 · solo`}
         <br />
         Statistiques de jeu anonymes (progression, morts, appareil), sans compte ni donnée personnelle : réglage
         ci-dessus.
@@ -411,10 +416,132 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
   );
 }
 
+const num = (v: number, digits = 0) => v.toLocaleString("fr-FR", { maximumFractionDigits: digits });
+
+/** Stat rows shared by the hangar and the shipyard; `vs` shows the change against the ship flown. */
+function ShipRows({ st, vs }: { st: ShipStats; vs?: ShipStats }) {
+  const row = (label: string, v: number, unit: string, before?: number, digits = 0) => {
+    const diff = before === undefined ? 0 : v - before;
+    return (
+      <div class="stat">
+        <span>{label}</span>
+        <b>
+          {num(v, digits)}
+          {unit}
+          {Math.abs(diff) >= 0.5 && (
+            <small class={diff > 0 ? "ok" : "bad"}>{` ${diff > 0 ? "+" : ""}${num(diff)}`}</small>
+          )}
+        </b>
+      </div>
+    );
+  };
+  return (
+    <>
+      {row("Coque", st.maxHull, "", vs?.maxHull)}
+      {row("Bouclier", st.maxShield, "", vs?.maxShield)}
+      {row("Dégâts par seconde", dps(st), "", vs && dps(vs))}
+      {row("Vitesse", st.speed, " u/s", vs?.speed)}
+      {row("Portée du radar", st.lockRange, " u", vs?.lockRange)}
+    </>
+  );
+}
+
+function ShipCard({ c, game, a }: { c: ShipClass; game: GameState; a: Actions }) {
+  const p = game.progress;
+  const owned = p.ships.includes(c.id);
+  const flown = p.ship === c.id;
+  const check = canBuyShip(p, c.id);
+  const st = shipStats({ ...p, ship: c.id });
+  return (
+    <section class={`panel ship-card${flown ? " flown" : ""}`}>
+      <p class="ship">
+        {c.name} <small>{c.role}</small>
+      </p>
+      <p class="mute small">{c.pitch}</p>
+      <ShipRows st={st} vs={flown ? undefined : shipStats(p)} />
+      {!owned && (
+        <div class="stat">
+          <span>Prix</span>
+          <b>{`${GRADES[c.grade].name} · ${c.insignes} insignes · ${num(c.credits)} cr`}</b>
+        </div>
+      )}
+      <div class="menu">
+        {flown ? (
+          <button disabled>En service</button>
+        ) : owned ? (
+          <button class="primary" onClick={() => a.flyShip(c.id)}>
+            Piloter
+          </button>
+        ) : (
+          <button class="primary" disabled={!check.ok} onClick={() => a.buyShip(c.id)}>
+            {check.ok ? `Acheter · ${num(c.credits)} cr, ${c.insignes} insignes` : check.why}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Shipyard({ game, a }: { game: GameState; a: Actions }) {
+  return (
+    <div class="cols">
+      {SHIPS.map((c) => (
+        <ShipCard key={c.id} c={c} game={game} a={a} />
+      ))}
+    </div>
+  );
+}
+
+function Outfitter({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  return (
+    <div class="cols">
+      {GEAR.map((g) => {
+        const lv = p.gear[g.id] ?? 0;
+        const n = nextGear(p, g.id);
+        const check = canBuyGear(p, g.id);
+        return (
+          <section key={g.id} class="panel">
+            <p class="ship">
+              {g.name} <small>{GEAR_TIERS[lv].name}</small>
+            </p>
+            <p class="mute small">{g.effect}. L'équipement suit le pilote d'un vaisseau à l'autre.</p>
+            <div class="pips">
+              {GEAR_TIERS.map((t, i) => (
+                <i key={t.name} class={i <= lv ? "on" : ""} title={t.name} />
+              ))}
+            </div>
+            {n && (
+              <div class="stat">
+                <span>{GEAR_TIERS[n.level].name}</span>
+                <b>{`${num(n.credits)} cr${n.grade ? ` · ${GRADES[n.grade].name}` : ""}`}</b>
+              </div>
+            )}
+            <div class="menu">
+              <button class="primary" disabled={!check.ok} onClick={() => a.buyGear(g.id)}>
+                {n && check.ok
+                  ? `Installer ${GEAR_TIERS[n.level].name} · ${num(n.credits)} cr`
+                  : check.ok
+                    ? ""
+                    : check.why}
+              </button>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+type StationTab = "port" | "shipyard" | "outfitter";
+
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
+  const [tab, setTab] = useState<StationTab>("port");
   const p = game.progress;
   const P = game.player;
-  const mh = maxHull(p.level);
+  const stats = shipStats(p);
+  const mh = stats.maxHull;
+  const ship = shipClass(p.ship);
   const cost = repairCost(game);
   const gi = gradeAt(p.level);
   const next = GRADES[gi + 1];
@@ -437,31 +564,37 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
       {store.towed && (
         <p class="notice">Vaisseau remorqué après sa destruction : la soute est intacte, la coque est à réparer.</p>
       )}
-      <div class="cols">
+      {st.city && (
+        <nav class="tabs">
+          {(
+            [
+              ["port", "Quai"],
+              ["shipyard", "Chantier naval"],
+              ["outfitter", "Équipementier"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      {st.city && tab === "shipyard" && <Shipyard game={game} a={a} />}
+      {st.city && tab === "outfitter" && <Outfitter game={game} a={a} />}
+      <div class="cols" hidden={st.city && tab !== "port"}>
         <section class="panel">
           <h3>Hangar</h3>
           <p class="ship">
-            Moucheron <small>Intercepteur léger</small>
+            {ship.name} <small>{ship.role}</small>
           </p>
           <div class="stat">
-            <span>Coque</span>
+            <span>État de la coque</span>
             <b>
               {Math.ceil(P.hull)} / {mh}
             </b>
           </div>
           <Meter v={P.hull} m={mh} cls={P.hull / mh < 0.3 ? "low" : "hull"} />
-          <div class="stat">
-            <span>Bouclier</span>
-            <b>{maxShield(p.level)}</b>
-          </div>
-          <div class="stat">
-            <span>Tourelle</span>
-            <b>{`${boltDamage(p.level).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} dégâts · ${(1 / PLAYER.fireCooldown).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} tirs/s`}</b>
-          </div>
-          <div class="stat">
-            <span>Vitesse</span>
-            <b>{PLAYER.maxSpeed} u/s</b>
-          </div>
+          <ShipRows st={stats} />
           <div class="menu">
             <button class="primary" disabled={cost === 0 || p.credits === 0} onClick={a.repair}>
               {cost === 0

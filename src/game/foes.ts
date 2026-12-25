@@ -1,9 +1,10 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
 import { STATIONS } from "../data/quest.ts";
-import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
+import { AFFIXES, ASH, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
+import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
 
@@ -21,31 +22,61 @@ export function seedFoes(s: GameState): void {
 export const stationDistance = (x: number, y: number): number =>
   Math.min(...STATIONS.map((st) => Math.hypot(x - st.at.x, y - st.at.y)));
 
-/** Share of the roaming budget a foe takes: a swarm drone counts for a quarter, posts and broods for nothing. */
-const weight = (f: Foe): number => (f.boss || f.site >= 0 || f.type === "nest" ? 0 : f.type === "swarm" ? 0.25 : 1);
+/** Inside a station's safe zone, scaled: no roaming foe appears there. */
+export const inSafeZone = (x: number, y: number, scale = 1): boolean =>
+  STATIONS.some((st) => Math.hypot(x - st.at.x, y - st.at.y) < st.safe * scale);
+
+/**
+ * Share of the roaming budget a foe takes: a swarm drone counts for a quarter, a frigate for two, posts, broods
+ * and escorts for nothing.
+ */
+const weight = (f: Foe): number =>
+  f.boss || f.site >= 0 || f.type === "nest" || (f.type === "drone" && f.pack)
+    ? 0
+    : f.type === "swarm"
+      ? 0.25
+      : f.type === "frigate"
+        ? 2
+        : 1;
 
 /** Keeps a few roaming foes around the player, more in outer rings, none near a station. */
 export function spawnFoes(s: GameState): void {
   const pl = s.player;
   const d0 = Math.hypot(pl.x, pl.y);
   const zone = zoneIndexAt(d0);
-  const target = stationDistance(pl.x, pl.y) < 500 ? 0 : 3 + zone * 2;
+  const target = inSafeZone(pl.x, pl.y, 0.8) ? 0 : 3 + zone * 2;
   if (s.foes.reduce((n, f) => n + weight(f), 0) >= target) return;
   const a = s.rng() * TAU;
   const r = WORLD.spawnMin + s.rng() * WORLD.spawnSpread;
   const x = pl.x + Math.cos(a) * r;
   const y = pl.y + Math.sin(a) * r;
   const d = Math.hypot(x, y);
-  if (stationDistance(x, y) < WORLD.safeRadius) return;
+  if (inSafeZone(x, y)) return;
   const lv = levelAt(d);
   const elite = s.rng() < WORLD.eliteChance * (1 + zoneIndexAt(d));
   const roll = s.rng();
+  if (zoneIndexAt(d) >= 2) {
+    spawnNebula(s, x, y, lv, elite, roll);
+    return;
+  }
   if (zoneIndexAt(d) >= 1 && roll < 0.35) {
     spawnSwarm(s, x, y, lv, 4 + (lv >= 9 ? 1 : 0), elite);
     return;
   }
   const droneShare = zoneIndexAt(d) >= 1 ? 0.65 : 0.55;
   s.foes.push(makeFoe(s, roll < droneShare ? "drone" : "raider", x, y, lv, elite));
+}
+
+/** Nebula table: stalkers hunt in the ash, frigates patrol with their drones, swarms and raiders fill the rest. */
+function spawnNebula(s: GameState, x: number, y: number, lv: number, elite: boolean, roll: number): void {
+  const frigates = s.foes.filter((f) => f.type === "frigate").length;
+  if (roll < 0.32) s.foes.push(makeFoe(s, "stalker", x, y, lv, elite));
+  else if (roll < 0.46 && frigates === 0) {
+    const f = makeFoe(s, "frigate", x, y, lv, elite);
+    f.t2 = 2;
+    s.foes.push(f);
+  } else if (roll < 0.66) spawnSwarm(s, x, y, lv, 5, elite);
+  else s.foes.push(makeFoe(s, roll < 0.86 ? "raider" : "drone", x, y, lv, elite));
 }
 
 /** A pack of swarm drones around (x, y); one of them may be an elite. */
@@ -77,6 +108,7 @@ export function spawnBoss(s: GameState): void {
   f.affixes = [];
   f.hp = f.max = f.hp * B.hp;
   f.t2 = 6;
+  f.cloaked = false;
   s.foes.push(f);
   s.events.push({ type: "bossSpawn", id: f.id });
 }
@@ -118,7 +150,7 @@ function droneAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   f.vx += ((dx / d) * sp - f.vx) * 1.6 * dt;
   f.vy += ((dy / d) * sp - f.vy) * 1.6 * dt;
   f.a += dt * 3;
-  if (d < 20 && s.player.dead <= 0) {
+  if (d < shipStats(s.progress).radius + 4 && s.player.dead <= 0) {
     hurtPlayer(s, FOES.drone.contact * foeScale(f.lv) * (f.elite ? 2 : 1), "drone");
     s.events.push({ type: "explode", x: f.x, y: f.y, size: 1, kind: "drone" });
     return true;
@@ -179,7 +211,7 @@ function swarmAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   } else {
     f.vx += ((dx / d) * S.dive * sp - f.vx) * 5 * dt;
     f.vy += ((dy / d) * S.dive * sp - f.vy) * 5 * dt;
-    if (d < 18 && pl.dead <= 0) {
+    if (d < shipStats(s.progress).radius + 2 && pl.dead <= 0) {
       hurtPlayer(s, S.contact * foeScale(f.lv) * (f.elite ? 2 : 1), "swarm");
       f.mode = 0;
       f.cd = (2.6 + s.rng() * 2) * cooldownOf(f);
@@ -302,6 +334,204 @@ function queenAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   }
 }
 
+/** Moves a foe towards a point at up to `speed`, with some inertia. */
+function seek(f: Foe, tx: number, ty: number, speed: number, grip: number, dt: number): void {
+  const ex = tx - f.x;
+  const ey = ty - f.y;
+  const ed = Math.hypot(ex, ey) || 1;
+  const want = Math.min(speed, ed * 3);
+  f.vx += ((ex / ed) * want - f.vx) * grip * dt;
+  f.vy += ((ey / ed) * want - f.vy) * grip * dt;
+}
+
+/** Shows or hides a cloaking foe, and tells the presentation layer. */
+function setCloak(s: GameState, f: Foe, on: boolean): void {
+  if (f.cloaked === on) return;
+  f.cloaked = on;
+  s.events.push({ type: "cloak", id: f.id, on });
+}
+
+/**
+ * Stalker: cloaked, it circles in to strike range, shows itself for a short burst, then breaks away and cloaks
+ * again. Damage, or the player coming very close, reveals it.
+ */
+function stalkerAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const S = FOES.stalker;
+  const pl = s.player;
+  const sp = speedOf(f) * (f.elite ? 1.15 : 1);
+  f.cd -= dt;
+  if (f.mode === 0) {
+    const ang = Math.atan2(-dy, -dx) + f.orbit * 0.6;
+    seek(f, pl.x + Math.cos(ang) * S.strike, pl.y + Math.sin(ang) * S.strike, S.speed * sp, 2.5, dt);
+    f.a = Math.atan2(f.vy, f.vx);
+    if (f.cd <= 0 && d < S.strike + 70 && pl.dead <= 0) {
+      f.mode = 1;
+      f.t2 = S.reveal;
+      f.shots = S.burst * (f.elite ? 2 : 1);
+      f.cd = 0.45;
+    }
+  } else {
+    f.vx *= Math.exp(-2.5 * dt);
+    f.vy *= Math.exp(-2.5 * dt);
+    const aim = Math.atan2(dy, dx);
+    f.a += clamp(angDiff(aim, f.a), -4 * dt, 4 * dt);
+    f.t2 -= dt;
+    if (f.cd <= 0 && f.shots > 0 && pl.dead <= 0) {
+      f.shots--;
+      f.cd = S.gap;
+      shoot(s, f, f.a + (s.rng() - 0.5) * 0.06, S.boltSpeed, S.bolt * foeScale(f.lv), 1.6, 18);
+      s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
+    }
+    if (f.t2 <= 0) {
+      f.mode = 0;
+      f.cd = S.cooldown * cooldownOf(f);
+      f.orbit = f.orbit === 1 ? -1 : 1;
+    }
+  }
+}
+
+const escortOf = (s: GameState, f: Foe): number =>
+  s.foes.reduce((n, o) => n + (o.pack === f.id && o.type === "drone" ? 1 : 0), 0);
+
+/** Rust frigate: holds its broadside at range, fires fans of bolts and launches drones. */
+function frigateAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const F = FOES.frigate;
+  const sp = speedOf(f);
+  const rad = (d - F.keep) / d;
+  f.vx += ((dx * rad * 0.5 + (-dy / d) * f.orbit * 35) * sp - f.vx) * 0.6 * dt;
+  f.vy += ((dy * rad * 0.5 + (dx / d) * f.orbit * 35) * sp - f.vy) * 0.6 * dt;
+  const aim = Math.atan2(dy, dx);
+  f.a += clamp(angDiff(aim + (Math.PI / 2) * f.orbit, f.a), -0.5 * dt, 0.5 * dt);
+  if (s.player.dead > 0) return;
+  f.cd -= dt;
+  if (f.cd <= 0 && d < F.keep + 170) {
+    f.cd = (F.cooldown + s.rng() * 0.8) * cooldownOf(f);
+    const n = f.elite ? 7 : 5;
+    for (let i = 0; i < n; i++)
+      shoot(s, f, aim + (i - (n - 1) / 2) * 0.13, F.boltSpeed, F.bolt * foeScale(f.lv), 2.6, 30);
+    s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
+  }
+  f.t2 -= dt;
+  if (f.t2 <= 0) {
+    f.t2 = F.launch;
+    if (escortOf(s, f) < F.escort) {
+      const a = f.a + Math.PI;
+      const c = makeFoe(s, "drone", f.x + Math.cos(a) * 40, f.y + Math.sin(a) * 40, Math.max(1, f.lv - 1), false);
+      c.pack = f.id;
+      c.aggro = true;
+      c.vx = Math.cos(a) * 90;
+      c.vy = Math.sin(a) * 90;
+      s.foes.push(c);
+      s.events.push({ type: "brood", x: f.x, y: f.y });
+    }
+  }
+}
+
+/** Shield pylon of the Forge: static, lobs slow heavy orbs. */
+function pylonAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const P = FOES.pylon;
+  f.vx = f.vy = 0;
+  f.a += dt * 0.6;
+  f.cd -= dt;
+  if (f.cd > 0 || d > P.fireRange || s.player.dead > 0) return;
+  f.cd = P.cooldown + s.rng() * 0.6;
+  const aim = Math.atan2(dy, dx);
+  for (const o of [-0.09, 0.09]) shoot(s, f, aim + o, P.boltSpeed, P.bolt * foeScale(f.lv), 3.2, 30);
+  s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
+}
+
+const guardsOf = (s: GameState, f: Foe): number =>
+  s.foes.reduce((n, o) => n + (o.pack === f.id && o.type === "stalker" ? 1 : 0), 0);
+
+/**
+ * Varek, chief of the Rust. Phase 0: fans of bolts and a heavy slug. Phase 1 (under 60 %): cloaks in turns,
+ * calls stalkers, and comes out of hiding with a ring. Phase 2 (under 30 %): faster, spirals of bolts. Leashed
+ * to the Forge.
+ */
+function varekAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const V = FOES.varek;
+  const pl = s.player;
+  const ratio = f.hp / f.max;
+  const phase = ratio > 0.6 ? 0 : ratio > 0.3 ? 1 : 2;
+  if (phase > f.mode) {
+    f.mode = phase;
+    f.t2 = 1;
+    f.shots = 0;
+    setCloak(s, f, false);
+    s.events.push({ type: "bossPhase", id: f.id, phase });
+    s.events.push({
+      type: "toast",
+      text: phase === 1 ? "Varek se fond dans la cendre !" : "Varek pousse la Forge à fond !",
+    });
+  }
+  const sp = (phase === 2 ? 1.4 : 1) * (f.cloaked ? 2.2 : 1);
+  const rad = (d - V.keep) / d;
+  let tx = (dx * rad * 0.8 + (-dy / d) * f.orbit * 55) * sp;
+  let ty = (dy * rad * 0.8 + (dx / d) * f.orbit * 55) * sp;
+  const hd = Math.hypot(f.x - f.hx, f.y - f.hy);
+  if (hd > V.leash) {
+    tx += ((f.hx - f.x) / hd) * 90;
+    ty += ((f.hy - f.y) / hd) * 90;
+  }
+  f.vx += (tx - f.vx) * 0.9 * dt;
+  f.vy += (ty - f.vy) * 0.9 * dt;
+  const aim = Math.atan2(dy, dx);
+  f.a += clamp(angDiff(aim, f.a), -1.2 * dt, 1.2 * dt);
+  if (pl.dead > 0) return;
+  const dmg = V.bolt * foeScale(f.lv);
+  f.cd -= dt;
+  f.t2 -= dt;
+  if (!f.cloaked && f.cd <= 0 && d < 600) {
+    f.cd = phase === 2 ? 2.4 : 2.7;
+    for (let i = -3; i <= 3; i++) shoot(s, f, f.a + i * 0.12, V.boltSpeed, dmg, 3, 46);
+    s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
+  }
+  if (phase === 0 && f.t2 <= 0) {
+    f.t2 = 5;
+    s.bolts.push({
+      x: f.x + Math.cos(f.a) * 50,
+      y: f.y + Math.sin(f.a) * 50,
+      vx: Math.cos(aim) * V.boltSpeed * 0.6,
+      vy: Math.sin(aim) * V.boltSpeed * 0.6,
+      life: 4,
+      dmg: dmg * 3,
+      hostile: true,
+      src: "varek",
+    });
+    s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
+  } else if (phase === 1 && f.t2 <= 0) {
+    if (f.cloaked) {
+      f.t2 = 5;
+      setCloak(s, f, false);
+      for (let i = 0; i < 16; i++) shoot(s, f, (i / 16) * TAU, V.boltSpeed * 0.8, dmg, 3.2, 40);
+      s.events.push({ type: "bossPhase", id: f.id, phase: 3 });
+    } else {
+      f.t2 = 3.5;
+      setCloak(s, f, true);
+      f.orbit = f.orbit === 1 ? -1 : 1;
+      const n = Math.min(2, 3 - guardsOf(s, f));
+      for (let i = 0; i < n; i++) {
+        const a = s.rng() * TAU;
+        const c = makeFoe(s, "stalker", f.x + Math.cos(a) * 60, f.y + Math.sin(a) * 60, Math.max(1, f.lv - 2), false);
+        c.pack = f.id;
+        c.aggro = true;
+        c.cd = 1 + s.rng() * 2;
+        s.foes.push(c);
+      }
+    }
+  } else if (phase === 2) {
+    // Spiral: 2.6 s of fire, two bolts every 0.1 s, then 1.8 s of rest. `shots` is 1 while firing.
+    if (f.t2 <= 0) {
+      f.shots = f.shots > 0 ? 0 : 1;
+      f.t2 = f.shots > 0 ? 2.6 : 1.8;
+    } else if (f.shots > 0 && Math.floor((f.t2 + dt) / 0.1) !== Math.floor(f.t2 / 0.1)) {
+      f.wander += 0.42;
+      for (const o of [0, Math.PI]) shoot(s, f, f.wander + o, V.boltSpeed * 0.75, dmg, 3, 40);
+      if (Math.floor(f.t2 / 0.1) % 9 === 0) s.events.push({ type: "bossPhase", id: f.id, phase: 3 });
+    }
+  }
+}
+
 export function stepFoes(s: GameState, dt: number): void {
   const pl = s.player;
   const hidden = pl.dead > 0 || pl.docked;
@@ -323,7 +553,7 @@ export function stepFoes(s: GameState, dt: number): void {
     }
     if (hasAffix(f, "regen") && f.calm > AFFIXES.regen.delay)
       f.hp = Math.min(f.max, f.hp + f.max * AFFIXES.regen.rate * dt);
-    if (!f.aggro && !hidden && d < FOES[f.type].aggro) {
+    if (!f.aggro && !hidden && d < FOES[f.type].aggro * (s.inAsh ? ASH.aggro : 1)) {
       f.aggro = true;
       s.events.push({ type: "aggro", id: f.id });
       if (f.pack) for (const o of s.foes) if (o.pack === f.pack && o.type === "swarm") o.aggro = true;
@@ -338,11 +568,17 @@ export function stepFoes(s: GameState, dt: number): void {
     else if (f.type === "swarm") swarmAi(s, f, dx, dy, d, dt);
     else if (f.type === "turret") turretAi(s, f, dx, dy, d, dt);
     else if (f.type === "nest") nestAi(s, f, d, dt);
+    else if (f.type === "stalker") stalkerAi(s, f, dx, dy, d, dt);
+    else if (f.type === "frigate") frigateAi(s, f, dx, dy, d, dt);
+    else if (f.type === "pylon") pylonAi(s, f, dx, dy, d, dt);
+    else if (f.type === "varek") varekAi(s, f, dx, dy, d, dt);
     else queenAi(s, f, dx, dy, d, dt);
+    if (f.type === "stalker")
+      setCloak(s, f, !(f.aggro && f.mode === 1) && f.calm > 1.2 && (d > FOES.stalker.seen || hidden));
     if (isStatic(f)) continue;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
-    if (f.type === "queen") continue;
+    if (f.type === "queen" || f.type === "varek") continue;
     const m0 = f.type === "swarm" ? 8 : 14;
     rocksNear(s.grid, s.rocks, f.x, f.y, m0, (r) => {
       const ex = f.x - r.x;

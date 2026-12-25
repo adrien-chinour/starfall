@@ -1,0 +1,136 @@
+/** Ships sold at the shipyard of the Lumen city, and the outfitter's gear. See docs/game-design.md. */
+
+export type ShipId = "moucheron" | "faucon" | "bastion";
+
+export interface ShipClass {
+  id: ShipId;
+  name: string;
+  role: string;
+  pitch: string;
+  /** Grade (index in GRADES) needed to buy it. */
+  grade: number;
+  /** Price, insignia and credits, both spent. */
+  insignes: number;
+  credits: number;
+  /** Multipliers of the pilot's base hull, shield and bolt damage. */
+  hull: number;
+  shield: number;
+  damage: number;
+  /** Seconds between two shots. */
+  cooldown: number;
+  /** Turrets, by offset along the ship's axis (u, nose positive): all fire on each shot. */
+  guns: readonly number[];
+  /** Bolts per turret and per shot: 2 fires both barrels at once, 1 alternates them. */
+  bolts: 1 | 2;
+  lockRange: number;
+  speed: number;
+  accel: number;
+  turn: number;
+  /** Radius hit by hostile bolts. */
+  radius: number;
+  /** Length of the model, u. */
+  length: number;
+}
+
+export const SHIPS: readonly ShipClass[] = [
+  {
+    id: "moucheron",
+    name: "Moucheron",
+    role: "Intercepteur léger",
+    pitch: "Rapide et fragile : une tourelle, des virages serrés.",
+    grade: 0,
+    insignes: 0,
+    credits: 0,
+    hull: 1,
+    shield: 1,
+    damage: 1,
+    cooldown: 0.3,
+    guns: [-4.3],
+    bolts: 1,
+    lockRange: 340,
+    speed: 160,
+    accel: 260,
+    turn: 1.8,
+    radius: 16,
+    length: 54,
+  },
+  {
+    id: "faucon",
+    name: "Faucon",
+    role: "Chasseur lourd",
+    pitch: "Double canon, coque renforcée : il frappe fort de près.",
+    grade: 2,
+    insignes: 10,
+    credits: 2500,
+    hull: 1.4,
+    shield: 1.2,
+    damage: 0.85,
+    cooldown: 0.3,
+    guns: [5],
+    bolts: 2,
+    lockRange: 320,
+    speed: 152,
+    accel: 240,
+    turn: 1.65,
+    radius: 19,
+    length: 64,
+  },
+  {
+    id: "bastion",
+    name: "Bastion",
+    role: "Canonnière",
+    pitch: "Deux tourelles et une coque lourde : lent, mais il encaisse.",
+    grade: 4,
+    insignes: 30,
+    credits: 8000,
+    hull: 2.2,
+    shield: 1.6,
+    damage: 1,
+    cooldown: 0.34,
+    guns: [17, -19],
+    bolts: 1,
+    lockRange: 380,
+    speed: 128,
+    accel: 180,
+    turn: 1.2,
+    radius: 24,
+    length: 82,
+  },
+];
+
+export const shipClass = (id: ShipId): ShipClass => SHIPS.find((x) => x.id === id) ?? SHIPS[0];
+
+export type GearSlot = "weapon" | "shield" | "engine" | "armor";
+
+export interface GearTier {
+  name: string;
+  credits: number;
+  /** Grade (index in GRADES) needed to buy it. */
+  grade: number;
+}
+
+export interface GearDef {
+  id: GearSlot;
+  name: string;
+  /** What one level adds, for the outfitter's panel. */
+  effect: string;
+  /** Bonus per level above Mk I. */
+  per: number;
+}
+
+/** Levels of every slot: Mk I comes with the ship. */
+export const GEAR_TIERS: readonly GearTier[] = [
+  { name: "Mk I", credits: 0, grade: 0 },
+  { name: "Mk II", credits: 800, grade: 0 },
+  { name: "Mk III", credits: 2400, grade: 3 },
+  { name: "Mk IV", credits: 6000, grade: 4 },
+];
+
+export const GEAR: readonly GearDef[] = [
+  { id: "weapon", name: "Canons", effect: "+12 % de dégâts par niveau", per: 0.12 },
+  { id: "shield", name: "Bouclier", effect: "+15 % de capacité et de recharge par niveau", per: 0.15 },
+  { id: "engine", name: "Propulseurs", effect: "+6 % de vitesse, +10 % de poussée et de virage par niveau", per: 0.06 },
+  { id: "armor", name: "Blindage", effect: "+12 % de coque par niveau", per: 0.12 },
+];
+
+export const gearDef = (id: GearSlot): GearDef => GEAR.find((g) => g.id === id) ?? GEAR[0];

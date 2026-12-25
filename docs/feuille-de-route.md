@@ -30,7 +30,8 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - Trois missions journalières, série, insignes.
 - Hangar à composants (réacteur, bouclier, propulseurs, refroidisseur, armes), budget d'énergie et chaleur.
 - Compétences en temps réel : file, six branches, progression hors ligne.
-- Achat du Faucon (grade Lieutenant, insignes, compétence de classe).
+- ~~Achat du Faucon (grade Lieutenant, insignes)~~ : livré avec le chapitre 3, au chantier naval de Lumen ; reste
+  la compétence de classe.
 
 ## Jalon 3 — Champ de débris (chapitre 2 livré le 2026-12-25, avant le jalon 2)
 
@@ -40,6 +41,16 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Chapitre 2 de la quête, six missions, boss la Reine de l'essaim en trois phases.
 - [x] Carte du système, avec saut quantique.
 - [ ] Mission hebdomadaire (dépend des missions du jalon 2).
+
+## Nébuleuse Cendre (chapitre 3, version 0.3)
+
+- [x] Zone 3 : nuages de cendre qui réduisent radar et détection, rochers de cendre, apparitions propres.
+- [x] Cité Lumen : grande cité marchande, trafic de vaisseaux amicaux, troisième port d'attache.
+- [x] Chantier naval : Moucheron, Faucon, Bastion ; achat en insignes et crédits, changement de vaisseau à quai.
+- [x] Équipementier : canons, bouclier, propulseurs, blindage, de Mk I à Mk IV.
+- [x] Chasseurs furtifs, frégates de la Rouille et leurs drones, pylônes de la Forge.
+- [x] Chapitre 3 de la quête, six missions, balises du réseau Lumen, boss Varek en trois phases.
+- [ ] Mission hebdomadaire contre Varek (dépend des missions du jalon 2).
 
 ## Jalon 4 — Industrie et fret
 
@@ -52,4 +63,4 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 
 ## Ensuite
 
-Zones 3 à 5, Bastion, Héron, Léviathan, chapitres 3 à 5, expéditions, sauvegarde serveur.
+Zones 4 et 5, Héron, Léviathan, chapitres 4 et 5, expéditions.

@@ -1,7 +1,18 @@
 import { SITES } from "../data/tuning.ts";
 import { levelAt } from "../data/zones.ts";
 import { makeFoe } from "./combat.ts";
+import { missionDone } from "./progress.ts";
 import type { GameState } from "./state.ts";
+import type { Site } from "./world.ts";
+
+const RESPAWN: Record<Site["kind"], number> = {
+  turret: SITES.turretRespawn,
+  nest: SITES.nestRespawn,
+  pylon: SITES.pylonRespawn,
+};
+
+/** The Forge's pylons fall for good with mission 3.5. */
+const retired = (s: GameState, site: Site): boolean => site.kind === "pylon" && missionDone(s.progress, "3.5");
 
 /**
  * Fixed posts of the debris field. A post rises when the player comes near, sinks back (whole) when the player
@@ -17,14 +28,14 @@ export function stepSites(s: GameState): void {
       const at = s.foes.findIndex((f) => f.id === st.foe);
       if (at < 0) {
         st.foe = 0;
-        st.until = s.time + (site.kind === "turret" ? SITES.turretRespawn : SITES.nestRespawn);
+        st.until = s.time + RESPAWN[site.kind];
       } else if (d > SITES.despawnRange || (hidden && d > 900)) {
         s.foes.splice(at, 1);
         st.foe = 0;
       }
       return;
     }
-    if (hidden || s.time < st.until || d > SITES.spawnRange) return;
+    if (hidden || s.time < st.until || d > SITES.spawnRange || retired(s, site)) return;
     const lv = levelAt(Math.hypot(site.x, site.y)) + (site.vigilant ? 1 : 0);
     const f = makeFoe(s, site.kind, site.x, site.y, lv, false);
     f.site = i;
@@ -36,9 +47,12 @@ export function stepSites(s: GameState): void {
 }
 
 /** Sites still standing or due to rise, of a kind, nearest first. */
-export function liveSites(s: GameState, kind: "turret" | "nest"): { x: number; y: number }[] {
+export function liveSites(s: GameState, kind: Site["kind"]): { x: number; y: number }[] {
   const pl = s.player;
   return s.sites
-    .filter((site, i) => site.kind === kind && (s.siteState[i].foe !== 0 || s.time >= s.siteState[i].until))
+    .filter(
+      (site, i) =>
+        site.kind === kind && !retired(s, site) && (s.siteState[i].foe !== 0 || s.time >= s.siteState[i].until),
+    )
     .sort((a, b) => Math.hypot(a.x - pl.x, a.y - pl.y) - Math.hypot(b.x - pl.x, b.y - pl.y));
 }

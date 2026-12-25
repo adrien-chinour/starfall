@@ -54,7 +54,8 @@ au HUD (nombres de dégâts, bannières, messages) et au son.
 
 Caméra (`render/view.ts`) : la distance de base montre une surface de monde constante, environ 235 000 u², quel que
 soit l'écran ; le zoom du joueur (55 à 145 %) la divise. Elle suit le vaisseau avec une avance de 0,4 s sur sa
-vitesse, s'élargit pendant le saut quantique et tourne lentement autour de la station quand on est à quai.
+vitesse, s'élargit pendant le saut quantique et tourne lentement autour de la station quand on est à quai (plus
+haut à la cité Lumen). Pendant un combat de boss, elle recule de 30 % et se centre entre le vaisseau et le boss.
 
 Rendu : environnement de reflets construit au chargement (PMREM), soleil directionnel, matériaux métalliques avec
 textures de tôles peintes par le code (`render/textures.ts`), parties lumineuses en couleurs HDR captées par le
@@ -107,11 +108,18 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 ## Monde et performances
 
 - `game/world.ts` génère le décor à partir d'une graine : astéroïdes, nuages d'épaves, coques géantes, le
-  « Vigilant », emplacements des tourelles et des nids. Une grille de cases de 256 u (`buildGrid`, `rocksNear`)
-  limite les collisions et les tirs aux rochers proches.
+  « Vigilant », emplacements des tourelles et des nids. La Nébuleuse Cendre vient d'une graine à part
+  (`generateNebula`) et s'ajoute sans déplacer les deux premiers anneaux : on retire seulement ce qui tombe trop
+  près de Lumen, des balises ou de la Forge. Une grille de cases de 256 u (`buildGrid`, `rocksNear`) limite les
+  collisions et les tirs aux rochers proches.
+- Vaisseaux : `data/ships.ts` décrit les classes et l'équipement, `game/ship.ts` calcule les stats effectives
+  (niveau × classe × équipement), `game/shipyard.ts` gère achats et changement de vaisseau à quai.
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
+- `render/lumen.ts` construit la cité Lumen et son trafic décoratif (onze vaisseaux sur des trajets fixes, dessinés
+  à moins de 2 600 u), `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
+  Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3.
 
 ## Hébergement
 

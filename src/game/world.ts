@@ -1,6 +1,6 @@
 import { TAU, type Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
-import { DESTINATIONS, HIVE, KAPPA, RELAY, VIGILANT } from "../data/quest.ts";
+import { BEACONS, DESTINATIONS, FORGE, HIVE, KAPPA, LUMEN, PYLON_RING, RELAY, VIGILANT } from "../data/quest.ts";
 import { WORLD } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 
@@ -8,33 +8,59 @@ export interface Rock {
   x: number;
   y: number;
   r: number;
-  /** Visual kind; wrecks are hull fragments of the Fall, found past the first ring. */
-  kind: "rock" | "wreck" | "vigilant";
+  /** Visual kind; wrecks are hull fragments of the Fall, found past the first ring; cinders fill the nebula. */
+  kind: "rock" | "wreck" | "vigilant" | "cinder" | "forge";
   variant: number;
   rot: number;
   spin: number;
   tilt: number;
 }
 
-/** A fixed hostile post: abandoned turret on a large wreck, or swarm nest. */
+/** A fixed hostile post: abandoned turret on a large wreck, swarm nest, or shield pylon of the Forge. */
 export interface Site {
-  kind: "turret" | "nest";
+  kind: "turret" | "nest" | "pylon";
   x: number;
   y: number;
   /** Turrets guarding the Vigilant. */
   vigilant: boolean;
 }
 
-export const VIGILANT_RADIUS = 150;
+/** Ash cloud of the nebula: inside, radars see less far. */
+export interface Cloud {
+  x: number;
+  y: number;
+  r: number;
+  seed: number;
+}
 
-/** Places that must stay clear of debris: stations, relay, jump arrivals, the hive. */
+export const VIGILANT_RADIUS = 150;
+export const FORGE_RADIUS = 190;
+
+/**
+ * Places that must stay clear of debris: stations, relay, jump arrivals, the hive. Frozen with the chapter 2
+ * layout: changing it would move every rock of the first two rings.
+ */
 const CLEAR: readonly [Vec, number][] = [
   [RELAY, 260],
   [KAPPA, 420],
   [HIVE, 320],
   [VIGILANT, VIGILANT_RADIUS + 140],
-  ...DESTINATIONS.map((d): [Vec, number] => [d.at, 160]),
+  ...DESTINATIONS.filter((d) => ["origin", "sigma", "kappa", "vigilant"].includes(d.id)).map((d): [Vec, number] => [
+    d.at,
+    160,
+  ]),
 ];
+
+/** Landmarks added since: the field is generated as before, then cleared around them. */
+const LATE_CLEAR: readonly [Vec, number][] = [
+  [LUMEN, 950],
+  [FORGE, PYLON_RING + 140],
+  ...BEACONS.map((b): [Vec, number] => [b, 240]),
+  ...DESTINATIONS.filter((d) => d.id === "lumen" || d.id === "forge").map((d): [Vec, number] => [d.at, 180]),
+];
+
+const lateBlocked = (x: number, y: number, r: number): boolean =>
+  LATE_CLEAR.some(([p, c]) => Math.hypot(x - p.x, y - p.y) < c + r);
 
 const blocked = (x: number, y: number, r: number): boolean =>
   CLEAR.some(([p, c]) => Math.hypot(x - p.x, y - p.y) < c + r);
@@ -78,6 +104,55 @@ export function generateRocks(rng: Rng, count: number = WORLD.rocks): Rock[] {
 export interface Field {
   rocks: Rock[];
   sites: Site[];
+  clouds: Cloud[];
+}
+
+/** Uniform point in the ring between radii lo and hi. */
+function ringPoint(rng: Rng, lo: number, hi: number): Vec {
+  const a = rng() * TAU;
+  const d = Math.sqrt(lo * lo + rng() * (hi * hi - lo * lo));
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d };
+}
+
+/** The ash nebula, from a third seed: ash clouds, cinder rocks, the Forge and its shield pylons. */
+function generateNebula(seed: number, rocks: Rock[], sites: Site[]): Cloud[] {
+  const rng = mulberry32(seed + 2);
+  const lo = ZONES[2].inner + 150;
+  const hi = ZONES[2].outer - 150;
+  const clouds: Cloud[] = [];
+  for (let tries = 0; clouds.length < 36 && tries < 400; tries++) {
+    const p = ringPoint(rng, lo + 200, hi - 200);
+    const r = 380 + rng() * 420;
+    if (BEACONS.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < r + 160)) continue;
+    if (clouds.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < (c.r + r) * 0.8)) continue;
+    clouds.push({ x: p.x, y: p.y, r, seed: Math.floor(rng() * 1e6) });
+  }
+  for (let i = 0; i < 380; i++) {
+    const p = ringPoint(rng, lo, hi);
+    const r = 14 + rng() * 46;
+    if (!lateBlocked(p.x, p.y, r)) rocks.push(piece(rng, p.x, p.y, r, "cinder"));
+  }
+  for (let c = 0; c < 28; c++) {
+    const cp = ringPoint(rng, lo + 300, hi - 300);
+    const n = 6 + Math.floor(rng() * 8);
+    for (let i = 0; i < n; i++) {
+      const pa = rng() * TAU;
+      const pd = Math.sqrt(rng()) * 340;
+      const x = cp.x + Math.cos(pa) * pd;
+      const y = cp.y + Math.sin(pa) * pd;
+      const r = 10 + rng() * 34;
+      if (!lateBlocked(x, y, r)) rocks.push(piece(rng, x, y, r, "cinder"));
+    }
+  }
+  rocks.push(piece(rng, FORGE.x, FORGE.y, FORGE_RADIUS, "forge"));
+  for (const b of [-1.9, 0.2, 2.3])
+    sites.push({
+      kind: "pylon",
+      x: FORGE.x + Math.cos(b) * PYLON_RING,
+      y: FORGE.y + Math.sin(b) * PYLON_RING,
+      vigilant: false,
+    });
+  return clouds;
 }
 
 /**
@@ -152,14 +227,24 @@ export function generateField(seed: number = WORLD.seed): Field {
     nests++;
   }
 
+  // Clear the landmarks added since chapter 2, then add the nebula.
+  const early = rocks.filter((r) => !lateBlocked(r.x, r.y, r.r));
+  const posts = sites.filter((st) => !lateBlocked(st.x, st.y, 300));
+  const clouds = generateNebula(seed, early, posts);
+
   // Nothing may sit on a site.
-  const kept = rocks.filter(
+  const kept = early.filter(
     (r) =>
       r.kind === "vigilant" ||
-      !sites.some((st) => Math.hypot(st.x - r.x, st.y - r.y) < r.r + (st.kind === "nest" ? 70 : 28)),
+      r.kind === "forge" ||
+      !posts.some((st) => Math.hypot(st.x - r.x, st.y - r.y) < r.r + (st.kind === "nest" ? 70 : 28)),
   );
-  return { rocks: kept, sites };
+  return { rocks: kept, sites: posts, clouds };
 }
+
+/** Ash cloud containing a point, if any. */
+export const cloudAt = (clouds: readonly Cloud[], x: number, y: number): Cloud | undefined =>
+  clouds.find((c) => Math.hypot(x - c.x, y - c.y) < c.r);
 
 /** Collision radius used by physics; visuals are slightly larger. */
 export const rockRadius = (r: Rock): number => r.r * 0.85;

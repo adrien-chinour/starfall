@@ -149,6 +149,13 @@ export class Sound {
     this.tone("sine", 900, 1300, 0.06, 0.12);
   }
 
+  /** A purchase at the city: coins, then a clamp locking into place. */
+  purchase(): void {
+    [1318, 1760, 2093].forEach((f, i) => this.tone("triangle", f, f, 0.12, 0.08, i * 0.05));
+    this.burst(0.25, 0.14, 1200, 200, 0.18);
+    this.tone("square", 180, 90, 0.18, 0.06, 0.18);
+  }
+
   private startCharge(): void {
     const ctx = this.ctx;
     if (!ctx || !this.sfx) return;
@@ -265,6 +272,14 @@ export class Sound {
           break;
         case "unlock":
           [440, 660, 880, 1320].forEach((f, i) => this.tone("sine", f, f, 0.22, 0.1, i * 0.08));
+          break;
+        case "beacon":
+          [330, 495, 660, 990].forEach((f, i) => this.tone("sine", f, f * 1.003, 0.7, 0.09, i * 0.14));
+          this.burst(1.2, 0.12, 4000, 600, 0.1);
+          break;
+        case "cloak":
+          if (this.throttle(e.on ? "cloakOn" : "cloakOff", 0.25))
+            this.tone("sine", e.on ? 1600 : 300, e.on ? 300 : 1600, 0.28, 0.05);
           break;
         case "chapterDone":
           [392, 523, 659, 784, 1046, 1318].forEach((f, i) =>

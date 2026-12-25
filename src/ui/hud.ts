@@ -1,9 +1,20 @@
 import { gradeAt, GRADES } from "../data/grades.ts";
-import { CHAPTERS, DESTINATIONS, KAPPA, QUEST, RELAY, stationDef, VIGILANT, type DestId } from "../data/quest.ts";
+import {
+  CHAPTERS,
+  DESTINATIONS,
+  FORGE,
+  KAPPA,
+  LUMEN,
+  QUEST,
+  RELAY,
+  stationDef,
+  VIGILANT,
+  type DestId,
+} from "../data/quest.ts";
 import { PLAYER, STATION_RULES, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
-import { destination } from "../game/player.ts";
+import { destination, lockRange } from "../game/player.ts";
 import { currentChapter, questOver } from "../game/progress.ts";
 import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
@@ -63,6 +74,10 @@ const FOE_NAMES: Record<Foe["type"], string> = {
   turret: "Tourelle",
   nest: "Nid",
   queen: "Reine",
+  stalker: "Chasseur furtif",
+  frigate: "Frégate",
+  pylon: "Pylône",
+  varek: "Varek",
 };
 
 /** Label over a foe: boss name, elite affixes, or kind and level. */
@@ -75,7 +90,8 @@ export function foeLabel(f: Foe): string {
 /** Text after the last mission of the quest written so far. */
 const QUEST_END = [
   "L'avant-poste Kappa vous attend dans le Champ de débris.",
-  "La Nébuleuse Cendre : suite au prochain jalon.",
+  "La cité Lumen vous attend à la lisière de la Nébuleuse Cendre.",
+  "La Rouille est brisée. La Frontière : suite au prochain jalon.",
 ];
 
 export class Hud {
@@ -124,7 +140,14 @@ export class Hud {
           this.banners.push({ kind: "chapter", chapter: e.chapter, life: 5, max: 5 });
           break;
         case "unlock":
-          this.say("Rayon de récupération installé · touchez une épave pour la vider");
+          this.say(
+            e.what === "forge"
+              ? "Le réseau Lumen localise la Forge : destination de saut ajoutée"
+              : "Rayon de récupération installé · touchez une épave pour la vider",
+          );
+          break;
+        case "beacon":
+          this.say(`Balise ${e.index + 1} rallumée`);
           break;
         case "salvageDone":
           this.floaters.push({
@@ -154,7 +177,9 @@ export class Hud {
           this.say(
             boss?.type === "queen"
               ? "La Reine de l'essaim sort de son nid !"
-              : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
+              : boss?.type === "varek"
+                ? "Varek sort de la Forge sur le « Brasier » !"
+                : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
           );
           break;
         }
@@ -215,6 +240,7 @@ export class Hud {
     const P = s.player;
     const k = view.scale;
     for (const f of s.foes) {
+      if (f.cloaked) continue;
       const p = view.project(f.x, f.y);
       const on = p.on && p.x > 0 && p.x < W && p.y > 0 && p.y < H;
       if (!on) {
@@ -290,13 +316,14 @@ export class Hud {
       c.textAlign = "center";
       c.fillStyle = COL.ink;
       font(c, 14);
-      c.fillText(near.st.name, p.x, p.y - 150 * k);
+      const lift = (near.st.city ? 460 : 150) * k;
+      c.fillText(near.st.name, p.x, p.y - lift);
       c.fillStyle = COL.mute;
       font(c, 12, 600);
       c.fillText(
         near.d < STATION_RULES.dockRadius ? "Zone d'amarrage" : "Toucher la station pour amarrer",
         p.x,
-        p.y - 150 * k + 15,
+        p.y - lift + 15,
       );
     }
     this.drawSalvage(c, s, view);
@@ -396,14 +423,14 @@ export class Hud {
     c.textAlign = "center";
     c.fillStyle = COL.gold;
     font(c, 13);
-    const phase =
-      b.type === "queen" ? (b.hp / b.max <= 0.3 ? " · phase 3" : b.hp / b.max <= 0.6 ? " · phase 2" : "") : "";
+    const phased = b.type === "queen" || b.type === "varek";
+    const phase = phased ? (b.hp / b.max <= 0.3 ? " · phase 3" : b.hp / b.max <= 0.6 ? " · phase 2" : "") : "";
     c.fillText(`${b.name} · niv. ${b.lv}${phase}`, W / 2, by - 4);
     c.fillStyle = "#1a0f08";
     c.fillRect(bx, by + 2, bw, 8);
     c.fillStyle = COL.gold;
     c.fillRect(bx, by + 2, (bw * Math.max(0, b.hp)) / b.max, 8);
-    if (b.type === "queen") {
+    if (phased) {
       c.fillStyle = "rgba(6,11,19,.9)";
       for (const t of [0.3, 0.6]) c.fillRect(bx + bw * t - 1, by + 2, 2, 8);
     }
@@ -449,7 +476,10 @@ export class Hud {
     fitText(c, z.name, 24, 34, compact ? 130 : 220, 18, 700);
     c.fillStyle = COL.mute;
     font(c, 13, 600);
-    c.fillText(`Ennemis niv. ${levelAt(Math.max(d, 650))} · ${Math.round(d)} u`, 24, 52);
+    if (s.inAsh) {
+      c.fillStyle = "#e9a46a";
+      fitText(c, `Nuage de cendre · radar ${Math.round(lockRange(s))} u`, 24, 52, compact ? 150 : 220, 13, 600);
+    } else c.fillText(`Ennemis niv. ${levelAt(Math.max(d, 650))} · ${Math.round(d)} u`, 24, 52);
     if (compact) {
       c.fillStyle = COL.gold;
       fitText(c, `${GRADES[gi].name} · niv. ${pr.level}`, 24, 72, 120, 13, 700);
@@ -462,10 +492,10 @@ export class Hud {
     const bw = compact ? 130 : 170;
     const by = H - 50;
     frame(c, 12, by - 24, bw + 24, 62);
-    const mh = maxHull(pr.level);
+    const mh = maxHull(pr);
     const low = P.hull / mh < 0.3;
     bar(c, 24, by, bw, P.hull, mh, low ? "#8f1f17" : "#8e9aa8", low ? COL.foe : "#eef3f8", "Coque");
-    bar(c, 24, by + 24, bw, P.shield, maxShield(pr.level), "#1f7fb0", COL.cy, "Bouclier");
+    bar(c, 24, by + 24, bw, P.shield, maxShield(pr), "#1f7fb0", COL.cy, "Bouclier");
     if (!compact) {
       const xw = Math.min(380, W - 640);
       const xx = (W - xw) / 2;
@@ -494,7 +524,8 @@ export class Hud {
     const ms = compact ? 84 : 124;
     const mx = W - ms - 18;
     const my = 18;
-    const sc = ms / 2 / 9000;
+    const reach = pr.level >= GRADES[4].level ? 16500 : 9000;
+    const sc = ms / 2 / reach;
     const ox = mx + ms / 2;
     const oy = my + ms / 2;
     c.fillStyle = "rgba(6,11,19,.8)";
@@ -504,8 +535,9 @@ export class Hud {
     c.strokeStyle = "rgba(79,195,247,.4)";
     c.lineWidth = 1.5;
     c.stroke();
-    ZONES.slice(0, 2).forEach((zz, i) => {
-      c.strokeStyle = i === 0 || pr.level >= GRADES[2].level ? "rgba(79,195,247,.5)" : "rgba(229,72,59,.5)";
+    ZONES.slice(0, reach > 10000 ? 3 : 2).forEach((zz, i) => {
+      const open = i === 0 || pr.level >= GRADES[i === 1 ? 2 : 4].level;
+      c.strokeStyle = open ? "rgba(79,195,247,.5)" : "rgba(229,72,59,.5)";
       c.lineWidth = 1;
       c.beginPath();
       c.arc(ox, oy, zz.outer * sc, 0, TAU);
@@ -514,7 +546,7 @@ export class Hud {
     c.fillStyle = COL.cy;
     c.fillRect(ox - 2, oy - 2, 4, 4);
     c.fillStyle = COL.foe;
-    for (const f of s.foes) c.fillRect(ox + f.x * sc - 1, oy + f.y * sc - 1, 2, 2);
+    for (const f of s.foes) if (!f.cloaked) c.fillRect(ox + f.x * sc - 1, oy + f.y * sc - 1, 2, 2);
     c.fillStyle = pr.questIndex > 2 ? COL.cy : COL.gold;
     c.fillRect(ox + RELAY.x * sc - 1.5, oy + RELAY.y * sc - 1.5, 3, 3);
     if (pr.known.kappa) {
@@ -524,6 +556,14 @@ export class Hud {
     if (pr.known.vigilant) {
       c.fillStyle = COL.mute;
       c.fillRect(ox + VIGILANT.x * sc - 1.5, oy + VIGILANT.y * sc - 1.5, 3, 3);
+    }
+    if (pr.known.lumen) {
+      c.fillStyle = "#5ff2d6";
+      c.fillRect(ox + LUMEN.x * sc - 2.5, oy + LUMEN.y * sc - 2.5, 5, 5);
+    }
+    if (pr.known.forge) {
+      c.fillStyle = "#ff8a2a";
+      c.fillRect(ox + FORGE.x * sc - 2, oy + FORGE.y * sc - 2, 4, 4);
     }
     const qt = questTarget(s);
     if (qt) {

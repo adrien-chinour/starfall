@@ -95,8 +95,20 @@ Chaque zone a une station relais (point de réapparition) à débloquer, et un b
 Reine (2 200, −6 900). L'avant-poste Kappa (3 500, −2 600) sert de station relais. Les ennemis ordinaires
 n'apparaissent pas à moins de 650 u d'une station.
 
+**Nébuleuse Cendre** (chapitre 3) : trente-six nuages de cendre (380 à 800 u de rayon), environ 400 rochers de
+cendre, dont 28 amas, et deux repères. La **cité Lumen** (6 900, −3 300) se dresse à la lisière, encore dans le
+Champ de débris. Les trois **balises** du réseau Lumen se trouvent en (10 400, −1 200), (11 000, −4 600) et
+(8 600, −9 400). Plus loin, la **Forge** (10 200, −8 600), l'astéroïde-fonderie de la Rouille, est couverte d'un
+bouclier tenu par trois pylônes à 560 u. Dans un nuage de cendre, la portée du radar et la détection des ennemis
+tombent à 70 % ; le HUD l'affiche (« Nuage de cendre · radar N u »). La nébuleuse a ses apparitions propres :
+chasseurs furtifs (32 %), une frégate s'il n'y en a pas déjà une (14 %), essaims (20 %), pillards (20 %), drones.
+La disposition des deux premiers anneaux ne change pas : seuls les rochers trop proches de Lumen ou de la Forge
+disparaissent.
+
 **Carte du système** : vue de dessus des zones, des nuages d'épaves, des stations, des points de saut connus, du
-repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête et du vaisseau. Elle suspend le vol et
+repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête et du vaisseau. À partir du grade
+Commandant, elle s'élargit à la Nébuleuse Cendre : nuages de cendre, balises (allumées ou non), Forge une fois
+localisée. La minicarte suit la même échelle. Elle suspend le vol et
 permet de lancer un saut quantique vers une destination connue, à plus de 500 u.
 
 Le contenu est généré à partir d'une graine fixe : astéroïdes, épaves et balises restent aux mêmes endroits d'une
@@ -123,8 +135,21 @@ Deux couches de progression :
 | Critique | chance et multiplicateur |
 | Soute | quantité de ressources transportables |
 
-**Équipement** : armes, bouclier, moteur, réacteur, modules. Chaque objet a un niveau et une rareté (commun, peu
-commun, rare, épique, légendaire), avec 0 à 3 affixes tirés au sort (« +12 % cadence », « bouclier +40 »).
+**Équipement jouable** (depuis la version 0.3) : l'équipementier de la cité Lumen améliore quatre emplacements,
+de Mk I (d'origine) à Mk IV. L'équipement suit le pilote d'un vaisseau à l'autre.
+
+| Emplacement | Effet par niveau | Mk II | Mk III | Mk IV |
+|---|---|---|---|---|
+| Canons | +12 % de dégâts | 800 crédits | 2 400 crédits, Capitaine | 6 000 crédits, Commandant |
+| Bouclier | +15 % de capacité et de recharge | idem | idem | idem |
+| Propulseurs | +6 % de vitesse, +10 % de poussée et de virage | idem | idem | idem |
+| Blindage | +12 % de coque | idem | idem | idem |
+
+Les stats d'un vaisseau valent : base du pilote (niveau) × multiplicateurs de la classe × bonus d'équipement.
+
+**Équipement, vision** : armes, bouclier, moteur, réacteur, modules. Chaque objet a un niveau et une rareté
+(commun, peu commun, rare, épique, légendaire), avec 0 à 3 affixes tirés au sort (« +12 % cadence »,
+« bouclier +40 »). Pas encore jouable.
 
 ## Grades
 
@@ -160,6 +185,18 @@ Le grade ne se perd jamais. Le niveau continue de monter entre deux grades (poin
 Un vaisseau plus grand n'est pas seulement plus fort : il est plus gros (plus facile à toucher), plus lent à virer,
 et change la façon de jouer.
 
+Jouables depuis la version 0.3, au chantier naval de la cité Lumen : un vaisseau acheté reste au hangar, et on
+change de vaisseau à quai (« Piloter »), coque remise à la même proportion et bouclier plein. Le prix se paie en
+insignes et en crédits, au grade requis.
+
+| Vaisseau | Prix | Coque | Bouclier | Dégâts par tir | Armement | Vitesse | Radar | Rayon touché |
+|---|---|---|---|---|---|---|---|---|
+| Moucheron | départ | ×1 | ×1 | ×1 | 1 tourelle, tir alterné toutes les 0,3 s | 160 u/s | 340 u | 16 u |
+| Faucon | Lieutenant, 10 insignes, 2 500 crédits | ×1,4 | ×1,2 | ×0,85 | 1 tourelle double, 2 traits toutes les 0,3 s | 152 u/s | 320 u | 19 u |
+| Bastion | Commandant, 30 insignes, 8 000 crédits | ×2,2 | ×1,6 | ×1 | 2 tourelles, toutes les 0,34 s | 128 u/s | 380 u | 24 u |
+
+Le Faucon vire un peu moins vite que le Moucheron (1,65 contre 1,8 rad/s), le Bastion nettement moins (1,2).
+
 ## Ennemis
 
 | Archétype | Comportement |
@@ -169,6 +206,9 @@ et change la façon de jouer.
 | Tourelle | statique, tête qui pivote, double tir à 440 u ; garde une coque géante, revient 4 min après sa destruction |
 | Essaim | meute de 4 à 5 petits drones qui tournent autour d'un point puis plongent à tour de rôle sur le joueur (5 dégâts au contact) ; 35 % des apparitions dans le Champ de débris |
 | Nid | statique, pond un essaim toutes les 3,2 s jusqu'à 5 ; revient 5 min après sa destruction |
+| Chasseur furtif | occulté (une ondulation à peine visible, absent du radar et de la minicarte, impossible à verrouiller) ; s'approche en tournant, se dévoile à 150 u, ralentit et tire une rafale de 3 traits rapides, puis se cache de nouveau 1,2 s après avoir décroché, s'il est à plus de 110 u ; Nébuleuse Cendre |
+| Frégate de la Rouille | lente, garde le flanc tourné vers le joueur à 290 u, tire des éventails de 5 traits (7 si élite), lance un drone d'escorte toutes les 8 s, 3 au plus ; Nébuleuse Cendre |
+| Pylône | statique, garde le bouclier de la Forge, tire des paires d'orbes lents à 480 u ; revient 5 min après sa destruction, jusqu'à la fin de la mission 3.5 |
 | Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
@@ -217,7 +257,7 @@ l'accès demande aussi le grade correspondant.
 |---|---|---|---|---|
 | 1. Le cadet | Ceinture d'Origine | 1 à 5 | 5 | « Croc », pillard de la Rouille |
 | 2. Les épaves de la Chute | Champ de débris | 5 à 11 | 6 | la Reine de l'essaim |
-| 3. Dans la cendre | Nébuleuse Cendre | 13 à 20 | 6 | Varek, chef de la Rouille |
+| 3. Dans la cendre | Nébuleuse Cendre | 11 à 18 | 6 | Varek, chef de la Rouille |
 | 4. La ligne | Frontière | 21 à 30 | 7 | le croiseur « Hurlant » |
 | 5. Ce qui est tombé | L'Abysse | 31 et plus | 7 | inconnu |
 
@@ -246,9 +286,29 @@ La Reine a trois phases. Elle tire en éventail de cinq traits ; sous 60 % de sa
 trois essaims toutes les 7 s ; sous 30 %, elle lâche un anneau de quatorze traits toutes les 3,8 s. Elle ne s'éloigne
 pas à plus de 1 000 u de son repaire. Une barre de vie en haut de l'écran la suit.
 
+Chapitre 3, jouable dans la version 0.3 :
+
+| Mission | Niveau | Objectif | Récompense |
+|---|---|---|---|
+| 3.1 Le voile | 11 | s'amarrer à la cité Lumen | 1 500 XP, 1 200 crédits, 4 insignes |
+| 3.2 Échos | 12 | abattre 4 chasseurs furtifs | 1 700 XP, 1 300 crédits, 4 insignes |
+| 3.3 Le convoi | 13 | détruire 2 frégates de la Rouille | 1 900 XP, 1 500 crédits, 5 insignes |
+| 3.4 Les balises | 14 | rallumer les 3 balises du réseau Lumen, dans l'ordre (passer à moins de 160 u) | 2 200 XP, 1 700 crédits, 5 insignes ; la Forge devient une destination de saut |
+| 3.5 La Forge | 16 | détruire les 3 pylônes du bouclier de la Forge | 2 500 XP, 2 000 crédits, 6 insignes |
+| 3.6 Varek | 17 | abattre Varek, qui sort de la Forge à 1 300 u | 3 000 XP, 3 000 crédits, 8 insignes |
+
+À partir de la deuxième balise, le signal attire des chasseurs furtifs : deux à la deuxième, trois à la troisième,
+qui surgissent à 480 u, déjà lancés sur le joueur.
+
+Varek, sur le « Brasier », a trois phases. Il tire en éventail de sept traits quand il n'est pas occulté, et ne
+s'éloigne pas à plus de 1 100 u de la Forge. Phase 1 : un obus lent et lourd (triple dégâts) toutes les 5 s.
+Sous 60 % de sa coque : il s'occulte 3,5 s en appelant jusqu'à trois chasseurs furtifs, puis réapparaît dans un
+anneau de seize traits. Sous 30 % : il tire des spirales de deux traits toutes les 0,1 s pendant 2,6 s, avec 1,8 s de
+répit. Pendant un combat de boss, la caméra recule et se centre entre le joueur et le boss.
+
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
-« grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris. La Nébuleuse Cendre (8 000 u) reste
-fermée.
+« grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
+Nébuleuse Cendre (8 000 u). La Frontière (16 000 u) reste fermée.
 
 Retours : bannière « Mission accomplie » avec les récompenses, puis message « Nouvelle mission » ou « Prochaine
 mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, avec la progression ou la distance.
@@ -257,17 +317,24 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations ; plus tard équipement, composants |
+| Crédits | missions, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations, vaisseaux, équipement ; plus tard composants |
 | Ferraille | ennemis détruits, épaves | vente ; plus tard amélioration d'objets et fabrication |
 | Pièces récupérées | épaves vidées au rayon | vente ; plus tard composants |
 | Minerai | astéroïdes | vente, fabrication |
-| Insignes | missions journalières et hebdo | déblocage des vaisseaux |
+| Insignes | missions de quête ; plus tard journalières et hebdo | achat des vaisseaux (dépensés) |
 
 ## Stations
 
-Deux stations : **Origine** (Ceinture d'Origine) et l'**avant-poste Kappa** (Champ de débris), découvert en passant à
-moins de 620 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u, et les tourelles abattent tout hostile, boss
-excepté, qui entre dans un rayon de 520 u (Origine) ou de 440 u (Kappa). Le dernier quai devient le port d'attache :
+Trois stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
+moins de 620 u, et la **cité Lumen**, découverte à 1 300 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u
+(1 150 u autour de Lumen), et les tourelles abattent tout hostile, boss excepté, qui entre dans un rayon de 520 u
+(Origine), 440 u (Kappa) ou 760 u (Lumen).
+
+La **cité Lumen** est une grande cité marchande : flèche centrale, tours du marché, huit bras d'amarrage, anneau
+d'habitat, voiles solaires. Onze vaisseaux amicaux (cargos, navettes, patrouilles) y font la navette ou tournent en
+orbite ; ce trafic est décoratif, sans collision. À quai, l'écran de la cité a trois onglets : **Quai** (les services
+de toute station), **Chantier naval** (achat et changement de vaisseau) et **Équipementier** (amélioration des quatre
+emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
 amarrage dans un rayon de 260 u). Une fois à quai :
 

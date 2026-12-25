@@ -58,7 +58,9 @@ vers +x) :
   poussée et laissent une traînée de particules ; le bouclier s'allume en bulle à l'impact.
 
 Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au zoom de base ; drone 30 u, pillard
-46 u, élites +30 %, « Croc » encore +25 %.
+46 u, élites +30 %, « Croc » encore +25 %. Faucon 64 u (chasseur en flèche, tourelle double sur le dos), Bastion
+82 u (canonnière trapue, deux tourelles en tandem) ; chasseur furtif 40 u, frégate de la Rouille 100 u, Varek et
+le « Brasier » 130 u.
 
 Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
 cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus
@@ -88,6 +90,17 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Essaim et Reine : livrée « chitin », violet sombre tacheté, veines vert acide ; essaim en insecte à ailes de verre
   et yeux lumineux, Reine en raie à mandibules, abdomen segmenté et cœur incandescent. Tourelles en plateforme
   hexagonale rouillée, tête à double canon qui pivote ; nids en dôme entouré de cosses et d'épines.
+- Nébuleuse Cendre : le fond vire au brun-rouge au-delà de 7 200 u ; nuages de cendre en sprites de fumée brune
+  au-dessus et au-dessous du plan de jeu, braises orange qui dérivent ; rochers de cendre bruns et poreux.
+- Cité Lumen : la plus grande structure du jeu (près de 900 u d'envergure), livrée gris clair à liserés turquoise et bandes dorées ;
+  flèche centrale à étages, tours du marché éclairées, huit bras d'amarrage, anneau d'habitat en rotation, cerceau
+  extérieur lumineux, voiles solaires. Cargos, navettes et patrouilles amicaux circulent autour.
+- Balises du réseau Lumen : mât et lampe rouge éteinte, faisceau turquoise et anneau une fois rallumées.
+- Forge : astéroïde évidé en fonderie, tours de fusion, veines en fusion, évents orange ; dôme de bouclier discret
+  (bord orangé, alvéoles) tant que la mission 3.5 n'est pas faite. Pylônes en obélisques rouillés à cœur orange.
+- Rouille du chapitre 3 : livrée « stealth » graphite à liserés violets pour les chasseurs furtifs, presque
+  invisibles quand ils sont occultés (ondulation à 6 % d'opacité) ; frégates en livrée rouille des pirates ; pylônes
+  et « Brasier » en livrée « cinder », fer noirci de suie et liserés de braise.
 - Rayon de récupération : faisceau vert animé, anneau autour de l'épave, particules de ferraille aspirées vers le
   vaisseau.
 

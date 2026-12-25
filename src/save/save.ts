@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SaveData {
   v: number;
@@ -44,6 +44,16 @@ const MIGRATIONS: Migration[] = [
     const known = { ...(p.known as Record<string, boolean> | undefined), kappa: qi > 5, vigilant: false };
     return { ...raw, v: 2, progress: { ...p, known, parts: 0, beam: qi > 5, home: "origin", salvages: 0 } };
   },
+  // v2 → v3 (chapter 3): ship flown and bought, gear levels, Lumen and the Forge. Fields already there are kept:
+  // a v3 save loaded by an older client comes back marked v2.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    const known = { lumen: false, forge: false, ...(p.known as Record<string, boolean> | undefined) };
+    const ships = Array.isArray(p.ships) && p.ships.length ? p.ships : ["moucheron"];
+    const ship = typeof p.ship === "string" && ships.includes(p.ship) ? p.ship : ships[0];
+    const gear = { weapon: 0, shield: 0, engine: 0, armor: 0, ...(p.gear as Record<string, number> | undefined) };
+    return { ...raw, v: 3, progress: { ...p, known, ships, ship, gear } };
+  },
 ];
 
 export function migrate(raw: Record<string, unknown>): SaveData {
@@ -56,6 +66,8 @@ export function migrate(raw: Record<string, unknown>): SaveData {
   const base = newProgress();
   const progress = { ...base, ...(cur.progress as Partial<Progress>) };
   progress.known = { ...base.known, ...progress.known };
+  progress.gear = { ...base.gear, ...progress.gear };
+  if (!progress.ships.includes(progress.ship)) progress.ship = progress.ships[0] ?? "moucheron";
   return { v: SAVE_VERSION, progress, hullRatio: Number(cur.hullRatio ?? 1), savedAt: Number(cur.savedAt ?? 0) };
 }
 

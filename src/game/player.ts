@@ -1,24 +1,36 @@
 import { angDiff, clamp, type Vec } from "../core/math.ts";
 import { GRADES } from "../data/grades.ts";
 import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
-import { boltDamage, JUMP, PLAYER, STATION_RULES } from "../data/tuning.ts";
+import { ASH, JUMP, PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
+import { visible } from "./combat.ts";
 import { activeMission, questEvent } from "./progress.ts";
+import { shipStats, type ShipStats } from "./ship.ts";
 import type { GameState, OrderType } from "./state.ts";
-import { rockRadius, rocksNear } from "./world.ts";
+import { cloudAt, rockRadius, rocksNear } from "./world.ts";
 
 export const destination = (id: DestId) => DESTINATIONS.find((d) => d.id === id) ?? DESTINATIONS[0];
 
 /** Outer limit of free flight for the pilot's level: the next ring opens with its grade. */
 export function flightLimit(level: number): { radius: number; text: string } {
   const lieutenant = GRADES[2];
+  const commandant = GRADES[4];
   if (level < lieutenant.level)
     return {
       radius: ZONES[0].outer - 40,
       text: `${ZONES[1].name} : grade ${lieutenant.name} requis (niv. ${lieutenant.level})`,
     };
-  return { radius: ZONES[1].outer - 40, text: `${ZONES[2].name} : accès au prochain jalon` };
+  if (level < commandant.level)
+    return {
+      radius: ZONES[1].outer - 40,
+      text: `${ZONES[2].name} : grade ${commandant.name} requis (niv. ${commandant.level})`,
+    };
+  return { radius: ZONES[2].outer - 40, text: "La Frontière : accès au prochain jalon" };
 }
+
+/** Radar range of the ship, shortened inside an ash cloud. */
+export const lockRange = (s: GameState, st: ShipStats = shipStats(s.progress)): number =>
+  st.lockRange * (s.inAsh ? ASH.lock : 1);
 
 export function setOrder(s: GameState, type: OrderType, target: number): void {
   const f = s.foes.find((x) => x.id === target);
@@ -66,7 +78,7 @@ export function steer(s: GameState, dir: Vec | null): void {
   }
 }
 
-function fly(s: GameState, dt: number): void {
+function fly(s: GameState, st: ShipStats, dt: number): void {
   const pl = s.player;
   let thr = 0;
   const sp = Math.hypot(pl.vx, pl.vy);
@@ -77,14 +89,14 @@ function fly(s: GameState, dt: number): void {
     if (d < 12 && sp < 30) s.dest = null;
     else {
       const da = angDiff(Math.atan2(dy, dx), pl.a);
-      pl.a += clamp(da, -PLAYER.turn * dt, PLAYER.turn * dt);
+      pl.a += clamp(da, -st.turn * dt, st.turn * dt);
       const al = Math.cos(da);
-      const want = PLAYER.maxSpeed * Math.min(1, d / 240);
+      const want = st.speed * Math.min(1, d / 240);
       if (al > 0 && sp < want) thr = al * al;
     }
   }
-  pl.vx += Math.cos(pl.a) * PLAYER.accel * thr * dt;
-  pl.vy += Math.sin(pl.a) * PLAYER.accel * thr * dt;
+  pl.vx += Math.cos(pl.a) * st.accel * thr * dt;
+  pl.vy += Math.sin(pl.a) * st.accel * thr * dt;
   const fx = Math.cos(pl.a);
   const fy = Math.sin(pl.a);
   const vf = (pl.vx * fx + pl.vy * fy) * Math.exp(-(thr > 0 ? 0.5 : 1.4) * dt);
@@ -92,22 +104,22 @@ function fly(s: GameState, dt: number): void {
   pl.vx = vf * fx - vl * fy;
   pl.vy = vf * fy + vl * fx;
   const v = Math.hypot(pl.vx, pl.vy);
-  if (v > PLAYER.maxSpeed) {
-    pl.vx *= PLAYER.maxSpeed / v;
-    pl.vy *= PLAYER.maxSpeed / v;
+  if (v > st.speed) {
+    pl.vx *= st.speed / v;
+    pl.vy *= st.speed / v;
   }
   pl.x += pl.vx * dt;
   pl.y += pl.vy * dt;
   pl.thr += (thr - pl.thr) * Math.min(1, 4 * dt);
 }
 
-function collideRocks(s: GameState): void {
+function collideRocks(s: GameState, margin: number): void {
   const pl = s.player;
-  rocksNear(s.grid, s.rocks, pl.x, pl.y, 10, (r) => {
+  rocksNear(s.grid, s.rocks, pl.x, pl.y, margin, (r) => {
     const dx = pl.x - r.x;
     const dy = pl.y - r.y;
     const d = Math.hypot(dx, dy);
-    const m = rockRadius(r) + 10;
+    const m = rockRadius(r) + margin;
     if (d >= m || d === 0) return;
     const nx = dx / d;
     const ny = dy / d;
@@ -143,15 +155,18 @@ function enforceLimit(s: GameState, dt: number): void {
   }
 }
 
-function aimAndFire(s: GameState, dt: number): void {
+function aimAndFire(s: GameState, st: ShipStats, dt: number): void {
   const pl = s.player;
+  const range = lockRange(s, st);
   s.lock = null;
   if (!s.jump) {
     const ordered = s.order ? s.foes.find((f) => f.id === s.order?.target) : undefined;
-    if (ordered && Math.hypot(ordered.x - pl.x, ordered.y - pl.y) < PLAYER.lockRange * 1.15) s.lock = ordered.id;
+    if (ordered && visible(ordered) && Math.hypot(ordered.x - pl.x, ordered.y - pl.y) < range * 1.15)
+      s.lock = ordered.id;
     else {
-      let best: number = PLAYER.lockRange;
+      let best: number = range;
       for (const f of s.foes) {
+        if (!visible(f)) continue;
         const d = Math.hypot(f.x - pl.x, f.y - pl.y);
         if (d < best) {
           best = d;
@@ -161,29 +176,36 @@ function aimAndFire(s: GameState, dt: number): void {
     }
   }
   const target = s.lock === null ? undefined : s.foes.find((f) => f.id === s.lock);
-  const tx = pl.x + Math.cos(pl.a) * PLAYER.turretOffset;
-  const ty = pl.y + Math.sin(pl.a) * PLAYER.turretOffset;
+  const g0 = st.guns[0];
+  const tx = pl.x + Math.cos(pl.a) * g0;
+  const ty = pl.y + Math.sin(pl.a) * g0;
   const want = target ? Math.atan2(target.y - ty, target.x - tx) : pl.a;
   pl.turretA += clamp(angDiff(want, pl.turretA), -PLAYER.turretTurn * dt, PLAYER.turretTurn * dt);
   pl.cd -= dt;
   if (!target || pl.cd > 0 || Math.abs(angDiff(want, pl.turretA)) > 0.1) return;
-  pl.cd = PLAYER.fireCooldown;
+  pl.cd = st.cooldown;
   pl.barrel = -pl.barrel;
   const ux = Math.cos(pl.turretA);
   const uy = Math.sin(pl.turretA);
-  const off = pl.barrel * 1.0;
-  const mx = tx - uy * off + ux * 7.5;
-  const my = ty + ux * off + uy * 7.5;
-  s.bolts.push({
-    x: mx,
-    y: my,
-    vx: ux * PLAYER.boltSpeed + pl.vx,
-    vy: uy * PLAYER.boltSpeed + pl.vy,
-    life: PLAYER.boltLife,
-    dmg: boltDamage(s.progress.level),
-    hostile: false,
-  });
-  s.events.push({ type: "fire", x: mx, y: my, a: pl.turretA });
+  const barrels = st.bolts === 2 ? [-1.6, 1.6] : [pl.barrel];
+  for (const g of st.guns) {
+    const gx = pl.x + Math.cos(pl.a) * g;
+    const gy = pl.y + Math.sin(pl.a) * g;
+    for (const off of barrels) {
+      const mx = gx - uy * off + ux * 7.5;
+      const my = gy + ux * off + uy * 7.5;
+      s.bolts.push({
+        x: mx,
+        y: my,
+        vx: ux * PLAYER.boltSpeed + pl.vx,
+        vy: uy * PLAYER.boltSpeed + pl.vy,
+        life: PLAYER.boltLife,
+        dmg: st.damage,
+        hostile: false,
+      });
+    }
+    s.events.push({ type: "fire", x: gx + ux * 7.5, y: gy + uy * 7.5, a: pl.turretA });
+  }
 }
 
 export function startJump(s: GameState, id: DestId): void {
@@ -257,16 +279,18 @@ function jumpStep(s: GameState, dt: number): void {
 
 export function stepPlayer(s: GameState, dt: number): void {
   const pl = s.player;
+  const st = shipStats(s.progress);
   if (s.jump) jumpStep(s, dt);
   else {
     orderDest(s);
-    fly(s, dt);
-    collideRocks(s);
+    fly(s, st, dt);
+    collideRocks(s, Math.round(st.radius * 0.62));
     enforceLimit(s, dt);
   }
-  aimAndFire(s, dt);
+  s.inAsh = cloudAt(s.clouds, pl.x, pl.y) !== undefined;
+  aimAndFire(s, st, dt);
   pl.sinceHit += dt;
-  if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(maxShieldOf(s), pl.shield + PLAYER.shieldRegen * dt);
+  if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(st.maxShield, pl.shield + st.shieldRegen * dt);
   if (s.dockOnArrival) {
     const st = stationDef(s.dockOnArrival);
     if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < STATION_RULES.dockRadius) {
@@ -276,8 +300,6 @@ export function stepPlayer(s: GameState, dt: number): void {
     }
   }
 }
-
-const maxShieldOf = (s: GameState): number => PLAYER.baseShield + (s.progress.level - 1) * PLAYER.shieldPerLevel;
 
 /** Docks at a station: it becomes the port and the respawn point. */
 export function dockNow(s: GameState, id: StationId = s.port): void {

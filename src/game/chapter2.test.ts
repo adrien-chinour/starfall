@@ -3,7 +3,7 @@ import { HIVE, KAPPA, QUEST, VIGILANT } from "../data/quest.ts";
 import { AFFIXES, FOES } from "../data/tuning.ts";
 import { damageFoe, makeFoe } from "./combat.ts";
 import { spawnSwarm } from "./foes.ts";
-import { activeMission, questOver } from "./progress.ts";
+import { activeMission } from "./progress.ts";
 import { salvageable } from "./salvage.ts";
 import { step, STEP, type Command } from "./sim.ts";
 import { createState, newProgress, type GameState } from "./state.ts";
@@ -203,6 +203,6 @@ describe("chapter 2", () => {
     for (const e of s.events) seen.push(e.type);
     expect(seen).toContain("chapterDone");
     expect(s.events.some((e) => e.type === "chapterDone" && e.chapter === 2)).toBe(true);
-    expect(questOver(s.progress)).toBe(true);
+    expect(QUEST[s.progress.questIndex].id).toBe("3.1");
   });
 });

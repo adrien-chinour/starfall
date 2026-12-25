@@ -8,6 +8,18 @@ export const KAPPA: Vec = { x: 3500, y: -2600 };
 export const VIGILANT: Vec = { x: 5600, y: -2000 };
 /** Heart of the swarm, lair of its queen, deep in the debris field. */
 export const HIVE: Vec = { x: 2200, y: -6900 };
+/** Free trade city on the edge of the ash nebula: shipyard, outfitter, market, friendly traffic. */
+export const LUMEN: Vec = { x: 6900, y: -3300 };
+/** Beacons of the old Lumen network, lit in this order during mission 3.4. */
+export const BEACONS: readonly Vec[] = [
+  { x: 10400, y: -1200 },
+  { x: 11000, y: -4600 },
+  { x: 8600, y: -9400 },
+];
+/** Varek's lair: an asteroid forge hidden deep in the nebula, shielded by three pylons. */
+export const FORGE: Vec = { x: 10200, y: -8600 };
+/** Distance from the Forge to its shield pylons. */
+export const PYLON_RING = 560;
 
 export type MissionKind =
   | "drone"
@@ -19,10 +31,14 @@ export type MissionKind =
   | "salvage"
   | "turret"
   | "blackbox"
-  | "nest";
+  | "nest"
+  | "stalker"
+  | "frigate"
+  | "beacon"
+  | "pylon";
 
 export interface BossSpec {
-  kind: "raider" | "queen";
+  kind: "raider" | "queen" | "varek";
   name: string;
   /** Where it appears, once the player comes within `trigger`. */
   at: Vec;
@@ -44,8 +60,8 @@ export interface Mission {
   boss?: BossSpec;
   /** Station to dock at, for a dock mission. */
   station?: StationId;
-  /** Unlocked when the mission is done. */
-  unlock?: "beam";
+  /** Unlocked when the mission is done: the salvage beam, or the Forge as a jump destination. */
+  unlock?: "beam" | "forge";
   xp: number;
   credits: number;
   insignes: number;
@@ -200,6 +216,92 @@ export const QUEST: readonly Mission[] = [
     credits: 1000,
     insignes: 6,
   },
+  {
+    id: "3.1",
+    chapter: 3,
+    name: "Le voile",
+    level: 11,
+    text: "Rejoindre la cité Lumen",
+    goal: 1,
+    kind: "dock",
+    station: "lumen",
+    at: LUMEN,
+    xp: 1500,
+    credits: 1200,
+    insignes: 4,
+  },
+  {
+    id: "3.2",
+    chapter: 3,
+    name: "Échos",
+    level: 12,
+    text: "Abattre 4 chasseurs furtifs dans la nébuleuse",
+    goal: 4,
+    kind: "stalker",
+    xp: 1700,
+    credits: 1300,
+    insignes: 4,
+  },
+  {
+    id: "3.3",
+    chapter: 3,
+    name: "Le convoi",
+    level: 13,
+    text: "Détruire 2 frégates de la Rouille",
+    goal: 2,
+    kind: "frigate",
+    xp: 1900,
+    credits: 1500,
+    insignes: 5,
+  },
+  {
+    id: "3.4",
+    chapter: 3,
+    name: "Les balises",
+    level: 14,
+    text: "Rallumer les 3 balises du réseau Lumen",
+    goal: 3,
+    kind: "beacon",
+    unlock: "forge",
+    xp: 2200,
+    credits: 1700,
+    insignes: 5,
+  },
+  {
+    id: "3.5",
+    chapter: 3,
+    name: "La Forge",
+    level: 16,
+    text: "Détruire les 3 pylônes du bouclier de la Forge",
+    goal: 3,
+    kind: "pylon",
+    at: FORGE,
+    xp: 2500,
+    credits: 2000,
+    insignes: 6,
+  },
+  {
+    id: "3.6",
+    chapter: 3,
+    name: "Varek",
+    level: 17,
+    text: "Abattre Varek, chef de la Rouille",
+    goal: 1,
+    kind: "boss",
+    at: FORGE,
+    boss: {
+      kind: "varek",
+      name: "Varek",
+      at: { x: FORGE.x - 260, y: FORGE.y + 300 },
+      trigger: 1300,
+      level: 18,
+      hp: 1,
+      elite: false,
+    },
+    xp: 3000,
+    credits: 3000,
+    insignes: 8,
+  },
 ];
 
 export interface Chapter {
@@ -228,7 +330,7 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     name: "Dans la cendre",
     zone: "Nébuleuse Cendre",
-    levels: "13 à 20",
+    levels: "11 à 18",
     pitch: "Remonter la piste de la Rouille jusqu'à son repaire, là où les radars mentent.",
     boss: "Varek, chef de la Rouille",
   },
@@ -248,7 +350,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
 ];
 
-export type DestId = "origin" | "sigma" | "kappa" | "vigilant";
+export type DestId = "origin" | "sigma" | "kappa" | "vigilant" | "lumen" | "forge";
 
 export interface Destination {
   id: DestId;
@@ -271,9 +373,11 @@ export const DESTINATIONS: readonly Destination[] = [
     near: VIGILANT,
     reveal: 900,
   },
+  { id: "lumen", name: "Cité Lumen", at: { x: LUMEN.x, y: LUMEN.y + 520 }, near: LUMEN, reveal: 1300 },
+  { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
 ];
 
-export type StationId = "origin" | "kappa";
+export type StationId = "origin" | "kappa" | "lumen";
 
 export interface StationDef {
   id: StationId;
@@ -282,6 +386,10 @@ export interface StationDef {
   at: Vec;
   /** Turret coverage: hostiles inside are shot down. */
   guard: number;
+  /** No roaming foe appears this close. */
+  safe: number;
+  /** Shipyard and outfitter. */
+  city: boolean;
   /** Where a docked ship rests, relative to the station. */
   berth: Vec;
   /** Jump destination that serves the station. */
@@ -295,6 +403,8 @@ export const STATIONS: readonly StationDef[] = [
     subtitle: "Ceinture d'Origine · zone sûre, tourelles de défense actives",
     at: STATION,
     guard: 520,
+    safe: 650,
+    city: false,
     berth: { x: 0, y: 150 },
     dest: "origin",
   },
@@ -304,8 +414,21 @@ export const STATIONS: readonly StationDef[] = [
     subtitle: "Champ de débris · récupérateurs et ferrailleurs, tourelles actives",
     at: KAPPA,
     guard: 440,
+    safe: 650,
+    city: false,
     berth: { x: 0, y: 130 },
     dest: "kappa",
+  },
+  {
+    id: "lumen",
+    name: "Cité Lumen",
+    subtitle: "Lisière de la Nébuleuse Cendre · cité marchande, chantier naval et équipementier",
+    at: LUMEN,
+    guard: 760,
+    safe: 1150,
+    city: true,
+    berth: { x: 0, y: 210 },
+    dest: "lumen",
   },
 ];
 

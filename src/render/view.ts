@@ -13,6 +13,7 @@ import {
   IcosahedronGeometry,
   Line,
   LineDashedMaterial,
+  type Material,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -41,14 +42,19 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { clamp, type Vec } from "../core/math.ts";
 import { HIVE, KAPPA, RELAY, stationDef, VIGILANT } from "../data/quest.ts";
+import type { ShipId } from "../data/ships.ts";
 import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
+import { beaconsLit, missionDone } from "../game/progress.ts";
+import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
 import type { Foe, GameEvent, GameState } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
 import { rockRadius } from "../game/world.ts";
 import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
 import { shipMaterials } from "./kit.ts";
+import { buildCity, Traffic, type City } from "./lumen.ts";
+import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildFoeTemplates, buildPlayer, chitinTextures, type FoeModelKey, type ShipModel } from "./ships.ts";
 import {
   buildHive,
@@ -84,6 +90,9 @@ interface FoeView {
   hit: Sprite;
   head: Object3D | null;
   base: number;
+  /** Own materials of a cloaking foe, faded with its opacity. */
+  fadeMats: Material[];
+  fade: number;
 }
 
 const C = (hex: number, k = 1) => new Color(hex).multiplyScalar(k);
@@ -111,6 +120,8 @@ export class View {
   private W = 1;
   private H = 1;
   zoom = 1;
+  /** 0 → 1 while a boss fight widens the frame. */
+  private bossFrame = 0;
   private D = 600;
   private cam = new Vector3(0, 0, 300);
   private az = 0;
@@ -118,6 +129,8 @@ export class View {
   private fov = FOV;
   private glow: Texture;
   private player: ShipModel;
+  private playerShip: ShipId = "moucheron";
+  private flameTex: Texture;
   private playerRoot = new Group();
   private playerFlames: Mesh[];
   private playerRoll = 0;
@@ -139,6 +152,13 @@ export class View {
   private outpost: Outpost;
   private vigilant: Wreckage;
   private hive: Group;
+  private city: City;
+  private traffic: Traffic;
+  private beacons: Beacon[];
+  private forge: Forge;
+  private ash: AshClouds | null = null;
+  private nebulaBase = new Color(0x6e7a90);
+  private nebulaAsh = new Color(0x9a7462);
   private dust: Points;
   private beam: Mesh;
   private beamRing: Mesh;
@@ -179,6 +199,7 @@ export class View {
 
     this.glow = glowTexture();
     const flame = flameTexture();
+    this.flameTex = flame;
     this.nebula = nebulaPlane();
     this.scene.add(this.nebula);
     this.sun = sunSprite(this.glow);
@@ -269,6 +290,14 @@ export class View {
     this.hive.position.x = HIVE.x;
     this.hive.position.z = HIVE.y;
     this.scene.add(this.hive);
+    this.city = buildCity(this.glow, flame);
+    this.scene.add(this.city.group);
+    this.traffic = new Traffic(flame);
+    this.scene.add(this.traffic.group);
+    this.beacons = buildBeacons(this.glow, flame);
+    for (const b of this.beacons) this.scene.add(b.group);
+    this.forge = buildForge(this.glow, flame);
+    this.scene.add(this.forge.group);
     this.dust = debrisDust(900, 2400, 15);
     this.scene.add(this.dust);
 
@@ -456,6 +485,20 @@ export class View {
     this.scene.remove(this.rocks.group);
     this.rocks = new RockField(state.rocks);
     this.scene.add(this.rocks.group);
+    if (this.ash) this.scene.remove(this.ash.group);
+    this.ash = new AshClouds(state.clouds);
+    this.scene.add(this.ash.group);
+  }
+
+  /** Swaps the player's model when the pilot changes ship. */
+  private setShip(id: ShipId): void {
+    this.playerRoot.remove(this.player.root);
+    this.player = buildPlayer(this.flameTex, id);
+    this.playerRoot.add(this.player.root);
+    this.playerFlames = flamesIn(this.player.root);
+    const [l, h, w] = this.player.shield ?? [34, 14, 30];
+    this.shield.scale.set(l, h, w);
+    this.playerShip = id;
   }
 
   setQuality(q: Quality): void {
@@ -570,14 +613,17 @@ export class View {
         case "bossPhase": {
           const q = s.foes.find((f) => f.id === e.id);
           if (!q) break;
+          // The queen pulses venom green, Varek forge orange.
+          const hue = q.type === "varek" ? 0xff8a2a : 0xb8ff3a;
           if (e.phase === 3) {
-            this.bursts.wave(q.x, q.y, 120, 0xff5ad8, 0.5);
-            this.bursts.flash(q.x, 14, q.y, 90, 0xff5ad8, 0.2);
+            const pop = q.type === "varek" ? 0xffb35a : 0xff5ad8;
+            this.bursts.wave(q.x, q.y, q.type === "varek" ? 200 : 120, pop, 0.5);
+            this.bursts.flash(q.x, 14, q.y, 90, pop, 0.2);
           } else {
-            this.bursts.wave(q.x, q.y, 260, 0xb8ff3a, 1.1);
-            this.bursts.flash(q.x, 14, q.y, 220, 0xd8ff6a, 0.45, 5);
-            this.bursts.light(q.x, q.y, 0xb8ff3a, 5000, 0.6);
-            this.sparks(q.x, q.y, 50, 0xb8ff3a, 240);
+            this.bursts.wave(q.x, q.y, 260, hue, 1.1);
+            this.bursts.flash(q.x, 14, q.y, 220, q.type === "varek" ? 0xffb35a : 0xd8ff6a, 0.45, 5);
+            this.bursts.light(q.x, q.y, hue, 5000, 0.6);
+            this.sparks(q.x, q.y, 50, hue, 240);
             this.shake(8);
           }
           break;
@@ -590,6 +636,20 @@ export class View {
         case "unlock":
           this.bursts.wave(P.x, P.y, 160, 0x6dffb0, 1);
           break;
+        case "beacon":
+          this.bursts.wave(e.x, e.y, 420, 0x5ff2d6, 1.6);
+          this.bursts.flash(e.x, 40, e.y, 360, 0x9ffff0, 0.7, 4);
+          this.bursts.light(e.x, e.y, 0x5ff2d6, 5000, 0.8);
+          this.sparks(e.x, e.y, 60, 0x9ffff0, 260);
+          break;
+        case "cloak": {
+          const f = s.foes.find((o) => o.id === e.id);
+          if (f) {
+            this.sparks(f.x, f.y, 14, 0xb07aff, 90);
+            this.bursts.flash(f.x, 6, f.y, 50, 0xb07aff, 0.25);
+          }
+          break;
+        }
         case "pickup":
           this.sparks(P.x, P.y, 4, e.kind === "xp" ? 0x6fe0ff : e.kind === "part" ? 0x9adfb4 : 0xffd27a, 60);
           break;
@@ -668,10 +728,12 @@ export class View {
   }
 
   private foeKey(f: Foe): FoeModelKey {
-    if (f.type === "queen") return "queen";
+    if (f.type === "queen" || f.type === "varek" || f.type === "pylon") return f.type;
     if (f.boss) return "boss";
     if (f.type === "drone") return f.elite ? "droneElite" : "drone";
     if (f.type === "swarm") return f.elite ? "swarmElite" : "swarm";
+    if (f.type === "stalker") return f.elite ? "stalkerElite" : "stalker";
+    if (f.type === "frigate") return f.elite ? "frigateElite" : "frigate";
     if (f.type === "turret" || f.type === "nest") return f.type;
     return f.elite ? "raiderElite" : "raider";
   }
@@ -684,7 +746,17 @@ export class View {
       if (!v) {
         const key = this.foeKey(f);
         const obj = new Group();
-        obj.add(this.templates[key].root.clone());
+        const model = this.templates[key].root.clone();
+        const fadeMats: Material[] = [];
+        if (f.type === "stalker" || f.type === "varek")
+          model.traverse((c) => {
+            if (!(c instanceof Mesh) || c.name === "flame") return;
+            const m = (c.material as Material).clone();
+            m.transparent = true;
+            c.material = m;
+            fadeMats.push(m);
+          });
+        obj.add(model);
         const hit = new Sprite(
           new SpriteMaterial({
             map: this.glow,
@@ -708,6 +780,8 @@ export class View {
           hit,
           head: obj.getObjectByName("head") ?? null,
           base: obj.children[0].scale.x,
+          fadeMats,
+          fade: f.cloaked ? 0.06 : 1,
         };
         this.foes.set(f.id, v);
       }
@@ -720,19 +794,31 @@ export class View {
         v.obj.position.set(f.x, -4, f.y);
         v.obj.rotation.set(0, f.id * 1.7, 0);
         if (v.head) v.head.rotation.y = -f.a - f.id * 1.7;
+      } else if (f.type === "pylon") {
+        v.obj.position.set(f.x, -6, f.y);
+        v.obj.rotation.set(0, -f.a, 0);
       } else if (f.type === "nest") {
         v.obj.position.set(f.x, -6, f.y);
         v.obj.rotation.set(0, -f.a, 0);
         const pulse = 1 + Math.sin(this.time * 2.2 + f.id) * 0.05;
         model.scale.set(v.base, v.base * pulse, v.base);
       } else {
-        const hover = f.type === "queen" ? Math.sin(this.time * 1.1) * 4 + 6 : Math.sin(this.time * 2 + f.id) * 1.5;
+        const big = f.type === "queen" || f.type === "varek";
+        const hover = big ? Math.sin(this.time * 1.1) * 4 + 6 : Math.sin(this.time * 2 + f.id) * 1.5;
         v.obj.position.set(f.x, hover, f.y);
         v.obj.rotation.set(0, -f.a, 0);
         model.rotation.x = v.roll;
       }
       (v.hit.material as SpriteMaterial).opacity = f.hitT / 0.12;
-      this.flames(v.flames, f.type === "drone" ? 0 : Math.min(1, Math.hypot(f.vx, f.vy) / 120));
+      if (v.fadeMats.length) {
+        // A cloaked foe is a faint ripple; it shimmers back in when it shows itself.
+        v.fade += ((f.cloaked ? 0.06 : 1) - v.fade) * Math.min(1, 7 * dt);
+        const o = v.fade + (f.cloaked ? Math.sin(this.time * 9 + f.id) * 0.03 : 0);
+        for (const m of v.fadeMats) m.opacity = o;
+      }
+      const shown = v.fade > 0.5;
+      this.flames(v.flames, f.type === "drone" || !shown ? 0 : Math.min(1, Math.hypot(f.vx, f.vy) / 120));
+      for (const fl of v.flames) fl.visible = shown && fl.visible;
     }
     for (const [id, v] of this.foes) {
       if (seen.has(id)) continue;
@@ -786,6 +872,7 @@ export class View {
 
   private syncPlayer(s: GameState, dt: number): void {
     const P = s.player;
+    if (s.progress.ship !== this.playerShip) this.setShip(s.progress.ship);
     const visible = P.dead <= 0 && !P.docked;
     this.playerRoot.visible = visible;
     if (!visible) return;
@@ -796,14 +883,14 @@ export class View {
     this.playerRoot.position.set(P.x, Math.sin(this.time * 1.6) * 0.8, P.y);
     this.playerRoot.rotation.y = -P.a;
     this.player.root.rotation.x = this.playerRoll;
-    if (this.player.turret) this.player.turret.rotation.y = -(P.turretA - P.a);
+    for (const t of this.player.turrets ?? []) t.rotation.y = -(P.turretA - P.a);
     this.flames(this.playerFlames, P.thr);
     this.shieldHit = Math.max(0, this.shieldHit - dt * 2.5);
     (this.shield.material as ShaderMaterial).uniforms.uHit.value = this.shieldHit * 0.7;
     this.shield.visible = P.shield > 0;
     if (P.thr > 0.05 && Math.random() < P.thr) {
-      for (const side of [-1, 1]) {
-        this.tmp.set(-54, 4.2, side * 6.5);
+      for (const fl of this.playerFlames) {
+        this.tmp.copy(fl.position);
         this.player.root.localToWorld(this.tmp);
         const back = -P.a;
         this.particles.emit(
@@ -821,7 +908,7 @@ export class View {
         );
       }
     }
-    const hullRatio = P.hull / (PLAYER.baseHull + (s.progress.level - 1) * PLAYER.hullPerLevel);
+    const hullRatio = P.hull / maxHull(s.progress);
     if (hullRatio < 0.35 && Math.random() < (0.35 - hullRatio) * 3) {
       this.particles.emit(
         P.x,
@@ -935,6 +1022,29 @@ export class View {
       l.visible = Math.sin(this.time * (1.3 + i * 0.4) + i) > 0.5;
     });
     this.hive.rotation.y += dt * 0.02;
+    this.city.rings[0].rotation.y += dt * 0.03;
+    this.city.rings[1].rotation.y -= dt * 0.008;
+    this.city.lights.forEach((l, i) => {
+      if (i < 8) l.visible = Math.sin(this.time * 1.8 + i * 0.8) > -0.3;
+    });
+    this.traffic.update(this.time, this.cam.x, this.cam.z);
+    this.ash?.update(dt, this.cam.x, this.cam.z);
+    const lit = beaconsLit(s.progress);
+    this.beacons.forEach((b, i) => {
+      const on = i < lit;
+      b.lamp.visible = on;
+      b.beam.visible = on;
+      (b.beam.material as SpriteMaterial).opacity = 0.7 + 0.3 * Math.sin(this.time * 1.5 + i);
+      b.dim.visible = !on && Math.sin(this.time * 2 + i) > 0.3;
+      b.ring.rotation.y += dt * (on ? 0.9 : 0.04);
+    });
+    this.forge.dome.visible = !missionDone(s.progress, "3.5");
+    (this.forge.dome.material as ShaderMaterial).uniforms.uTime.value = this.time;
+    this.forge.vents.forEach((v, i) => {
+      (v.material as SpriteMaterial).opacity = 0.55 + 0.45 * Math.sin(this.time * 2.6 + i * 1.3);
+    });
+    const far = clamp((Math.hypot(this.cam.x, this.cam.z) - 7200) / 2400, 0, 1);
+    (this.nebula.material as MeshBasicMaterial).color.copy(this.nebulaBase).lerp(this.nebulaAsh, far);
     for (const p of this.planets) p.body.rotateY(dt * 0.006);
     this.rocks.update(this.time, this.cam.x, this.cam.z, (i) => (s.salvaged.get(i) ?? 0) > s.time);
     const u = (this.dust.material as ShaderMaterial).uniforms;
@@ -949,12 +1059,19 @@ export class View {
     const jumping = !!s.jump && s.jump.phase === "jump";
     const docked = P.docked;
     const port = stationDef(s.port).at;
-    const tx = docked ? port.x : P.x + (jumping ? 0 : P.vx * 0.4);
-    const tz = docked ? port.y : P.y + (jumping ? 0 : P.vy * 0.4);
+    // In a boss fight the frame widens and leans toward the boss, so both ships stay in view.
+    const boss = docked || jumping ? undefined : s.foes.find((f) => f.boss && f.aggro && !f.cloaked);
+    const bd = boss ? Math.hypot(boss.x - P.x, boss.y - P.y) : Infinity;
+    const lean = bd < 900 ? 0.5 : 0;
+    this.bossFrame += ((lean > 0 ? 1 : 0) - this.bossFrame) * Math.min(1, 1.5 * dt);
+    const bx = boss && lean ? (boss.x - P.x) * lean * this.bossFrame : 0;
+    const bz = boss && lean ? (boss.y - P.y) * lean * this.bossFrame : 0;
+    const tx = docked ? port.x : P.x + (jumping ? 0 : P.vx * 0.4) + bx;
+    const tz = docked ? port.y : P.y + (jumping ? 0 : P.vy * 0.4) + bz;
     const k = jumping ? 1 : Math.min(1, 3 * dt);
     this.cam.x += (tx - this.cam.x) * k;
     this.cam.z += (tz - this.cam.z) * k;
-    const want = this.baseDistance() * (docked ? 1.5 : 1);
+    const want = this.baseDistance() * (docked ? (stationDef(s.port).city ? 2.4 : 1.5) : 1 + 0.3 * this.bossFrame);
     this.D += (want - this.D) * Math.min(1, 4 * dt);
     if (docked) this.az += dt * 0.08;
     else this.az += (Math.round(this.az / (Math.PI * 2)) * Math.PI * 2 - this.az) * Math.min(1, 2 * dt);
