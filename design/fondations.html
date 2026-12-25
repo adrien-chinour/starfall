@@ -279,7 +279,7 @@ $('todo').innerHTML=[
  ['Noms','Zones, vaisseaux et ressources : à garder ou à remplacer.'],
  ['Style','Palette indigo, turquoise, corail et formes vectorielles dessinées par le code.'],
  ['Technique','Canvas 2D sans moteur, Preact pour les écrans, sauvegarde locale versionnée.'],
- ['Rythme','Jeu détente : faut-il baisser la pression des ennemis (moins nombreux, moins agressifs) ?']
+ ['Rythme','Ennemis moins nombreux, passifs tant qu\'on ne s\'approche pas : le calme est-il bon, ou trop ?']
 ].map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
 
 /* ---------- flight prototype ---------- */
@@ -336,11 +336,11 @@ const k=l=>1.18**(l-1);
 function spawn(){
  const d0=Math.hypot(P.x,P.y);
  const z=ZONES.indexOf(zoneAt(d0));
- const target=d0<500?0:5+z*4;
+ const target=d0<500?0:3+z*2;
  if(foes.length>=target)return;
  const a=rnd()*6.283,dist=850+rnd()*450,x=P.x+Math.cos(a)*dist,y=P.y+Math.sin(a)*dist,d=Math.hypot(x,y);
  if(d<650)return;
- const lv=levelAt(d),type=rnd()<.55?'drone':'raider',m=k(lv),elite=rnd()<.06;
+ const lv=levelAt(d),type=rnd()<.55?'drone':'raider',m=k(lv),elite=rnd()<.04;
  const hp=(type==='drone'?14:28)*m*(elite?3:1);
  foes.push({type,x,y,vx:0,vy:0,a:0,hp,max:hp,lv,cd:1+rnd(),elite,orb:rnd()<.5?1:-1});
 }
@@ -375,17 +375,19 @@ function step(dt){
   let da=((target-P.a+Math.PI*3)%(Math.PI*2))-Math.PI;P.a+=Math.max(-12*dt,Math.min(12*dt,da));
   P.cd-=dt;
   if(lock&&P.cd<=0){P.cd=.12;const dmg=8*1.1**(P.lv-1),sp=900,s=(rnd()-.5)*.04;for(const o of[-6,6]){const ox=Math.cos(fa+1.57)*o,oy=Math.sin(fa+1.57)*o;bullets.push({x:P.x+ox+Math.cos(fa)*12,y:P.y+oy+Math.sin(fa)*12,vx:Math.cos(fa+s)*sp+P.vx*.5,vy:Math.sin(fa+s)*sp+P.vy*.5,life:.8,team:0,dmg:dmg/2})}}
-  if(time-P.hit>3)P.sh=Math.min(P.ms,P.sh+14*dt);
+  if(time-P.hit>2.5)P.sh=Math.min(P.ms,P.sh+18*dt);
   if(st<240&&P.hull<P.mh){P.hull=Math.min(P.mh,P.hull+30*dt)}
   for(const r of rocks){const dx=P.x-r.x,dy=P.y-r.y,d=Math.hypot(dx,dy),m=r.r*.85+12;if(d<m){const nx=dx/d,ny=dy/d;P.x=r.x+nx*m;P.y=r.y+ny*m;const vn=P.vx*nx+P.vy*ny;if(vn<0){P.vx-=1.6*vn*nx;P.vy-=1.6*vn*ny}}}
  }
  if(Math.floor(time*2)!==Math.floor((time-dt)*2))spawn();
  for(let i=foes.length-1;i>=0;i--){const f=foes[i],dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,m=k(f.lv);
   if(d>2300||P.dead>0&&d>900){foes.splice(i,1);continue}
-  if(f.type==='drone'){const sp=(230+f.lv*4)*(f.elite?1.25:1);f.vx+=(dx/d*sp-f.vx)*2.2*dt;f.vy+=(dy/d*sp-f.vy)*2.2*dt;
-   if(d<26&&!P.dead){hurtPlayer(16*m*(f.elite?2:1));boom(f.x,f.y,C.foe,26,320);foes.splice(i,1);continue}}
-  else{const want=340,rad=(d-want)/d;f.vx+=((dx*rad)*1.4+(-dy/d)*f.orb*140-f.vx)*1.6*dt;f.vy+=((dy*rad)*1.4+(dx/d)*f.orb*140-f.vy)*1.6*dt;
-   f.cd-=dt;if(f.cd<=0&&d<700&&!P.dead){f.cd=1.2+rnd()*.6;const a=Math.atan2(dy,dx),sp=480;for(const s of f.elite?[-.12,0,.12]:[0])bullets.push({x:f.x,y:f.y,vx:Math.cos(a+s)*sp,vy:Math.sin(a+s)*sp,life:1.6,team:1,dmg:6*m})}}
+  if(!f.ag){if(d<(f.type==='drone'?460:520)&&!P.dead){f.ag=true;texts.push({x:f.x,y:f.y-22,t:'!',c:C.foe,life:.8})}
+   else{f.wa=(f.wa??rnd()*6.283)+(rnd()-.5)*dt*2;f.vx+=(Math.cos(f.wa)*40-f.vx)*dt;f.vy+=(Math.sin(f.wa)*40-f.vy)*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a=Math.atan2(f.vy,f.vx);continue}}
+  if(f.type==='drone'){const sp=(170+f.lv*3)*(f.elite?1.25:1);f.vx+=(dx/d*sp-f.vx)*2.2*dt;f.vy+=(dy/d*sp-f.vy)*2.2*dt;
+   if(d<26&&!P.dead){hurtPlayer(10*m*(f.elite?2:1));boom(f.x,f.y,C.foe,26,320);foes.splice(i,1);continue}}
+  else{const want=340,rad=(d-want)/d;f.vx+=((dx*rad)*1.4+(-dy/d)*f.orb*90-f.vx)*1.6*dt;f.vy+=((dy*rad)*1.4+(dx/d)*f.orb*90-f.vy)*1.6*dt;
+   f.cd-=dt;if(f.cd<=0&&d<560&&!P.dead){f.cd=2.2+rnd();const a=Math.atan2(dy,dx),sp=340;for(const s of f.elite?[-.12,0,.12]:[0])bullets.push({x:f.x,y:f.y,vx:Math.cos(a+s)*sp,vy:Math.sin(a+s)*sp,life:1.8,team:1,dmg:4*m})}}
   f.x+=f.vx*dt;f.y+=f.vy*dt;f.a=Math.atan2(f.type==='drone'?f.vy:dy,f.type==='drone'?f.vx:dx);
   for(const r of rocks){const ex=f.x-r.x,ey=f.y-r.y,ed=Math.hypot(ex,ey),mm=r.r*.85+14;if(ed<mm){f.x=r.x+ex/ed*mm;f.y=r.y+ey/ed*mm}}
  }

@@ -112,6 +112,11 @@ et change la façon de jouer.
 | Élite | ennemi normal avec 1 à 2 affixes (« blindé », « rapide », « régénérant »), meilleur butin |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
+**Rythme détente** : peu d'ennemis à la fois (3 dans la Ceinture d'Origine, 2 de plus par zone), et ils restent
+passifs, à dériver, tant que le joueur n'entre pas dans leur rayon de détection (environ 500 u) ; un « ! » signale
+qu'ils l'ont repéré. Tirs ennemis lents et esquivables, cadence basse, bouclier qui se régénère vite. Le joueur
+choisit ses combats ; la difficulté vient de la zone où il s'aventure, pas de la pression constante.
+
 Niveau d'un ennemi = niveau minimal de la zone + part de la distance parcourue dans l'anneau. Butin et XP suivent.
 
 ## Missions
@@ -160,4 +165,3 @@ l'équipement et l'XP sont conservés. Pas de perte définitive.
 1. Le nom des zones, vaisseaux et ressources.
 2. La perte de soute à la mort (alternative : aucune perte, seulement un retour à la station).
 3. Trois missions par jour, ou davantage avec un plafond d'insignes.
-4. Rythme : baisser la pression des ennemis (nombre, agressivité) pour rester un jeu détente.
