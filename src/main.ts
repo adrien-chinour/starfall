@@ -8,7 +8,7 @@ import { createState, maxHull, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, sellScrap } from "./game/station.ts";
 import { Input } from "./input/input.ts";
 import { View } from "./render/view.ts";
-import { clear, load, migrate, save, type Storage } from "./save/save.ts";
+import { clear, load, migrate, save, SAVE_VERSION, type Storage } from "./save/save.ts";
 import { Hud, type UiState } from "./ui/hud.ts";
 import { App, type Actions } from "./ui/screens.tsx";
 import { Store, type Settings } from "./ui/store.ts";
@@ -225,7 +225,12 @@ if (hot?.ready) hot.ready(restoreHot);
 else restoreHot(hot?.data);
 hot?.snapshot?.(() =>
   store.hasSave
-    ? { v: 1, progress: game.progress, hullRatio: game.player.hull / maxHull(game.progress.level), savedAt: 0 }
+    ? {
+        v: SAVE_VERSION,
+        progress: game.progress,
+        hullRatio: game.player.hull / maxHull(game.progress.level),
+        savedAt: 0,
+      }
     : {},
 );
 store.subscribe(() => {
