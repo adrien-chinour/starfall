@@ -18,10 +18,23 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 - Tout changement du schéma de sauvegarde ajoute une migration ; une sauvegarde existante doit toujours se charger.
 - Une règle de jeu modifiée se reporte dans `docs/game-design.md` dans la même PR.
 - Un événement de statistiques ajouté ou modifié se reporte dans `docs/statistiques.md` dans la même PR.
+- Une PR qui touche au gameplay ou au rendu montre des captures des ajouts dans sa description (bureau, et mobile si
+  l'interface change) : skill `essai-jeu`, images sur la branche orpheline `captures`.
+
+## Skills du projet
+
+Dans `.claude/skills/` :
+
+- `essai-jeu` : build local, Chrome piloté par Playwright (`scripts/essai/kit.ts`), captures pour la PR.
+- `deployer-prod` : déploiement Coolify après une fusion, vérifications du site, notes.
+- `ajouter-contenu` : liste de contrôle pour un ennemi, une mission, un chapitre, un vaisseau, une station ou un
+  changement de sauvegarde.
 
 ## Workflow agent
 
 - **Mode** : poc.
-- **Vérification** : `vp run qa`, puis `vp build` et un essai dans le navigateur pour tout changement de rendu.
+- **Vérification** : `vp run qa`, puis `vp build` et un essai dans le navigateur (skill `essai-jeu`) pour tout
+  changement de rendu ou de gameplay.
+- **Modèles** : `.github/pull_request_template.md`.
 - **Branches** : `issue/<n>-<slug>` sur `main`, worktree dans `~/code/.worktrees/starfall/<branche>`.
 - **Fusion** : le mainteneur.

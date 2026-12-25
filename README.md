@@ -19,7 +19,11 @@ vp run qa       # format, lint, types, tests
 vp build        # version statique dans dist/
 ```
 
-Pour déboguer, `window.starfall` expose l'état de la partie, la vue et les actions des écrans.
+Pour déboguer, `window.starfall` expose l'état de la partie, la vue, les actions des écrans et `spawn` (fait
+apparaître un ennemi).
+
+Essai dans le navigateur et captures : `scripts/essai/kit.ts` (Playwright et le Chrome de la machine), par exemple
+`vp build`, `vp preview --port 4173`, puis `node scripts/essai/exemple.ts` (captures dans `/tmp/starfall-essai`).
 
 Serveur (jeu et sauvegarde en ligne) : `vp build` puis `vp run serve`, sur <http://localhost:3000>, base SQLite
 dans `data/`. Image de production : `docker build -t starfall .` puis

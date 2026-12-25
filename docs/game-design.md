@@ -304,7 +304,8 @@ Varek, sur le « Brasier », a trois phases. Il tire en éventail de sept traits
 s'éloigne pas à plus de 1 100 u de la Forge. Phase 1 : un obus lent et lourd (triple dégâts) toutes les 5 s.
 Sous 60 % de sa coque : il s'occulte 3,5 s en appelant jusqu'à trois chasseurs furtifs, puis réapparaît dans un
 anneau de seize traits. Sous 30 % : il tire des spirales de deux traits toutes les 0,1 s pendant 2,6 s, avec 1,8 s de
-répit. Pendant un combat de boss, la caméra recule et se centre entre le joueur et le boss.
+répit. Pendant un combat de boss (boss engagé à moins de 900 u), la caméra recule et se centre entre le joueur et le
+boss, et le panneau Navigation replie ses lignes de saut ; la carte du système permet toujours de sauter.
 
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
