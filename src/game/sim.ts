@@ -6,6 +6,8 @@ import { stepBolts, stepLoot } from "./combat.ts";
 import { spawnBoss, spawnFoes, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
+import { nearestWreck, startSalvage, stepSalvage } from "./salvage.ts";
+import { stepSites } from "./sites.ts";
 import type { GameState, OrderType } from "./state.ts";
 import { requestDock, respawn, undock } from "./station.ts";
 
@@ -19,8 +21,12 @@ export interface Command {
   jump?: DestId;
   dock?: boolean;
   undock?: boolean;
-  /** Gamepad: orbit the nearest foe. */
+  /** Gamepad: orbit the nearest foe, or salvage the nearest wreck when no foe is near. */
   lockNearest?: boolean;
+  /** Index of a wreck to salvage. */
+  salvage?: number;
+  /** Salvage the nearest wreck within reach. */
+  salvageNearest?: boolean;
 }
 
 export const STEP = 1 / 60;
@@ -35,8 +41,9 @@ function applyCommand(s: GameState, cmd: Command): void {
   }
   if (cmd.dest !== undefined) {
     s.order = null;
-    s.dockOnArrival = false;
+    s.dockOnArrival = null;
     s.steering = false;
+    s.salvage = null;
     s.dest = cmd.dest;
   }
   if (cmd.steer !== undefined) steer(s, cmd.steer);
@@ -55,6 +62,12 @@ function applyCommand(s: GameState, cmd: Command): void {
       }
     }
     if (id !== null) setOrder(s, "orbit", id);
+    else cmd.salvageNearest = true;
+  }
+  if (cmd.salvage !== undefined) startSalvage(s, cmd.salvage);
+  if (cmd.salvageNearest) {
+    const w = nearestWreck(s, 320);
+    if (w !== null) startSalvage(s, w);
   }
   if (cmd.jump) startJump(s, cmd.jump);
   if (cmd.dock) requestDock(s);
@@ -63,7 +76,11 @@ function applyCommand(s: GameState, cmd: Command): void {
 function checkWorld(s: GameState): void {
   const pl = s.player;
   for (const D of DESTINATIONS) {
-    if (!s.progress.known[D.id] && Math.hypot(pl.x - D.at.x, pl.y - D.at.y) < JUMP.discoverRadius) {
+    if (
+      !s.progress.known[D.id] &&
+      (Math.hypot(pl.x - D.at.x, pl.y - D.at.y) < JUMP.discoverRadius ||
+        Math.hypot(pl.x - D.near.x, pl.y - D.near.y) < D.reveal)
+    ) {
       s.progress.known[D.id] = true;
       s.events.push({ type: "discover", dest: D.id });
     }
@@ -87,10 +104,12 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   } else {
     applyCommand(s, cmd);
     stepPlayer(s, dt);
+    stepSalvage(s, dt);
     checkWorld(s);
   }
   const active = pl.dead <= 0 && !pl.docked;
   if (active) spawnBoss(s);
+  stepSites(s);
   if (active && !s.jump && Math.floor(s.time / WORLD.spawnEvery) !== Math.floor(before / WORLD.spawnEvery))
     spawnFoes(s);
   stepFoes(s, dt);

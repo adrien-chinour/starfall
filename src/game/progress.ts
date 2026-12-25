@@ -1,5 +1,5 @@
 import { gradeAt } from "../data/grades.ts";
-import { QUEST, type Mission, type MissionKind } from "../data/quest.ts";
+import { CHAPTERS, QUEST, type Mission, type MissionKind } from "../data/quest.ts";
 import { xpNeeded } from "../data/tuning.ts";
 import { maxHull, maxShield, type GameState, type Progress } from "./state.ts";
 
@@ -41,12 +41,25 @@ function completeMission(s: GameState, m: Mission): void {
   p.credits += m.credits;
   p.insignes += m.insignes;
   s.events.push({ type: "questDone", index });
+  if (m.unlock === "beam" && !p.beam) {
+    p.beam = true;
+    s.events.push({ type: "unlock", what: "beam" });
+  }
   gainXp(s, m.xp);
   const next = QUEST[p.questIndex];
-  if (!next) s.events.push({ type: "chapterDone" });
-  else if (p.level >= next.level) s.events.push({ type: "toast", text: `Nouvelle mission : ${next.id} ${next.name}` });
+  if (!next || next.chapter !== m.chapter) s.events.push({ type: "chapterDone", chapter: m.chapter });
+  if (!next) return;
+  if (next.chapter !== m.chapter)
+    s.events.push({ type: "toast", text: `Chapitre ${next.chapter} : ${CHAPTERS[next.chapter - 1].name}` });
+  if (p.level >= next.level) s.events.push({ type: "toast", text: `Nouvelle mission : ${next.id} ${next.name}` });
   else s.events.push({ type: "toast", text: `Prochaine mission : niveau ${next.level} requis` });
 }
+
+/** Chapter of the current mission, or of the last one when the quest is over. */
+export const currentChapter = (p: Progress): number => (QUEST[p.questIndex] ?? QUEST[QUEST.length - 1]).chapter;
+
+/** True when every mission written so far is done. */
+export const questOver = (p: Progress): boolean => p.questIndex >= QUEST.length;
 
 /** Advances the active mission when an event of its kind happens. */
 export function questEvent(s: GameState, kind: MissionKind, v = 1): void {

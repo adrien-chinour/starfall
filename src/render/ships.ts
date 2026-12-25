@@ -1,4 +1,4 @@
-import type { Group, Object3D, Texture } from "three";
+import { Group, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import type { Rng } from "../core/rng.ts";
 import { FOES, PLAYER } from "../data/tuning.ts";
 import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2 } from "./kit.ts";
@@ -486,7 +486,316 @@ export function buildRaider(flameTex: Texture, variant: "base" | "elite" | "boss
   return { root };
 }
 
-export type FoeModelKey = "drone" | "droneElite" | "raider" | "raiderElite" | "boss";
+/** Dark chitin of the swarm, spotted, with acid-green veins. */
+export function chitinTextures(seed: number): { map: Texture; emissive: Texture } {
+  return hullTextures(
+    "chitin",
+    seed,
+    (c, rng: Rng) => {
+      c.fillStyle = "rgba(120,60,150,.35)";
+      for (let i = 0; i < 40; i++) dot(c, (rng() - 0.5) * 120, (rng() - 0.5) * 120, 0.8 + rng() * 2.4);
+      c.fillStyle = "rgba(6,2,10,.5)";
+      for (let i = 0; i < 30; i++) dot(c, (rng() - 0.5) * 120, (rng() - 0.5) * 120, 0.5 + rng() * 1.4);
+    },
+    (c, rng: Rng) => {
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + rng() * 0.3;
+        const pts: P2[] = [];
+        for (let j = 0; j < 6; j++) {
+          const r = 6 + j * 9;
+          pts.push([Math.cos(a + Math.sin(j * 1.7 + i) * 0.25) * r, Math.sin(a + Math.sin(j * 1.7 + i) * 0.25) * r]);
+        }
+        line(c, pts, 0.5);
+      }
+    },
+  );
+}
+
+const chitinMats = (seed: number, elite: boolean) =>
+  shipMaterials({
+    ...chitinTextures(seed),
+    accent: elite ? 0xc8902e : 0x4a2a5a,
+    glow: 0xb8ff3a,
+    hot: 0xd8ff6a,
+    glass: 0x2a4a08,
+  });
+
+/** Swarm drone: insect-like body, swept wing blades, two acid eyes, a sting. */
+export function buildSwarm(flameTex: Texture, elite: boolean): ShipModel {
+  const mats = chitinMats(elite ? 141 : 137, elite);
+  const k = new Kit();
+  k.ball(8, 0, 6, 13, "hull", 0.62);
+  k.ball(-16, 0, 5, 15, "dark", 0.55);
+  k.ball(27, 0, 6, 8, "accent", 0.7);
+  k.ball(33, -4, 8.5, 2.6, "glow");
+  k.ball(33, 4, 8.5, 2.6, "glow");
+  k.pair(
+    [
+      [30, 3],
+      [50, 10],
+      [46, 3.5],
+      [34, 1.5],
+    ],
+    3,
+    2,
+    "metal",
+    0.3,
+  );
+  k.pair(
+    [
+      [16, 8],
+      [-12, 48],
+      [-24, 46],
+      [2, 9],
+    ],
+    9,
+    0.8,
+    "glass",
+    0.3,
+  );
+  k.pair(
+    [
+      [4, 8],
+      [-30, 36],
+      [-40, 31],
+      [-8, 8],
+    ],
+    7,
+    0.8,
+    "glass",
+    0.3,
+  );
+  k.box(-30, -4, 0, 2.4, 12.5, 1, "glow");
+  k.tube(-46, -28, 0, 5, 1.1, "metal", 8, 3);
+  const root = k.build(mats, flameMaterial(flameTex, 0xb8ff3a), (FOES.swarm.length / 100) * (elite ? 1.3 : 1));
+  return { root };
+}
+
+/** Abandoned colonial turret: fixed hexagonal base, turning twin-barrel head (named « head »). */
+export function buildTurret(flameTex: Texture): ShipModel {
+  const tx = hullTextures(
+    "wreck",
+    171,
+    (c) => {
+      c.fillStyle = "rgba(233,182,90,.55)";
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        c.fillRect(Math.cos(a) * 38 - 2, Math.sin(a) * 38 - 2, 4, 4);
+      }
+    },
+    (c) => {
+      c.beginPath();
+      c.arc(0, 0, 24, 0, Math.PI * 2);
+      c.lineWidth = 0.6;
+      c.stroke();
+    },
+  );
+  const mats = shipMaterials({ ...tx, accent: 0x6a5a40, glow: 0xff7832, hot: 0xff9a4a, glass: 0x5a1a08 });
+  const flame = flameMaterial(flameTex, 0xff7832);
+  const base = new Kit();
+  const hex: P2[] = Array.from({ length: 6 }, (_, i) => [
+    Math.cos((i * Math.PI) / 3) * 46,
+    Math.sin((i * Math.PI) / 3) * 46,
+  ]);
+  base.slab(hex, -8, 6, "dark", 1.2);
+  base.post(0, 0, -2, 9, 30, "hull", 18, 26);
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3 + Math.PI / 6;
+    base.slab(
+      rotate(
+        [
+          [26, -4],
+          [52, -3],
+          [52, 3],
+          [26, 4],
+        ],
+        a,
+      ),
+      -12,
+      6,
+      "metal",
+      0.5,
+    );
+    const [lx, ly] = rotate([[40, 0]], a + Math.PI / 3)[0];
+    base.ball(lx, ly, -1, 2.2, "glow");
+  }
+  const head = new Kit();
+  head.post(0, 0, 7, 8, 22, "metal", 14, 20);
+  head.slab(
+    sym([
+      [26, 0],
+      [18, 15],
+      [-14, 18],
+      [-22, 10],
+      [-22, 0],
+    ]),
+    13,
+    9,
+    "accent",
+    1.2,
+  );
+  for (const y of [-6, 6]) {
+    head.tube(18, 66, y, 17.5, 2.8, "metal", 10);
+    head.tube(56, 68, y, 17.5, 3.6, "dark", 10);
+    head.tube(68, 69, y, 17.5, 2.2, "hot", 10);
+  }
+  head.box(-12, 8, 0, 5, 22.6, 1.4, "glow");
+  head.ball(20, 0, 21, 3, "red");
+  const b = base.build(mats, flame, 1);
+  const h = head.build(mats, flame, 1);
+  h.name = "head";
+  const root = new Group();
+  root.add(b, h);
+  root.scale.setScalar(FOES.turret.length / 100);
+  return { root, turret: h };
+}
+
+/** Swarm nest: chitin dome among pods, radiating spines, glowing pores and core. */
+export function buildNest(flameTex: Texture): ShipModel {
+  const mats = chitinMats(151, false);
+  const k = new Kit();
+  k.ball(0, 0, -4, 40, "dark", 0.5);
+  k.ball(0, 0, 6, 27, "hull", 0.6);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3;
+    const r = 40 + (i % 2) * 6;
+    k.ball(Math.cos(a) * r, Math.sin(a) * r, -4, 13 + (i % 3) * 2, i % 2 ? "hull" : "accent", 0.7);
+    k.ball(Math.cos(a) * r, Math.sin(a) * r, 5, 3.6, "glow");
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    k.slab(
+      rotate(
+        [
+          [34, -4.5],
+          [78 + (i % 3) * 6, 0],
+          [34, 4.5],
+        ],
+        a,
+      ),
+      -8,
+      3,
+      "metal",
+      0.4,
+    );
+  }
+  k.ball(0, 0, 20, 9, "glow", 0.8);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    k.ball(Math.cos(a) * 16, Math.sin(a) * 16, 14, 2.6, "glow");
+  }
+  const root = k.build(mats, flameMaterial(flameTex, 0xb8ff3a), FOES.nest.length / 100);
+  return { root };
+}
+
+/** Queen of the swarm: wide manta carapace, mandibles, segmented abdomen, wing blades, burning core. */
+export function buildQueen(flameTex: Texture): ShipModel {
+  const mats = shipMaterials({
+    ...chitinTextures(163),
+    accent: 0x7a2e9a,
+    glow: 0xb8ff3a,
+    hot: 0xff5ad8,
+    glass: 0x3a6a10,
+  });
+  for (const m of [mats.hull, mats.dark, mats.accent]) (m as MeshStandardMaterial).emissiveIntensity = 0.6;
+  const k = new Kit();
+  k.slab(
+    sym([
+      [56, 0],
+      [44, 10],
+      [24, 22],
+      [2, 40],
+      [-20, 48],
+      [-34, 40],
+      [-30, 22],
+      [-44, 12],
+      [-60, 6],
+      [-64, 0],
+    ]),
+    0,
+    7,
+    "dark",
+    1.4,
+  );
+  k.slab(
+    sym([
+      [48, 0],
+      [36, 8],
+      [16, 16],
+      [-8, 22],
+      [-30, 14],
+      [-50, 6],
+      [-54, 0],
+    ]),
+    7,
+    6,
+    "hull",
+    1.2,
+  );
+  k.ball(46, 0, 10, 12, "accent", 0.7);
+  for (const [x, y, r] of [
+    [56, -6, 3],
+    [56, 6, 3],
+    [52, -11, 1.8],
+    [52, 11, 1.8],
+  ] as const)
+    k.ball(x, y, 14, r, "glow");
+  k.pair(
+    [
+      [50, 8],
+      [80, 20],
+      [76, 10],
+      [56, 4],
+    ],
+    4,
+    3,
+    "metal",
+    0.5,
+  );
+  for (let i = 0; i < 4; i++) k.ball(-30 - i * 12, 0, 10, 14 - i * 2.5, i % 2 ? "hull" : "dark", 0.6);
+  k.ball(0, 0, 17, 9, "glow", 0.6);
+  k.box(-52, 30, 0, 3, 14.5, 1.2, "glow");
+  k.pair(
+    [
+      [20, 22],
+      [-20, 72],
+      [-42, 68],
+      [-6, 26],
+    ],
+    9,
+    1.2,
+    "glass",
+    0.4,
+  );
+  k.pair(
+    [
+      [0, 26],
+      [-50, 58],
+      [-62, 50],
+      [-20, 26],
+    ],
+    8,
+    1.2,
+    "glass",
+    0.4,
+  );
+  for (let i = 0; i < 5; i++) k.post(-34 + i * 14, 0, 13, 10, 3, "metal", 6, 0);
+  for (const y of [-30, 30]) k.ball(-6, y, 8, 4, "hot");
+  const root = k.build(mats, flameMaterial(flameTex, 0xb8ff3a), FOES.queen.length / 100);
+  return { root };
+}
+
+export type FoeModelKey =
+  | "drone"
+  | "droneElite"
+  | "raider"
+  | "raiderElite"
+  | "boss"
+  | "swarm"
+  | "swarmElite"
+  | "turret"
+  | "nest"
+  | "queen";
 
 export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipModel> {
   return {
@@ -495,5 +804,10 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
     raider: buildRaider(flameTex, "base"),
     raiderElite: buildRaider(flameTex, "elite"),
     boss: buildRaider(flameTex, "boss"),
+    swarm: buildSwarm(flameTex, false),
+    swarmElite: buildSwarm(flameTex, true),
+    turret: buildTurret(flameTex),
+    nest: buildNest(flameTex),
+    queen: buildQueen(flameTex),
   };
 }

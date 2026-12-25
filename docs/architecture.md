@@ -22,11 +22,12 @@ Statut : **en vigueur** depuis la version 0.1 (jalon 1, 2026-12-25).
 src/
   core/      maths, RNG à graine (mulberry32)
   data/      contenu typé : zones, grades, quête et destinations, réglages chiffrés (tuning.ts)
-  game/      simulation : état, pilotage, ordres, saut, combat, IA, butin, quête, station
+  game/      simulation : état, monde (graine, grille des rochers), pilotage, ordres, saut, combat, IA, sites
+             (tourelles, nids), récupération, cibles de quête, butin, quête, stations
   save/      sauvegarde versionnée et migrations
   render/    Three.js : vue et caméra, kit de construction des vaisseaux, décor, effets, textures procédurales
   input/     souris, toucher, clavier, manette → commandes
-  ui/        HUD canvas, écrans Preact, store des écrans
+  ui/        HUD canvas, carte du système, écrans Preact, store des écrans
   audio/     sons procéduraux
   main.ts    assemblage et boucle
 ```
@@ -77,12 +78,21 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 - Sauvegarde à l'amarrage, au décollage, à chaque mission ou niveau, toutes les 10 s et quand la page est masquée.
 - Plus tard : export et import d'un fichier, puis sauvegarde serveur derrière la même interface.
 
+## Monde et performances
+
+- `game/world.ts` génère le décor à partir d'une graine : astéroïdes, nuages d'épaves, coques géantes, le
+  « Vigilant », emplacements des tourelles et des nids. Une grille de cases de 256 u (`buildGrid`, `rocksNear`)
+  limite les collisions et les tirs aux rochers proches.
+- `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
+  au-delà de 2 600 u et gère leur retour après destruction.
+- `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
+
 ## Hébergement
 
-Site statique (`vp build` → `dist/`). Choix de l'hébergeur au premier déploiement (Coolify ou o2switch, déjà
-utilisés).
+Site statique (`vp build` → `dist/`), servi par nginx dans une image Docker (`Dockerfile`, `nginx.conf`) : cache
+long sur `assets/` (noms hachés), aucun cache sur `index.html`. Déployé par Coolify, projet Starfall, sur
+<https://starfall.chinour.fr>.
 
 ## À valider
 
-1. Un hébergeur pour une URL publique stable.
-2. Le budget de performance sur téléphone d'entrée de gamme (mesure à faire sur un vrai appareil).
+1. Le budget de performance sur téléphone d'entrée de gamme (mesure à faire sur un vrai appareil).

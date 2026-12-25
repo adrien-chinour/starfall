@@ -247,6 +247,30 @@ export class Sound {
         case "discover":
           [784, 1046].forEach((f, i) => this.tone("sine", f, f, 0.2, 0.1, i * 0.1));
           break;
+        case "brood":
+          if (this.throttle("brood", 0.4)) {
+            this.tone("sawtooth", 180, 90, 0.35, 0.06);
+            this.burst(0.3, 0.08, 900, 200);
+          }
+          break;
+        case "bossPhase":
+          if (e.phase === 3) break;
+          this.tone("sawtooth", 90, 40, 1.4, 0.22);
+          this.tone("square", 140, 70, 1, 0.08, 0.1);
+          this.burst(1, 0.25, 1600, 80);
+          break;
+        case "salvageDone":
+          [988, 1318, 1760].forEach((f, i) => this.tone("sine", f, f, 0.16, 0.08, i * 0.06));
+          if (e.blackbox) [523, 784, 1046].forEach((f, i) => this.tone("triangle", f, f, 0.4, 0.1, 0.25 + i * 0.12));
+          break;
+        case "unlock":
+          [440, 660, 880, 1320].forEach((f, i) => this.tone("sine", f, f, 0.22, 0.1, i * 0.08));
+          break;
+        case "chapterDone":
+          [392, 523, 659, 784, 1046, 1318].forEach((f, i) =>
+            this.tone("triangle", f, f * 1.002, 0.5, 0.09, 0.4 + i * 0.13),
+          );
+          break;
         default:
           break;
       }

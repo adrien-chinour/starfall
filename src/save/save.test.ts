@@ -30,6 +30,25 @@ describe("save", () => {
     expect(m.progress.known.sigma).toBe(true);
   });
 
+  it("migrates a version 1 save to chapter 2 without losing progress", () => {
+    const v1 = {
+      v: 1,
+      hullRatio: 0.8,
+      savedAt: 5,
+      progress: { ...newProgress(), level: 5, questIndex: 5, credits: 900, known: { origin: true, sigma: true } },
+    };
+    const m = migrate(JSON.parse(JSON.stringify(v1)) as Record<string, unknown>);
+    expect(m.v).toBe(2);
+    expect(m.progress.level).toBe(5);
+    expect(m.progress.credits).toBe(900);
+    expect(m.progress.questIndex).toBe(5);
+    expect(m.progress.known).toEqual({ origin: true, sigma: true, kappa: false, vigilant: false });
+    expect(m.progress.parts).toBe(0);
+    expect(m.progress.beam).toBe(false);
+    expect(m.progress.home).toBe("origin");
+    expect(m.hullRatio).toBe(0.8);
+  });
+
   it("ignores a corrupted save", () => {
     const st = memory();
     st.setItem(SAVE_KEY, "{oops");

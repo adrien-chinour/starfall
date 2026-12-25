@@ -1,13 +1,11 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
-import { RELAY, STATION } from "../data/quest.ts";
-import { FOES, foeScale, STATION_RULES, WORLD } from "../data/tuning.ts";
+import { STATIONS } from "../data/quest.ts";
+import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
-import { hurtPlayer, makeFoe } from "./combat.ts";
+import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
 import type { Foe, GameState } from "./state.ts";
-import { rockRadius } from "./world.ts";
-
-const STATION_GUARD = 520;
+import { rockRadius, rocksNear } from "./world.ts";
 
 export function seedFoes(s: GameState): void {
   for (const [x, y, t] of [
@@ -19,44 +17,95 @@ export function seedFoes(s: GameState): void {
   }
 }
 
-/** Keeps a few foes around the player, more in outer rings, none near the station. */
+/** Distance to the nearest station. */
+export const stationDistance = (x: number, y: number): number =>
+  Math.min(...STATIONS.map((st) => Math.hypot(x - st.at.x, y - st.at.y)));
+
+/** Share of the roaming budget a foe takes: a swarm drone counts for a quarter, posts and broods for nothing. */
+const weight = (f: Foe): number => (f.boss || f.site >= 0 || f.type === "nest" ? 0 : f.type === "swarm" ? 0.25 : 1);
+
+/** Keeps a few roaming foes around the player, more in outer rings, none near a station. */
 export function spawnFoes(s: GameState): void {
   const pl = s.player;
   const d0 = Math.hypot(pl.x, pl.y);
-  const target = d0 < 500 ? 0 : 3 + zoneIndexAt(d0) * 2;
-  if (s.foes.filter((f) => !f.boss).length >= target) return;
+  const zone = zoneIndexAt(d0);
+  const target = stationDistance(pl.x, pl.y) < 500 ? 0 : 3 + zone * 2;
+  if (s.foes.reduce((n, f) => n + weight(f), 0) >= target) return;
   const a = s.rng() * TAU;
   const r = WORLD.spawnMin + s.rng() * WORLD.spawnSpread;
   const x = pl.x + Math.cos(a) * r;
   const y = pl.y + Math.sin(a) * r;
   const d = Math.hypot(x, y);
-  if (d < WORLD.safeRadius) return;
-  s.foes.push(
-    makeFoe(
-      s,
-      s.rng() < 0.55 ? "drone" : "raider",
-      x,
-      y,
-      levelAt(d),
-      s.rng() < WORLD.eliteChance * (1 + zoneIndexAt(d)),
-    ),
-  );
+  if (stationDistance(x, y) < WORLD.safeRadius) return;
+  const lv = levelAt(d);
+  const elite = s.rng() < WORLD.eliteChance * (1 + zoneIndexAt(d));
+  const roll = s.rng();
+  if (zoneIndexAt(d) >= 1 && roll < 0.35) {
+    spawnSwarm(s, x, y, lv, 4 + (lv >= 9 ? 1 : 0), elite);
+    return;
+  }
+  const droneShare = zoneIndexAt(d) >= 1 ? 0.65 : 0.55;
+  s.foes.push(makeFoe(s, roll < droneShare ? "drone" : "raider", x, y, lv, elite));
+}
+
+/** A pack of swarm drones around (x, y); one of them may be an elite. */
+export function spawnSwarm(s: GameState, x: number, y: number, lv: number, count: number, elite = false): Foe[] {
+  const pack = s.nextId;
+  const out: Foe[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * TAU;
+    const f = makeFoe(s, "swarm", x + Math.cos(a) * 36, y + Math.sin(a) * 36, lv, elite && i === 0);
+    f.pack = pack;
+    f.hx = x;
+    f.hy = y;
+    f.cd = 1 + s.rng() * 3;
+    s.foes.push(f);
+    out.push(f);
+  }
+  return out;
 }
 
 export function spawnBoss(s: GameState): void {
   const m = activeMission(s.progress);
   const pl = s.player;
-  if (!m || m.kind !== "boss" || pl.dead > 0 || s.foes.some((f) => f.boss)) return;
-  if (Math.hypot(pl.x - RELAY.x, pl.y - RELAY.y) > 1100) return;
-  const f = makeFoe(s, "raider", RELAY.x + 170, RELAY.y - 120, 5, true);
+  if (!m?.boss || pl.dead > 0 || s.foes.some((f) => f.boss)) return;
+  const B = m.boss;
+  if (Math.hypot(pl.x - B.at.x, pl.y - B.at.y) > B.trigger) return;
+  const f = makeFoe(s, B.kind, B.at.x, B.at.y, B.level, B.elite);
   f.boss = true;
-  f.name = "Croc";
-  f.hp = f.max = f.hp * 1.6;
+  f.name = B.name;
+  f.affixes = [];
+  f.hp = f.max = f.hp * B.hp;
+  f.t2 = 6;
   s.foes.push(f);
   s.events.push({ type: "bossSpawn", id: f.id });
 }
 
+const speedOf = (f: Foe): number => (hasAffix(f, "fast") ? AFFIXES.fast.speed : 1);
+const cooldownOf = (f: Foe): number => (hasAffix(f, "fast") ? AFFIXES.fast.cooldown : 1);
+
 function wander(s: GameState, f: Foe, dt: number): void {
+  if (isStatic(f)) {
+    f.vx = f.vy = 0;
+    if (f.type === "nest") f.a += dt * 0.15;
+    return;
+  }
+  if (f.type === "swarm") {
+    // Idle swarms circle their home together.
+    const ang = Math.atan2(f.y - f.hy, f.x - f.hx) + f.orbit * 0.9;
+    const tx = f.hx + Math.cos(ang) * 50;
+    const ty = f.hy + Math.sin(ang) * 50;
+    f.vx += ((tx - f.x) * 1.5 - f.vx) * 2 * dt;
+    f.vy += ((ty - f.y) * 1.5 - f.vy) * 2 * dt;
+    f.a = Math.atan2(f.vy, f.vx);
+    return;
+  }
+  if (f.boss) {
+    f.vx += ((f.hx - f.x) * 0.3 - f.vx) * dt;
+    f.vy += ((f.hy - f.y) * 0.3 - f.vy) * dt;
+    f.a += dt * 0.2;
+    return;
+  }
   f.wander += (s.rng() - 0.5) * dt * 2;
   f.vx += (Math.cos(f.wander) * 30 - f.vx) * dt;
   f.vy += (Math.sin(f.wander) * 30 - f.vy) * dt;
@@ -65,7 +114,7 @@ function wander(s: GameState, f: Foe, dt: number): void {
 
 /** Returns true when the drone rammed the player and must be removed. */
 function droneAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): boolean {
-  const sp = (FOES.drone.speed + f.lv * 2) * (f.elite ? 1.2 : 1);
+  const sp = (FOES.drone.speed + f.lv * 2) * (f.elite ? 1.2 : 1) * speedOf(f);
   f.vx += ((dx / d) * sp - f.vx) * 1.6 * dt;
   f.vy += ((dy / d) * sp - f.vy) * 1.6 * dt;
   f.a += dt * 3;
@@ -77,30 +126,178 @@ function droneAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   return false;
 }
 
+function shoot(s: GameState, f: Foe, a: number, speed: number, dmg: number, life = 2.4, from = 22): void {
+  s.bolts.push({
+    x: f.x + Math.cos(a) * from,
+    y: f.y + Math.sin(a) * from,
+    vx: Math.cos(a) * speed,
+    vy: Math.sin(a) * speed,
+    life,
+    dmg,
+    hostile: true,
+  });
+}
+
 function raiderAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
   const R = FOES.raider;
   const rad = (d - R.keep) / d;
-  f.vx += (dx * rad * 1.1 + (-dy / d) * f.orbit * 60 - f.vx) * 1.2 * dt;
-  f.vy += (dy * rad * 1.1 + (dx / d) * f.orbit * 60 - f.vy) * 1.2 * dt;
+  const sp = speedOf(f);
+  f.vx += ((dx * rad * 1.1 + (-dy / d) * f.orbit * 60) * sp - f.vx) * 1.2 * dt;
+  f.vy += ((dy * rad * 1.1 + (dx / d) * f.orbit * 60) * sp - f.vy) * 1.2 * dt;
   const aim = Math.atan2(dy, dx);
   f.a += clamp(angDiff(aim, f.a), -2.2 * dt, 2.2 * dt);
   f.cd -= dt;
   if (f.cd > 0 || d > R.fireRange || s.player.dead > 0 || Math.abs(angDiff(aim, f.a)) > 0.3) return;
-  f.cd = (f.boss ? 1.8 : 2.6) + s.rng() * 1.2;
+  f.cd = ((f.boss ? 1.8 : 2.6) + s.rng() * 1.2) * cooldownOf(f);
   const spread = f.elite ? [-0.12, 0, 0.12] : [0];
-  for (const o of spread) {
-    const a = f.a + o;
+  for (const o of spread) shoot(s, f, f.a + o, R.boltSpeed, R.bolt * foeScale(f.lv));
+  s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
+}
+
+/** Swarm drone: circles the player, then dives through it in turns and comes back around. */
+function swarmAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const S = FOES.swarm;
+  const sp = speedOf(f) * (f.elite ? 1.15 : 1);
+  const pl = s.player;
+  f.cd -= dt;
+  if (f.mode === 0) {
+    const ang = Math.atan2(-dy, -dx) + f.orbit * 0.7;
+    const ring = S.ring + Math.sin(s.time * 1.7 + f.wander) * 24;
+    const tx = pl.x + Math.cos(ang) * ring;
+    const ty = pl.y + Math.sin(ang) * ring;
+    const ex = tx - f.x;
+    const ey = ty - f.y;
+    const ed = Math.hypot(ex, ey) || 1;
+    const want = Math.min(S.speed * sp, ed * 3);
+    f.vx += ((ex / ed) * want - f.vx) * 3 * dt;
+    f.vy += ((ey / ed) * want - f.vy) * 3 * dt;
+    if (f.cd <= 0 && d < 280 && pl.dead <= 0) {
+      f.mode = 1;
+      f.cd = 1.2;
+    }
+  } else {
+    f.vx += ((dx / d) * S.dive * sp - f.vx) * 5 * dt;
+    f.vy += ((dy / d) * S.dive * sp - f.vy) * 5 * dt;
+    if (d < 18 && pl.dead <= 0) {
+      hurtPlayer(s, S.contact * foeScale(f.lv) * (f.elite ? 2 : 1));
+      f.mode = 0;
+      f.cd = (2.6 + s.rng() * 2) * cooldownOf(f);
+      f.vx = (-dx / d) * 160;
+      f.vy = (-dy / d) * 160;
+      f.orbit = f.orbit === 1 ? -1 : 1;
+    } else if (f.cd <= 0) {
+      f.mode = 0;
+      f.cd = (2 + s.rng() * 2) * cooldownOf(f);
+    }
+  }
+  f.a = Math.atan2(f.vy, f.vx);
+}
+
+/** Abandoned turret: turns slowly towards the player and fires pairs of heavy bolts. */
+function turretAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const T = FOES.turret;
+  f.vx = f.vy = 0;
+  const aim = Math.atan2(dy, dx);
+  f.a += clamp(angDiff(aim, f.a), -1.3 * dt, 1.3 * dt);
+  f.cd -= dt;
+  if (f.cd > 0 || d > T.fireRange || s.player.dead > 0 || Math.abs(angDiff(aim, f.a)) > 0.12) return;
+  f.cd = T.cooldown + s.rng() * 0.8;
+  const px = -Math.sin(f.a) * 6;
+  const py = Math.cos(f.a) * 6;
+  for (const side of [-1, 1]) {
     s.bolts.push({
-      x: f.x + Math.cos(f.a) * 22,
-      y: f.y + Math.sin(f.a) * 22,
-      vx: Math.cos(a) * R.boltSpeed,
-      vy: Math.sin(a) * R.boltSpeed,
-      life: 2.4,
-      dmg: R.bolt * foeScale(f.lv),
+      x: f.x + Math.cos(f.a) * 30 + px * side,
+      y: f.y + Math.sin(f.a) * 30 + py * side,
+      vx: Math.cos(f.a) * T.boltSpeed,
+      vy: Math.sin(f.a) * T.boltSpeed,
+      life: 2.6,
+      dmg: T.bolt * foeScale(f.lv),
       hostile: true,
     });
   }
   s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
+}
+
+const broodOf = (s: GameState, f: Foe): number => s.foes.reduce((n, o) => n + (o.pack === f.id ? 1 : 0), 0);
+
+function hatch(s: GameState, f: Foe, count: number): void {
+  for (let i = 0; i < count; i++) {
+    const a = s.rng() * TAU;
+    const r = foeRadius(f) + 8;
+    const c = makeFoe(s, "swarm", f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, Math.max(1, f.lv - 1), false);
+    c.pack = f.id;
+    c.aggro = true;
+    c.hx = f.x;
+    c.hy = f.y;
+    c.vx = Math.cos(a) * 120;
+    c.vy = Math.sin(a) * 120;
+    c.cd = 1.5 + s.rng() * 2;
+    s.foes.push(c);
+  }
+  s.events.push({ type: "brood", x: f.x, y: f.y });
+}
+
+/** Nest: breeds swarm drones while the player is near, up to its brood size. */
+function nestAi(s: GameState, f: Foe, d: number, dt: number): void {
+  const N = FOES.nest;
+  f.vx = f.vy = 0;
+  f.a += dt * 0.25;
+  f.cd -= dt;
+  if (f.cd > 0 || d > N.aggro + 150 || s.player.dead > 0) return;
+  f.cd = N.spawnEvery;
+  if (broodOf(s, f) < N.brood) hatch(s, f, 1);
+}
+
+/**
+ * Queen of the swarm. Phase 0: fans of bolts. Phase 1 (under 60 %): also breeds. Phase 2 (under 30 %): faster,
+ * and rings of bolts. Leashed to her lair.
+ */
+function queenAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const Q = FOES.queen;
+  const ratio = f.hp / f.max;
+  const phase = ratio > 0.6 ? 0 : ratio > 0.3 ? 1 : 2;
+  if (phase > f.mode) {
+    f.mode = phase;
+    f.t2 = 1;
+    s.events.push({ type: "bossPhase", id: f.id, phase });
+    s.events.push({
+      type: "toast",
+      text: phase === 1 ? "La Reine appelle l'essaim !" : "La Reine s'enrage !",
+    });
+  }
+  const sp = phase === 2 ? 1.5 : 1;
+  const rad = (d - Q.keep) / d;
+  let tx = (dx * rad * 0.8 + (-dy / d) * f.orbit * 45) * sp;
+  let ty = (dy * rad * 0.8 + (dx / d) * f.orbit * 45) * sp;
+  const hd = Math.hypot(f.x - f.hx, f.y - f.hy);
+  if (hd > Q.leash) {
+    tx += ((f.hx - f.x) / hd) * 80;
+    ty += ((f.hy - f.y) / hd) * 80;
+  }
+  f.vx += (tx - f.vx) * 0.8 * dt;
+  f.vy += (ty - f.vy) * 0.8 * dt;
+  const aim = Math.atan2(dy, dx);
+  f.a += clamp(angDiff(aim, f.a), -1.1 * dt, 1.1 * dt);
+  if (s.player.dead > 0) return;
+  const dmg = Q.bolt * foeScale(f.lv);
+  f.cd -= dt;
+  if (f.cd <= 0 && d < 560) {
+    f.cd = phase === 2 ? 2.2 : 2.8;
+    for (let i = -2; i <= 2; i++) shoot(s, f, f.a + i * 0.16, Q.boltSpeed, dmg, 3, 46);
+    s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
+  }
+  f.t2 -= dt;
+  if (f.t2 <= 0) {
+    if (phase === 2) {
+      f.t2 = 3.8;
+      for (let i = 0; i < 14; i++) shoot(s, f, f.a + (i / 14) * TAU, Q.boltSpeed * 0.85, dmg, 3.2, 40);
+      s.events.push({ type: "bossPhase", id: f.id, phase: 3 });
+    } else if (phase === 1) {
+      f.t2 = 7;
+      const n = Math.min(3, 6 - broodOf(s, f));
+      if (n > 0) hatch(s, f, n);
+    } else f.t2 = 6;
+  }
 }
 
 export function stepFoes(s: GameState, dt: number): void {
@@ -112,13 +309,22 @@ export function stepFoes(s: GameState, dt: number): void {
     const dy = pl.y - f.y;
     const d = Math.hypot(dx, dy) || 1;
     f.hitT = Math.max(0, f.hitT - dt);
-    if (!f.boss && (d > WORLD.despawn || (hidden && d > 900))) {
+    f.calm += dt;
+    if (f.site < 0 && !f.boss && (d > WORLD.despawn || (hidden && d > 900))) {
       s.foes.splice(i, 1);
       continue;
     }
+    if (f.boss && d > 3200) {
+      // A boss left behind goes back to its lair and will rise again, whole.
+      s.foes.splice(i, 1);
+      continue;
+    }
+    if (hasAffix(f, "regen") && f.calm > AFFIXES.regen.delay)
+      f.hp = Math.min(f.max, f.hp + f.max * AFFIXES.regen.rate * dt);
     if (!f.aggro && !hidden && d < FOES[f.type].aggro) {
       f.aggro = true;
       s.events.push({ type: "aggro", id: f.id });
+      if (f.pack) for (const o of s.foes) if (o.pack === f.pack && o.type === "swarm") o.aggro = true;
     }
     if (!f.aggro || hidden) wander(s, f, dt);
     else if (f.type === "drone") {
@@ -126,34 +332,40 @@ export function stepFoes(s: GameState, dt: number): void {
         s.foes.splice(i, 1);
         continue;
       }
-    } else raiderAi(s, f, dx, dy, d, dt);
+    } else if (f.type === "raider") raiderAi(s, f, dx, dy, d, dt);
+    else if (f.type === "swarm") swarmAi(s, f, dx, dy, d, dt);
+    else if (f.type === "turret") turretAi(s, f, dx, dy, d, dt);
+    else if (f.type === "nest") nestAi(s, f, d, dt);
+    else queenAi(s, f, dx, dy, d, dt);
+    if (isStatic(f)) continue;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
-    for (const r of s.rocks) {
+    if (f.type === "queen") continue;
+    const m0 = f.type === "swarm" ? 8 : 14;
+    rocksNear(s.grid, s.rocks, f.x, f.y, m0, (r) => {
       const ex = f.x - r.x;
       const ey = f.y - r.y;
       const ed = Math.hypot(ex, ey);
-      const mm = rockRadius(r) + 14;
+      const mm = rockRadius(r) + m0;
       if (ed < mm && ed > 0) {
         f.x = r.x + (ex / ed) * mm;
         f.y = r.y + (ey / ed) * mm;
       }
-    }
+    });
   }
 }
 
-/** Station turrets clear hostiles that come too close: the station is a safe harbour. */
+/** Station turrets clear hostiles that come too close: stations are safe harbours. */
 export function stationDefense(s: GameState, dt: number): void {
   for (let i = s.foes.length - 1; i >= 0; i--) {
     const f = s.foes[i];
-    if (Math.hypot(f.x - STATION.x, f.y - STATION.y) > STATION_GUARD) continue;
+    const st = STATIONS.find((x) => Math.hypot(f.x - x.at.x, f.y - x.at.y) < x.guard);
+    if (!st || f.boss) continue;
     f.hp -= f.max * 0.9 * dt;
-    if (s.rng() < dt * 6) s.events.push({ type: "stationFire", x1: STATION.x, y1: STATION.y, x2: f.x, y2: f.y });
+    if (s.rng() < dt * 6) s.events.push({ type: "stationFire", x1: st.at.x, y1: st.at.y, x2: f.x, y2: f.y });
     if (f.hp <= 0) {
       s.events.push({ type: "explode", x: f.x, y: f.y, size: 1, kind: "foe" });
       s.foes.splice(i, 1);
     }
   }
 }
-
-export const dockRange = STATION_RULES.dockRadius;

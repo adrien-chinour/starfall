@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { gradeAt, GRADES } from "../data/grades.ts";
-import { CHAPTERS, QUEST } from "../data/quest.ts";
-import { boltDamage, PLAYER, xpNeeded } from "../data/tuning.ts";
+import { CHAPTERS, DESTINATIONS, QUEST, stationDef, type DestId } from "../data/quest.ts";
+import { boltDamage, PLAYER, SALVAGE, xpNeeded } from "../data/tuning.ts";
+import { zoneAt } from "../data/zones.ts";
+import { currentChapter } from "../game/progress.ts";
 import { maxHull, maxShield, type GameState } from "../game/state.ts";
-import { canEmergencyRepair, repairCost, scrapValue } from "../game/station.ts";
+import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
+import { questTarget } from "../game/targets.ts";
 import { insignia } from "./draw.ts";
+import { drawSystemMap } from "./map.ts";
 import type { Store } from "./store.ts";
 
 export interface Actions {
@@ -20,6 +24,8 @@ export interface Actions {
   toggleBloom: () => void;
   controls: () => void;
   back: () => void;
+  closeMap: () => void;
+  jump: (dest: DestId) => void;
 }
 
 function useStore(store: Store): number {
@@ -86,7 +92,7 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
         </button>
       </div>
       <Settings store={store} a={a} />
-      <p class="foot">Jalon 1 · version 0.1 · solo, sauvegarde dans ce navigateur</p>
+      <p class="foot">Version 0.2 · chapitres 1 et 2 · solo, sauvegarde dans ce navigateur</p>
     </div>
   );
 }
@@ -97,7 +103,9 @@ function Controls({ a }: { a: Actions }) {
     ["S'arrêter", "Clic sur son vaisseau, clic droit", "Toucher son vaisseau", "B"],
     ["Engager un ennemi", "Clic sur l'ennemi", "Toucher l'ennemi", "A (le plus proche)"],
     ["Changer d'ordre", "Menu autour de la cible", "Menu autour de la cible", "X"],
-    ["Amarrer, sauter", "Panneau Navigation, E, 1, 2", "Panneau Navigation", "Y"],
+    ["Amarrer, sauter", "Panneau Navigation, E, 1 à 4", "Panneau Navigation", "Y"],
+    ["Récupérer une épave", "Clic sur l'épave, R", "Toucher l'épave", "A (si aucun ennemi)"],
+    ["Carte du système", "M ou Tab", "Bouton carte, minicarte", "Select"],
     ["Zoom", "Molette, + et -", "Pincer", "LB, RB"],
     ["Pause", "Échap", "Bouton pause", "Start"],
   ];
@@ -161,6 +169,85 @@ function Meter({ v, m, cls }: { v: number; m: number; cls: string }) {
   );
 }
 
+function MapScreen({ a, game }: { a: Actions; game: GameState }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const c = cv.getContext("2d");
+    if (!c) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const draw = (now: number) => {
+      const r = cv.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width * dpr));
+      const hh = Math.max(1, Math.round(r.height * dpr));
+      if (cv.width !== w || cv.height !== hh) {
+        cv.width = w;
+        cv.height = hh;
+      }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawSystemMap(c, game, r.width, r.height, (now - t0) / 1000);
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [game]);
+  const P = game.player;
+  const p = game.progress;
+  const q = QUEST[p.questIndex];
+  const qt = questTarget(game);
+  return (
+    <div class="screen map">
+      <header>
+        <div>
+          <h1>Carte du système</h1>
+          <p class="mute">
+            {zoneAt(Math.hypot(P.x, P.y)).name} · {Math.round(Math.hypot(P.x, P.y))} u de la station Origine
+          </p>
+        </div>
+        <button class="primary" onClick={a.closeMap}>
+          Reprendre le vol
+        </button>
+      </header>
+      <div class="map-body">
+        <canvas ref={ref} />
+        <aside class="panel">
+          <h3>Mission</h3>
+          {q ? (
+            <p>
+              <b>
+                {q.id} · {q.name}
+              </b>
+              <br />
+              <span class={p.level >= q.level ? "" : "mute"}>
+                {p.level >= q.level ? q.text : `Niveau ${q.level} requis`}
+                {qt && p.level >= q.level ? ` · ${Math.round(Math.hypot(qt.x - P.x, qt.y - P.y))} u` : ""}
+              </span>
+            </p>
+          ) : (
+            <p class="mute">Quête terminée pour ce jalon.</p>
+          )}
+          <h3>Saut quantique</h3>
+          <div class="menu">
+            {DESTINATIONS.map((d) => {
+              const known = p.known[d.id];
+              const dist = Math.hypot(d.at.x - P.x, d.at.y - P.y);
+              return (
+                <button key={d.id} disabled={!known || dist <= 500} onClick={() => a.jump(d.id)}>
+                  {known ? `${d.name} · ${(dist / 1000).toFixed(1)} ku` : "Destination inconnue"}
+                </button>
+              );
+            })}
+          </div>
+          <p class="mute small">La carte suspend le vol. Une destination s'ajoute en passant près d'elle.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
   const p = game.progress;
   const P = game.player;
@@ -168,12 +255,16 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
   const cost = repairCost(game);
   const gi = gradeAt(p.level);
   const next = GRADES[gi + 1];
+  const st = stationDef(game.port);
+  const chapter = currentChapter(p);
+  const ch = CHAPTERS[chapter - 1];
+  const sale = scrapValue(game) + partsValue(game);
   return (
     <div class="screen station">
       <header>
         <div>
-          <h1>Station Origine</h1>
-          <p class="mute">Ceinture d'Origine · zone sûre, tourelles de défense actives</p>
+          <h1>{st.name}</h1>
+          <p class="mute">{st.subtitle}</p>
         </div>
         <div class="wallet">
           <span class="gold">{p.credits} crédits</span>
@@ -229,9 +320,21 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
             <span>Ferraille</span>
             <b>{p.scrap}</b>
           </div>
+          <div class="stat">
+            <span>Pièces récupérées</span>
+            <b>
+              {p.parts} <small class="mute">· {SALVAGE.partPrice} cr pièce</small>
+            </b>
+          </div>
+          {p.beam && (
+            <div class="stat">
+              <span>Rayon de récupération</span>
+              <b class="ok">Installé · {p.salvages} épaves</b>
+            </div>
+          )}
           <div class="menu">
-            <button disabled={p.scrap === 0} onClick={a.sell}>
-              {p.scrap ? `Vendre la ferraille · +${scrapValue(game)} cr` : "Soute vide"}
+            <button disabled={sale === 0} onClick={a.sell}>
+              {sale ? `Tout vendre · +${sale} cr` : "Soute vide"}
             </button>
           </div>
           <h3>Grade</h3>
@@ -247,9 +350,12 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
           </div>
         </section>
         <section class="panel">
-          <h3>Quête · {CHAPTERS[0].name}</h3>
+          <h3>
+            Chapitre {chapter} · {ch.name}
+          </h3>
           <ol class="quest">
             {QUEST.map((q, i) => {
+              if (q.chapter !== chapter) return null;
               const done = i < p.questIndex;
               const cur = i === p.questIndex;
               const locked = cur && p.level < q.level;
@@ -265,7 +371,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
               );
             })}
           </ol>
-          <p class="mute small">{CHAPTERS[0].pitch}</p>
+          <p class="mute small">{ch.pitch}</p>
         </section>
       </div>
       <footer>
@@ -289,6 +395,8 @@ export function App({ store, a, game }: { store: Store; a: Actions; game: () => 
       return <Pause store={store} a={a} />;
     case "station":
       return <StationScreen store={store} a={a} game={g} />;
+    case "map":
+      return <MapScreen a={a} game={g} />;
     default:
       return null;
   }

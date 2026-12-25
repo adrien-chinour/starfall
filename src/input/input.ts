@@ -1,13 +1,17 @@
 import { clamp, type Vec } from "../core/math.ts";
-import { DESTINATIONS, STATION } from "../data/quest.ts";
+import { DESTINATIONS } from "../data/quest.ts";
 import { foeRadius } from "../game/combat.ts";
+import { isWreck, salvageable } from "../game/salvage.ts";
 import type { Command } from "../game/sim.ts";
 import type { GameState, OrderType } from "../game/state.ts";
+import { nearestStation, openStations } from "../game/station.ts";
+import { rockRadius, rocksNear } from "../game/world.ts";
 import type { View } from "../render/view.ts";
 import type { UiAction, UiState } from "../ui/hud.ts";
 
 export interface InputHooks {
   pause(): void;
+  map(): void;
   click(): void;
   active(): boolean;
 }
@@ -72,6 +76,8 @@ export class Input {
     this.hooks.click();
     if (a.type === "jump") this.pending.jump = a.dest;
     else if (a.type === "dock") this.pending.dock = true;
+    else if (a.type === "salvage") this.pending.salvageNearest = true;
+    else if (a.type === "map") this.hooks.map();
     else if (a.type === "pause") this.hooks.pause();
     else {
       this.pending.order = { type: a.order, target: a.target };
@@ -133,11 +139,28 @@ export class Input {
       return;
     }
     this.ui.menu = null;
-    const st = this.view.project(STATION.x, STATION.y, -40);
-    if (Math.hypot(p.x - st.x, p.y - st.y) < 70 * k + 20) {
-      this.pending.dock = true;
-      this.hooks.click();
-      return;
+    for (const S of openStations(s)) {
+      const st = this.view.project(S.at.x, S.at.y, -40);
+      if (Math.hypot(p.x - st.x, p.y - st.y) < 70 * k + 20) {
+        this.pending.dock = true;
+        this.hooks.click();
+        return;
+      }
+    }
+    // A tap on a wreck that still holds something sends the beam, once it is installed.
+    if (s.progress.beam) {
+      const w = this.view.pick(p.x, p.y);
+      let hit: number | null = null;
+      if (w)
+        rocksNear(s.grid, s.rocks, w.x, w.y, 140, (r, i) => {
+          if (hit === null && isWreck(r) && salvageable(s, i) && Math.hypot(r.x - w.x, r.y - w.y) < rockRadius(r) + 14)
+            hit = i;
+        });
+      if (hit !== null) {
+        this.pending.salvage = hit;
+        this.hooks.click();
+        return;
+      }
     }
     const w = this.view.pick(p.x, p.y);
     if (w) {
@@ -175,15 +198,21 @@ export class Input {
       this.hooks.pause();
       return;
     }
+    if (down && (e.code === "KeyM" || e.code === "Tab")) {
+      e.preventDefault();
+      this.hooks.map();
+      return;
+    }
     if (!this.hooks.active()) return;
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (down) {
       if (e.code === "Space") this.pending.lockNearest = true;
       if (e.code === "KeyE") this.pending.dock = true;
+      if (e.code === "KeyR") this.pending.salvageNearest = true;
       if (e.code === "Equal" || e.code === "NumpadAdd") this.zoomBy(1.12);
       if (e.code === "Minus" || e.code === "NumpadSubtract") this.zoomBy(1 / 1.12);
-      const n = ["Digit1", "Digit2"].indexOf(e.code);
-      if (n >= 0) this.pending.jump = DESTINATIONS[n].id;
+      const n = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code);
+      if (n >= 0 && DESTINATIONS[n]) this.pending.jump = DESTINATIONS[n].id;
       this.keys.add(e.code);
     } else this.keys.delete(e.code);
   }
@@ -199,6 +228,14 @@ export class Input {
     if (!g) return null;
     const dz = (v: number) => (Math.abs(v) < 0.2 ? 0 : (v - Math.sign(v) * 0.2) / 0.8);
     return { x: dz(g.axes[0] ?? 0), y: dz(g.axes[1] ?? 0), b: g.buttons.map((b) => b.pressed) };
+  }
+
+  /** Gamepad Select or B while the map is open: closes it. */
+  padMap(): boolean {
+    const p = this.readPad();
+    const hit = !!p && ((!!p.b[8] && !this.padPrev[8]) || (!!p.b[1] && !this.padPrev[1]));
+    if (p) this.padPrev = p.b;
+    return hit;
   }
 
   /** Gamepad A while on a menu screen: lets the pad start the game. */
@@ -254,7 +291,7 @@ export class Input {
       if (edge(3)) {
         const s = this.state();
         const P = s.player;
-        if (Math.hypot(P.x - STATION.x, P.y - STATION.y) < 700) cmd.dock = true;
+        if (nearestStation(s).d < 700) cmd.dock = true;
         else {
           const far = DESTINATIONS.filter(
             (D) => s.progress.known[D.id] && Math.hypot(D.at.x - P.x, D.at.y - P.y) > 500,
@@ -265,6 +302,7 @@ export class Input {
       if (pad.b[4]) this.zoomBy(1 - dt * 1.2);
       if (pad.b[5]) this.zoomBy(1 + dt * 1.2);
       if (edge(9)) this.hooks.pause();
+      if (edge(8)) this.hooks.map();
       this.padPrev = pad.b;
     }
     if (steer || this.device !== "pointer") cmd.steer = steer;
