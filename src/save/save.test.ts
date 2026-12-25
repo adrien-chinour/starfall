@@ -50,6 +50,7 @@ describe("save", () => {
       lumen: false,
       forge: false,
       citadel: false,
+      phare: false,
     });
     expect(m.progress.parts).toBe(0);
     expect(m.progress.beam).toBe(false);

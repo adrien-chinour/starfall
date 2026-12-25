@@ -3,6 +3,7 @@ import type { Rng } from "../core/rng.ts";
 import { shipClass, type ShipId } from "../data/ships.ts";
 import { FOES } from "../data/tuning.ts";
 import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2 } from "./kit.ts";
+import { buildSentinel, buildShard, buildWatcher, buildWraith } from "./abyss.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "./legion.ts";
 import { buildFrigate, buildPylon, buildStalker, buildVarek } from "./rust.ts";
 import { hullTextures } from "./textures.ts";
@@ -148,6 +149,7 @@ export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron"): Ship
   if (ship === "faucon") return buildFaucon(flameTex);
   if (ship === "bastion") return buildBastion(flameTex);
   if (ship === "heron") return buildHeron(flameTex);
+  if (ship === "leviathan") return buildLeviathan(flameTex);
   return buildMoucheron(flameTex);
 }
 
@@ -574,6 +576,82 @@ function buildHeron(flameTex: Texture): ShipModel {
     return t;
   });
   return { root, turret: turrets[0], turrets, shield: [58, 18, 44] };
+}
+
+/** Léviathan: a battleship, a broad armoured hull with flank sponsons, four turrets along the spine, six engines. */
+function buildLeviathan(flameTex: Texture): ShipModel {
+  const mats = playerMats();
+  const k = new Kit();
+  k.slab(
+    sym([
+      [56, 0],
+      [48, 10],
+      [20, 16],
+      [-36, 20],
+      [-52, 16],
+      [-56, 0],
+    ]),
+    0,
+    8,
+    "dark",
+    1.2,
+  );
+  k.slab(
+    sym([
+      [46, 0],
+      [38, 8],
+      [-40, 12],
+      [-48, 0],
+    ]),
+    8,
+    4,
+    "hull",
+    1,
+  );
+  for (const s of [-1, 1]) {
+    k.pair(
+      [
+        [10, 16],
+        [-4, 26],
+        [-34, 27],
+        [-40, 20],
+      ],
+      1,
+      6,
+      "hull",
+      0.8,
+    );
+    k.box(-34, 6, s * 26.5, 2, 3, 1, "accent");
+    for (let i = 0; i < 5; i++) k.box(-30 + i * 7, -26 + i * 7, s * 18, 1.6, 8.5, 0.6, "glow");
+    k.box(-44, 40, s * 10.5, 1.6, 12, 0.8, "accent");
+    k.engine(-62, -50, s * 6, 5, 5);
+    k.engine(-60, -50, s * 14, 4.5, 4);
+    k.engine(-46, -38, s * 24, 4, 3.4);
+  }
+  k.slab(
+    sym([
+      [50, 0],
+      [44, 3],
+      [34, 3.4],
+      [30, 0],
+    ]),
+    12.5,
+    1.6,
+    "glass",
+    0.5,
+  );
+  k.ball(-38, -27, 4, 1.6, "red");
+  k.ball(-38, 27, 4, 1.6, "green");
+  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const scale = shipClass("leviathan").length / 100;
+  const root = k.build(mats, flame, scale);
+  const turrets = shipClass("leviathan").guns.map((g) => {
+    const t = playerTurret(mats, flame, 1.3);
+    t.position.set(g / scale, 12.5, 0);
+    root.add(t);
+    return t;
+  });
+  return { root, turret: turrets[0], turrets, shield: [74, 20, 52] };
 }
 
 function rustTextures(livery: "rust" | "boss", seed: number, raider: boolean): { map: Texture; emissive: Texture } {
@@ -1134,7 +1212,14 @@ export type FoeModelKey =
   | "jammer"
   | "jammerElite"
   | "mine"
-  | "hurlant";
+  | "hurlant"
+  | "shard"
+  | "shardElite"
+  | "splinter"
+  | "wraith"
+  | "wraithElite"
+  | "sentinel"
+  | "watcher";
 
 export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipModel> {
   return {
@@ -1162,5 +1247,12 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
     jammerElite: buildJammer(flameTex, true),
     mine: buildMine(flameTex),
     hurlant: buildHurlant(flameTex),
+    shard: buildShard(flameTex, false, false),
+    shardElite: buildShard(flameTex, true, false),
+    splinter: buildShard(flameTex, false, true),
+    wraith: buildWraith(flameTex, false),
+    wraithElite: buildWraith(flameTex, true),
+    sentinel: buildSentinel(flameTex),
+    watcher: buildWatcher(flameTex),
   };
 }

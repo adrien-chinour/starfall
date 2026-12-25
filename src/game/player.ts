@@ -32,7 +32,9 @@ export function flightLimit(p: Progress): { radius: number; text: string } {
     };
   if (!missionDone(p, "3.6"))
     return { radius: ZONES[2].outer - 40, text: `${ZONES[3].name} : abattre Varek d'abord (mission 3.6)` };
-  return { radius: ZONES[3].outer - 40, text: "L'Abysse : accès au prochain jalon" };
+  if (!missionDone(p, "4.7"))
+    return { radius: ZONES[3].outer - 40, text: `${ZONES[4].name} : abattre le Hurlant d'abord (mission 4.7)` };
+  return { radius: ZONES[4].outer - 40, text: "Bord du système : au-delà, plus rien ne répond" };
 }
 
 /** Radar range of the ship, shortened inside an ash cloud. */

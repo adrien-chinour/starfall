@@ -165,6 +165,12 @@ export class GameTracker {
       case "lineRelay":
         t.track("line_relay", { index: e.index, level: p.level, play: round(this.play) });
         break;
+      case "riftProbe":
+        t.track("rift_probe", { index: e.index, level: p.level, play: round(this.play) });
+        break;
+      case "fragment":
+        t.track("fragment", { index: e.index, level: p.level, play: round(this.play) });
+        break;
       default:
         break;
     }

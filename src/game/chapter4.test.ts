@@ -6,7 +6,7 @@ import { ZONES } from "../data/zones.ts";
 import { damageFoe, makeFoe } from "./combat.ts";
 import { spawnSquadron } from "./foes.ts";
 import { lockRange } from "./player.ts";
-import { questOver, relaysHeld } from "./progress.ts";
+import { relaysHeld } from "./progress.ts";
 import { canBuyShip } from "./ship.ts";
 import { buyShip } from "./shipyard.ts";
 import { step, STEP, type Command } from "./sim.ts";
@@ -216,6 +216,6 @@ describe("the Hurlant", () => {
     expect(damageFoe(s, h, 1e7)).toBe(true);
     s.foes.splice(i, 1);
     expect(s.events.some((e) => e.type === "chapterDone" && e.chapter === 4)).toBe(true);
-    expect(questOver(s.progress)).toBe(true);
+    expect(QUEST[s.progress.questIndex].id).toBe("5.1");
   });
 });

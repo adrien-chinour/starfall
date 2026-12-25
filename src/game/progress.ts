@@ -76,6 +76,14 @@ export const beaconsLit = (p: Progress): number =>
 export const relaysHeld = (p: Progress): number =>
   missionDone(p, "4.5") ? 3 : QUEST[p.questIndex]?.id === "4.5" ? p.questProgress : 0;
 
+/** Rifts probed so far (mission 5.3). */
+export const riftsProbed = (p: Progress): number =>
+  missionDone(p, "5.3") ? 3 : QUEST[p.questIndex]?.id === "5.3" ? p.questProgress : 0;
+
+/** Fragments of what fell recovered so far (mission 5.6). */
+export const fragmentsTaken = (p: Progress): number =>
+  missionDone(p, "5.6") ? 3 : QUEST[p.questIndex]?.id === "5.6" ? p.questProgress : 0;
+
 /** True when every mission written so far is done. */
 export const questOver = (p: Progress): boolean => p.questIndex >= QUEST.length;
 
