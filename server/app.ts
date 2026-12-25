@@ -2,6 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import type { CloudDoc } from "../src/save/protocol.ts";
+import { InvalidBatch, parseBatch, type EventStore } from "./events.ts";
 import type { SaveStore } from "./store.ts";
 
 export const MAX_BODY = 64 * 1024;
@@ -19,11 +20,18 @@ const TYPES: Record<string, string> = {
 };
 
 /** Requests allowed per client and per window, by bucket. */
-const LIMITS = { create: [20, 3600_000], claim: [30, 600_000], api: [1200, 600_000] } as const;
+const LIMITS = {
+  create: [20, 3600_000],
+  claim: [30, 600_000],
+  api: [1200, 600_000],
+  events: [120, 600_000],
+} as const;
 type Bucket = keyof typeof LIMITS;
 
 export interface AppOptions {
   store: SaveStore;
+  /** Game statistics; without it POST /api/events answers 404. */
+  events?: EventStore;
   /** Built game (dist/); without it only the API answers. */
   staticDir?: string;
   now?: () => number;
@@ -140,6 +148,20 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
         return send(res, 200, o.store.link(auth(req), now()));
       case "POST /api/saves/me/recovery":
         return send(res, 200, { recovery: o.store.renewRecovery(auth(req)) });
+      case "POST /api/events": {
+        if (!o.events) throw new HttpError(404, "no such route");
+        limit("events", ip);
+        // Sent as text/plain by the game, to stay a simple request (no CORS preflight): parsed the same.
+        const body = await readJson(req);
+        try {
+          o.events.add(parseBatch(body), now());
+        } catch (e) {
+          if (e instanceof InvalidBatch) throw new HttpError(400, e.message);
+          throw e;
+        }
+        res.writeHead(204, { "Cache-Control": "no-store" });
+        return void res.end();
+      }
       case "POST /api/claim": {
         limit("claim", ip);
         const body = await readJson(req);

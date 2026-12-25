@@ -17,6 +17,7 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 - Le contenu (vaisseaux, ennemis, zones, missions) vit dans `src/data` sous forme de tables typées, pas dans la logique.
 - Tout changement du schéma de sauvegarde ajoute une migration ; une sauvegarde existante doit toujours se charger.
 - Une règle de jeu modifiée se reporte dans `docs/game-design.md` dans la même PR.
+- Un événement de statistiques ajouté ou modifié se reporte dans `docs/statistiques.md` dans la même PR.
 
 ## Workflow agent
 

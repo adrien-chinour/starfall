@@ -1,0 +1,157 @@
+import { QUEST } from "../data/quest.ts";
+import { zoneAt } from "../data/zones.ts";
+import { activeMission } from "../game/progress.ts";
+import { maxHull, type GameEvent, type GameState } from "../game/state.ts";
+import type { Telemetry } from "./telemetry.ts";
+
+/** Seconds of flight between two position and kill summaries. */
+export const HEARTBEAT = 60;
+
+const round = (v: number): number => Math.round(v);
+const zoneName = (x: number, y: number): string => zoneAt(Math.hypot(x, y)).name;
+
+/**
+ * Turns what happens in the game into statistics: missions with their duration and deaths, deaths with their
+ * cause and place, bosses, docking, jumps, and every minute of flight a summary (position, kills by type).
+ */
+export class GameTracker {
+  /** Seconds of flight in this session (pause, map and station screens excluded). */
+  play = 0;
+  private t: Telemetry;
+  private beat = 0;
+  private mission: { id: string; play: number; deaths: number; whole: boolean } | null = null;
+  private boss: { name: string; play: number } | null = null;
+  private kills: Record<string, number> = {};
+  private started = false;
+
+  constructor(t: Telemetry) {
+    this.t = t;
+  }
+
+  /** A game starts (`fresh`) or resumes from a save: the mission under way is new only in the first case. */
+  begin(fresh: boolean): void {
+    this.started = fresh;
+    this.mission = null;
+    this.boss = null;
+  }
+
+  /** Every frame the game runs, with the events drained from the simulation. */
+  update(s: GameState, evs: readonly GameEvent[], dt: number, flying: boolean): void {
+    if (flying) {
+      this.play += dt;
+      this.beat += dt;
+    }
+    for (const e of evs) this.event(s, e);
+    const m = activeMission(s.progress);
+    if (m && this.mission?.id !== m.id) {
+      // The mission running when the session opens started earlier: its duration here is partial.
+      const whole = this.started;
+      this.mission = { id: m.id, play: this.play, deaths: s.progress.deaths, whole };
+      this.t.track("mission_start", { id: m.id, level: s.progress.level, resumed: !whole });
+    } else if (!m) this.mission = null;
+    this.started = true;
+    if (this.beat >= HEARTBEAT) {
+      this.beat = 0;
+      this.heartbeat(s, "play");
+    }
+  }
+
+  /** Position, zone and kills since the last summary. */
+  heartbeat(s: GameState, screen: string): void {
+    const p = s.player;
+    const data: Record<string, number | string> = {
+      screen,
+      x: round(p.x),
+      y: round(p.y),
+      zone: zoneName(p.x, p.y),
+      level: s.progress.level,
+      credits: s.progress.credits,
+      play: round(this.play),
+    };
+    for (const [k, v] of Object.entries(this.kills)) data[`k_${k}`] = v;
+    this.kills = {};
+    this.t.track("heartbeat", data);
+  }
+
+  private event(s: GameState, e: GameEvent): void {
+    const p = s.progress;
+    const t = this.t;
+    switch (e.type) {
+      case "levelUp":
+        t.track("level_up", { level: e.level, play: round(this.play) });
+        break;
+      case "promotion":
+        t.track("promotion", { grade: e.grade, level: p.level });
+        break;
+      case "questDone": {
+        const id = QUEST[e.index]?.id ?? String(e.index);
+        const m = this.mission?.id === id ? this.mission : null;
+        t.track("mission_done", {
+          id,
+          level: p.level,
+          secs: m ? round(this.play - m.play) : 0,
+          deaths: m ? p.deaths - m.deaths : 0,
+          whole: m?.whole ?? false,
+        });
+        this.mission = null;
+        break;
+      }
+      case "chapterDone":
+        t.track("chapter_done", { chapter: e.chapter, level: p.level, play: round(this.play) });
+        break;
+      case "death":
+        t.track("death", {
+          x: round(e.x),
+          y: round(e.y),
+          zone: zoneName(e.x, e.y),
+          level: p.level,
+          by: e.by ?? "inconnu",
+          boss: e.boss,
+          mission: this.mission?.id ?? "",
+        });
+        break;
+      case "respawn":
+        t.track("towed", { home: p.home, level: p.level });
+        break;
+      case "docked":
+        t.track("dock", { station: s.port, level: p.level });
+        break;
+      case "undocked":
+        t.track("undock", { station: s.port, hull: round((s.player.hull / maxHull(p.level)) * 100) });
+        break;
+      case "jumpStart":
+        t.track("jump", { dest: e.dest, x: round(s.player.x), y: round(s.player.y) });
+        break;
+      case "jumpCancel":
+        t.track("jump_cancel", { reason: e.reason });
+        break;
+      case "discover":
+        t.track("discover", { dest: e.dest, level: p.level });
+        break;
+      case "bossSpawn": {
+        const f = s.foes.find((x) => x.id === e.id);
+        const name = f?.name ?? "?";
+        this.boss = { name, play: this.play };
+        t.track("boss_spawn", { name, level: p.level, foe: f?.lv ?? 0 });
+        break;
+      }
+      case "kill":
+        this.kills[e.foe] = (this.kills[e.foe] ?? 0) + 1;
+        if (e.elite) this.kills.elite = (this.kills.elite ?? 0) + 1;
+        if (e.boss) {
+          const secs = this.boss?.name === e.name ? round(this.play - this.boss.play) : 0;
+          t.track("boss_kill", { name: e.name, secs, level: p.level });
+          this.boss = null;
+        }
+        break;
+      case "salvageDone":
+        t.track("salvage", { scrap: e.scrap, parts: e.parts, blackbox: e.blackbox });
+        break;
+      case "unlock":
+        t.track("unlock", { what: e.what });
+        break;
+      default:
+        break;
+    }
+  }
+}

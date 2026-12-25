@@ -84,7 +84,8 @@ describe("CloudSync against the real server", () => {
   const doc = (level: number, questIndex: number): SaveData =>
     makeDoc({ ...newProgress(), level, questIndex }, 1, (clock += 1000));
 
-  const settle = () => new Promise((r) => setTimeout(r, 30));
+  // Generous: the whole suite runs in parallel and a round trip to the test server can take a while.
+  const settle = () => new Promise((r) => setTimeout(r, 150));
 
   it("creates the online save after the first mission only", async () => {
     const a = device();

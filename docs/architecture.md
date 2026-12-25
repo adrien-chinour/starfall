@@ -96,6 +96,14 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
   partie à envoyer, pour que les sauvegardes périodiques ne créent pas de faux conflits. L'API est cherchée sur
   l'origine de la page (`/api`), puis sur `VITE_STARFALL_API` (production par défaut) si la page n'a pas d'API.
 
+## Statistiques de jeu
+
+Événements anonymes (missions, morts et leur cause, boss, amarrages, sauts, appareils) envoyés par lots à
+`POST /api/events` et stockés dans une base SQLite à part (`EVENTS_PATH`, `/data/events.db` en production). Client
+dans `src/telemetry/` (`telemetry.ts` pour la file et l'envoi, `tracker.ts` pour la lecture des événements du jeu),
+serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, règles et lecture :
+[statistiques.md](statistiques.md).
+
 ## Monde et performances
 
 - `game/world.ts` génère le décor à partir d'une graine : astéroïdes, nuages d'épaves, coques géantes, le

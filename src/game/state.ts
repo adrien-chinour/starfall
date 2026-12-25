@@ -69,6 +69,8 @@ export interface Bolt {
   life: number;
   dmg: number;
   hostile: boolean;
+  /** Type of the foe that fired a hostile bolt. */
+  src?: FoeType;
 }
 
 export type LootKind = "xp" | "scrap" | "part";
@@ -147,7 +149,8 @@ export type GameEvent =
   | { type: "jumpStart"; dest: DestId }
   | { type: "jumpEnd"; dest: DestId }
   | { type: "jumpCancel"; reason: string }
-  | { type: "death"; x: number; y: number }
+  | { type: "death"; x: number; y: number; by: FoeType | null; boss: boolean }
+  | { type: "kill"; foe: FoeType; elite: boolean; boss: boolean; name: string }
   | { type: "respawn" }
   | { type: "docked" }
   | { type: "undocked" }

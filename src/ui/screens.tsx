@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { gradeAt, GRADES } from "../data/grades.ts";
 import { CHAPTERS, DESTINATIONS, QUEST, stationDef, type DestId } from "../data/quest.ts";
 import { boltDamage, PLAYER, SALVAGE, xpNeeded } from "../data/tuning.ts";
+import { VERSION } from "../data/version.ts";
 import { zoneAt } from "../data/zones.ts";
 import { currentChapter } from "../game/progress.ts";
 import { maxHull, maxShield, type GameState } from "../game/state.ts";
@@ -24,6 +25,7 @@ export interface Actions {
   sell: () => void;
   toggleSound: () => void;
   toggleBloom: () => void;
+  toggleStats: () => void;
   controls: () => void;
   back: () => void;
   closeMap: () => void;
@@ -211,6 +213,9 @@ function Settings({ store, a }: { store: Store; a: Actions }) {
       <button class="ghost" onClick={a.toggleBloom}>
         Effets lumineux : {store.settings.bloom ? "actifs" : "réduits"}
       </button>
+      <button class="ghost" onClick={a.toggleStats}>
+        Statistiques : {store.settings.stats ? "actives" : "coupées"}
+      </button>
     </div>
   );
 }
@@ -245,7 +250,12 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
         </button>
       </div>
       <Settings store={store} a={a} />
-      <p class="foot">Version 0.2 · chapitres 1 et 2 · solo, sauvegarde dans ce navigateur</p>
+      <p class="foot">
+        {`Version ${VERSION} · chapitres 1 et 2 · solo`}
+        <br />
+        Statistiques de jeu anonymes (progression, morts, appareil), sans compte ni donnée personnelle : réglage
+        ci-dessus.
+      </p>
     </div>
   );
 }
