@@ -3,6 +3,7 @@ import { STATIONS } from "../data/quest.ts";
 import { AFFIXES, ASH, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
+import { sentinelAi, shardAi, spawnAbyss, watcherAi, wraithAi } from "./abyss.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
 import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
@@ -37,7 +38,7 @@ const weight = (f: Foe): number =>
       ? 0.25
       : f.type === "frigate" || f.type === "bomber"
         ? 2
-        : f.type === "lancer"
+        : f.type === "lancer" || f.type === "shard"
           ? 0.5
           : 1;
 
@@ -57,6 +58,10 @@ export function spawnFoes(s: GameState): void {
   const lv = levelAt(d);
   const elite = s.rng() < WORLD.eliteChance * (1 + zoneIndexAt(d));
   const roll = s.rng();
+  if (zoneIndexAt(d) >= 4) {
+    spawnAbyss(s, x, y, lv, elite, roll, spawnSquadron);
+    return;
+  }
   if (zoneIndexAt(d) >= 3) {
     spawnFrontier(s, x, y, lv, elite, roll);
     return;
@@ -846,7 +851,8 @@ export function stepFoes(s: GameState, dt: number): void {
       f.aggro = true;
       s.events.push({ type: "aggro", id: f.id });
       if (f.pack)
-        for (const o of s.foes) if (o.pack === f.pack && (o.type === "swarm" || o.type === "lancer")) o.aggro = true;
+        for (const o of s.foes)
+          if (o.pack === f.pack && (o.type === "swarm" || o.type === "lancer" || o.type === "shard")) o.aggro = true;
     }
     if (f.type === "mine") {
       if (mineAi(s, f, d, dt)) {
@@ -871,6 +877,10 @@ export function stepFoes(s: GameState, dt: number): void {
     else if (f.type === "bomber") bomberAi(s, f, dx, dy, d, dt);
     else if (f.type === "jammer") jammerAi(s, f, dx, dy, d, dt);
     else if (f.type === "hurlant") hurlantAi(s, f, dx, dy, d, dt);
+    else if (f.type === "shard") shardAi(s, f, dx, dy, d, dt);
+    else if (f.type === "wraith") wraithAi(s, f, dx, dy, d, dt);
+    else if (f.type === "sentinel") sentinelAi(s, f, dx, dy, d, dt);
+    else if (f.type === "watcher") watcherAi(s, f, dx, dy, d, dt);
     else queenAi(s, f, dx, dy, d, dt);
     if (f.type === "stalker")
       setCloak(s, f, !(f.aggro && f.mode === 1) && f.calm > 1.2 && (d > FOES.stalker.seen || hidden));
@@ -878,7 +888,7 @@ export function stepFoes(s: GameState, dt: number): void {
     if (isStatic(f)) continue;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
-    if (f.type === "queen" || f.type === "varek" || f.type === "hurlant") continue;
+    if (f.type === "queen" || f.type === "varek" || f.type === "hurlant" || f.type === "watcher") continue;
     const m0 = f.type === "swarm" ? 8 : 14;
     rocksNear(s.grid, s.rocks, f.x, f.y, m0, (r) => {
       const ex = f.x - r.x;

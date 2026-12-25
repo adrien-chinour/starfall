@@ -1,6 +1,6 @@
-/** Ships sold at the shipyard of the Lumen city, and the outfitter's gear. See docs/game-design.md. */
+/** Ships sold at the shipyards of the Lumen city and the Citadel, and the outfitter's gear. See docs/game-design.md. */
 
-export type ShipId = "moucheron" | "faucon" | "bastion" | "heron";
+export type ShipId = "moucheron" | "faucon" | "bastion" | "heron" | "leviathan";
 
 export interface ShipClass {
   id: ShipId;
@@ -122,6 +122,28 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 3.2,
     radius: 26,
     length: 96,
+  },
+  {
+    id: "leviathan",
+    name: "Léviathan",
+    role: "Cuirassé",
+    pitch: "Quatre tourelles, une coque de forteresse : lent, mais rien ne l'arrête.",
+    grade: 8,
+    insignes: 80,
+    credits: 45000,
+    hull: 3.5,
+    shield: 2.9,
+    damage: 1.1,
+    cooldown: 0.36,
+    guns: [40, 12, -16, -44],
+    bolts: 1,
+    lockRange: 470,
+    speed: 120,
+    accel: 170,
+    turn: 0.95,
+    boost: 2.4,
+    radius: 32,
+    length: 130,
   },
 ];
 

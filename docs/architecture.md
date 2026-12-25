@@ -112,16 +112,22 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 - `game/world.ts` génère le décor à partir d'une graine : astéroïdes, nuages d'épaves, coques géantes, le
   « Vigilant », emplacements des tourelles et des nids. La Nébuleuse Cendre vient d'une graine à part
   (`generateNebula`) et s'ajoute sans déplacer les deux premiers anneaux : on retire seulement ce qui tombe trop
-  près de Lumen, des balises ou de la Forge. Une grille de cases de 256 u (`buildGrid`, `rocksNear`) limite les
+  près de Lumen, des balises ou de la Forge. La Frontière (`generateFrontier`) et l'Abysse (`generateAbyss`) viennent
+  chacune de leur graine, de la même façon. Une grille de cases de 256 u (`buildGrid`, `rocksNear`) limite les
   collisions et les tirs aux rochers proches.
 - Vaisseaux : `data/ships.ts` décrit les classes et l'équipement, `game/ship.ts` calcule les stats effectives
   (niveau × classe × équipement), `game/shipyard.ts` gère achats et changement de vaisseau à quai.
+- `game/abyss.ts` porte l'Abysse : attraction des failles, dégâts continus regroupés par paliers (`addBurn`,
+  `flushBurn`), sondes et fragments, IA des éclats, spectres, sentinelles et du Veilleur ; `beamsOf` donne les rayons,
+  lus aussi par la vue.
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
 - `render/lumen.ts` construit la cité Lumen et son trafic décoratif (onze vaisseaux sur des trajets fixes, dessinés
   à moins de 2 600 u), `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
-  Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3.
+  Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3, `render/frontier.ts` la Citadelle et les relais,
+  `render/legion.ts` l'Escadre noire du chapitre 4, `render/abyss.ts` le Phare, les failles, les fragments, le Puits,
+  les rayons et les entités du chapitre 5.
 
 ## Hébergement
 

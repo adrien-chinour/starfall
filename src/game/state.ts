@@ -23,7 +23,11 @@ export type FoeType =
   | "bomber"
   | "jammer"
   | "mine"
-  | "hurlant";
+  | "hurlant"
+  | "shard"
+  | "wraith"
+  | "sentinel"
+  | "watcher";
 export type Affix = "armored" | "fast" | "regen";
 export type OrderType = "orbit" | "approach" | "keep";
 
@@ -185,6 +189,9 @@ export type GameEvent =
   | { type: "mineArm"; id: number }
   | { type: "lineRelay"; index: number; x: number; y: number }
   | { type: "holdWave"; index: number; wave: number }
+  | { type: "blink"; id: number; x0: number; y0: number; x1: number; y1: number }
+  | { type: "riftProbe"; index: number; x: number; y: number }
+  | { type: "fragment"; index: number; x: number; y: number }
   | { type: "explode"; x: number; y: number; size: number; kind: "foe" | "player" | "drone" }
   | { type: "aggro"; id: number }
   | { type: "pickup"; kind: LootKind; value: number }
@@ -237,6 +244,12 @@ export interface GameState {
   /** Mission 4.5: seconds held at the current relay of the line, and the waves already sent there. */
   hold: number;
   holdWave: number;
+  /** Inside a rift's pull (Abyss), for the HUD. */
+  inRift: boolean;
+  /** Damage over time gathered since the last tick, and who dealt most of it. */
+  burn: number;
+  burnT: number;
+  burnBy: FoeType | null;
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -260,7 +273,16 @@ export const newProgress = (): Progress => ({
   insignes: 0,
   questIndex: 0,
   questProgress: 0,
-  known: { origin: true, sigma: false, kappa: false, vigilant: false, lumen: false, forge: false, citadel: false },
+  known: {
+    origin: true,
+    sigma: false,
+    kappa: false,
+    vigilant: false,
+    lumen: false,
+    forge: false,
+    citadel: false,
+    phare: false,
+  },
   kills: 0,
   droneKills: 0,
   deaths: 0,
@@ -318,6 +340,10 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     jammed: false,
     hold: 0,
     holdWave: 0,
+    inRift: false,
+    burn: 0,
+    burnT: 0,
+    burnBy: null,
     dockOnArrival: null,
     port: progress.home,
     order: null,

@@ -2,6 +2,7 @@ import { TAU, type Vec } from "../core/math.ts";
 import { BEACONS, DESTINATIONS, LINE, type DestId } from "../data/quest.ts";
 import { HOLD, JUMP, WORLD } from "../data/tuning.ts";
 import { levelAt, ZONES } from "../data/zones.ts";
+import { flushBurn, probeRift, stepRifts, takeFragment } from "./abyss.ts";
 import { makeFoe, stepBolts, stepLoot } from "./combat.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
@@ -97,6 +98,8 @@ function checkWorld(s: GameState, dt: number): void {
     if (b && Math.hypot(pl.x - b.x, pl.y - b.y) < BEACON_RADIUS) lightBeacon(s, index);
   }
   if (m.kind === "hold") holdLine(s, dt);
+  if (m.kind === "probe") probeRift(s, dt);
+  if (m.kind === "fragment") takeFragment(s);
 }
 
 /**
@@ -179,6 +182,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   } else {
     applyCommand(s, cmd);
     stepPlayer(s, dt);
+    stepRifts(s, dt);
     stepSalvage(s, dt);
     checkWorld(s, dt);
   }
@@ -191,6 +195,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   stationDefense(s, dt);
   stepBolts(s, dt);
   stepLoot(s, dt);
+  flushBurn(s, dt);
 }
 
 /** Hands the events of the last steps to the presentation layer and clears them. */

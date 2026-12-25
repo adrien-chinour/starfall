@@ -36,6 +36,24 @@ export const MINEFIELDS: readonly Vec[] = [
 ];
 /** Anchorage of the cruiser « Hurlant », flagship of the Black Fleet. */
 export const HURLANT: Vec = { x: 23600, y: -7400 };
+/** The Citadel's lighthouse outpost at the edge of the Abyss, last dock before the Well. */
+export const PHARE: Vec = { x: 27800, y: -2400 };
+/** Gravity rifts left by the Fall, probed in this order during mission 5.3. */
+export const RIFTS: readonly Vec[] = [
+  { x: 29800, y: 1800 },
+  { x: 31600, y: -5600 },
+  { x: 28800, y: -10400 },
+];
+/** Fragments of what fell, inside the rifts' pull, recovered in this order during mission 5.6. */
+export const FRAGMENTS: readonly Vec[] = [
+  { x: 30300, y: 1500 },
+  { x: 32100, y: -5300 },
+  { x: 29300, y: -10700 },
+];
+/** The Well: the crater where it fell, home of the Watcher, behind a veil held by three sentinels. */
+export const WELL: Vec = { x: 35200, y: -4200 };
+/** Distance from the Well to its sentinels. */
+export const SENTINEL_RING = 640;
 
 export type MissionKind =
   | "drone"
@@ -56,10 +74,15 @@ export type MissionKind =
   | "lancer"
   | "jammer"
   | "hold"
-  | "bomber";
+  | "bomber"
+  | "shard"
+  | "probe"
+  | "wraith"
+  | "sentinel"
+  | "fragment";
 
 export interface BossSpec {
-  kind: "raider" | "queen" | "varek" | "hurlant";
+  kind: "raider" | "queen" | "varek" | "hurlant" | "watcher";
   name: string;
   /** Where it appears, once the player comes within `trigger`. */
   at: Vec;
@@ -419,6 +442,103 @@ export const QUEST: readonly Mission[] = [
     credits: 6000,
     insignes: 12,
   },
+  {
+    id: "5.1",
+    chapter: 5,
+    name: "Le Phare",
+    level: 26,
+    text: "Rejoindre le Phare, au bord de l'Abysse",
+    goal: 1,
+    kind: "dock",
+    station: "phare",
+    at: PHARE,
+    xp: 7000,
+    credits: 6500,
+    insignes: 10,
+  },
+  {
+    id: "5.2",
+    chapter: 5,
+    name: "Éclats",
+    level: 27,
+    text: "Briser 12 éclats",
+    goal: 12,
+    kind: "shard",
+    xp: 7600,
+    credits: 7000,
+    insignes: 10,
+  },
+  {
+    id: "5.3",
+    chapter: 5,
+    name: "Les failles",
+    level: 28,
+    text: "Sonder les 3 failles, 8 s au plus près du cœur",
+    goal: 3,
+    kind: "probe",
+    xp: 8400,
+    credits: 7500,
+    insignes: 11,
+  },
+  {
+    id: "5.4",
+    chapter: 5,
+    name: "Spectres",
+    level: 29,
+    text: "Abattre 5 spectres",
+    goal: 5,
+    kind: "wraith",
+    xp: 9200,
+    credits: 8000,
+    insignes: 11,
+  },
+  {
+    id: "5.5",
+    chapter: 5,
+    name: "Les sentinelles",
+    level: 30,
+    text: "Détruire les 3 sentinelles du Puits",
+    goal: 3,
+    kind: "sentinel",
+    at: WELL,
+    xp: 10000,
+    credits: 8500,
+    insignes: 12,
+  },
+  {
+    id: "5.6",
+    chapter: 5,
+    name: "Ce qui reste",
+    level: 31,
+    text: "Récupérer les 3 fragments, dans les failles",
+    goal: 3,
+    kind: "fragment",
+    xp: 11000,
+    credits: 9000,
+    insignes: 12,
+  },
+  {
+    id: "5.7",
+    chapter: 5,
+    name: "Le Veilleur",
+    level: 33,
+    text: "Abattre le Veilleur, au fond du Puits",
+    goal: 1,
+    kind: "boss",
+    at: WELL,
+    boss: {
+      kind: "watcher",
+      name: "Veilleur",
+      at: WELL,
+      trigger: 1500,
+      level: 34,
+      hp: 1,
+      elite: false,
+    },
+    xp: 14000,
+    credits: 15000,
+    insignes: 25,
+  },
 ];
 
 export interface Chapter {
@@ -461,13 +581,13 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     name: "Ce qui est tombé",
     zone: "L'Abysse",
-    levels: "31 et plus",
-    pitch: "Descendre là d'où est venue la Chute.",
-    boss: "inconnu",
+    levels: "26 à 34",
+    pitch: "Descendre là d'où est venue la Chute, et éteindre ce qui y veille encore.",
+    boss: "le Veilleur",
   },
 ];
 
-export type DestId = "origin" | "sigma" | "kappa" | "vigilant" | "lumen" | "forge" | "citadel";
+export type DestId = "origin" | "sigma" | "kappa" | "vigilant" | "lumen" | "forge" | "citadel" | "phare";
 
 export interface Destination {
   id: DestId;
@@ -493,9 +613,10 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: "lumen", name: "Cité Lumen", at: { x: LUMEN.x, y: LUMEN.y + 1000 }, near: LUMEN, reveal: 1800 },
   { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
   { id: "citadel", name: "La Citadelle", at: { x: CITADEL.x, y: CITADEL.y + 800 }, near: CITADEL, reveal: 1600 },
+  { id: "phare", name: "Le Phare", at: { x: PHARE.x, y: PHARE.y + 700 }, near: PHARE, reveal: 1600 },
 ];
 
-export type StationId = "origin" | "kappa" | "lumen" | "citadel";
+export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare";
 
 export interface StationDef {
   id: StationId;
@@ -564,6 +685,18 @@ export const STATIONS: readonly StationDef[] = [
     berth: { x: 0, y: 260 },
     dock: 340,
     dest: "citadel",
+  },
+  {
+    id: "phare",
+    name: "Le Phare",
+    subtitle: "Abysse · avant-poste de la Citadelle, dernier feu avant le Puits",
+    at: PHARE,
+    guard: 600,
+    safe: 900,
+    city: false,
+    berth: { x: 0, y: 200 },
+    dock: 300,
+    dest: "phare",
   },
 ];
 

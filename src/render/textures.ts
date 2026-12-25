@@ -14,7 +14,8 @@ export type Livery =
   | "stealth"
   | "cinder"
   | "legion"
-  | "citadel";
+  | "citadel"
+  | "abyss";
 
 interface Palette {
   base: [number, number, number];
@@ -27,6 +28,15 @@ interface Palette {
 }
 
 const PALETTES: Record<Livery, Palette> = {
+  abyss: {
+    base: [36, 42, 56],
+    panel: 0.07,
+    line: "rgba(0,4,8,.85)",
+    hi: "rgba(180,255,255,.2)",
+    seam: "#7af7ff",
+    stripe: "#c0f8ff",
+    grime: 0.2,
+  },
   legion: {
     base: [62, 64, 76],
     panel: 0.09,
