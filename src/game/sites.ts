@@ -10,10 +10,13 @@ const RESPAWN: Record<Site["kind"], number> = {
   nest: SITES.nestRespawn,
   pylon: SITES.pylonRespawn,
   mine: SITES.mineRespawn,
+  sentinel: SITES.sentinelRespawn,
 };
 
-/** The Forge's pylons fall for good with mission 3.5. */
-const retired = (s: GameState, site: Site): boolean => site.kind === "pylon" && missionDone(s.progress, "3.5");
+/** The Forge's pylons fall for good with mission 3.5, the Well's sentinels with mission 5.5. */
+const retired = (s: GameState, site: Site): boolean =>
+  (site.kind === "pylon" && missionDone(s.progress, "3.5")) ||
+  (site.kind === "sentinel" && missionDone(s.progress, "5.5"));
 
 /**
  * Fixed posts of the debris field. A post rises when the player comes near, sinks back (whole) when the player

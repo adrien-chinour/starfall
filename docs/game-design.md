@@ -91,7 +91,7 @@ distance au centre, et chaque anneau est plus large que le précédent.
 | 2. Champ de débris | 3 000 à 8 000 u | 5 à 12 | essaims, tourelles abandonnées | grade Lieutenant |
 | 3. Nébuleuse Cendre | 8 000 à 16 000 u | 12 à 20 | chasseurs furtifs, frégates pirates | grade Commandant |
 | 4. Frontière | 16 000 à 26 000 u | 18 à 28 | Escadre noire : lanciers, bombardiers, brouilleurs, mines | Varek abattu (mission 3.6) |
-| 5. L'Abysse | au-delà | 28 et plus | entités, boss errants | prochain jalon |
+| 5. L'Abysse | 26 000 à 38 000 u | 26 à 36 | entités : éclats, spectres, sentinelles | Hurlant abattu (mission 4.7) |
 
 Une zone non débloquée est traversable, mais ses ennemis la rendent mortelle : la barrière est le danger, pas un mur.
 Chaque zone a une station relais (point de réapparition) à débloquer, et un boss de zone.
@@ -121,11 +121,23 @@ la portée du radar tombe à 70 % ; le HUD l'affiche (« Brouillage · radar N u
 brouilleurs en rose. Apparitions propres : escadrille de 3 lanciers (4 à partir du niveau 23, 36 %), un bombardier
 s'il n'y en a pas déjà un (16 %), un brouilleur escorté de 2 lanciers (18 %), chasseurs furtifs (15 %), frégates.
 
+**L'Abysse** (chapitre 5) : là d'où est venue la Chute. Environ 340 cristaux sombres (15 % d'épaves anciennes). Le
+**Phare** (27 800, −2 400), avant-poste de la Citadelle, sert de station relais. Trois **failles** gravitationnelles
+en (29 800, 1 800), (31 600, −5 600) et (28 800, −10 400) : à moins de 900 u, elles attirent le vaisseau vers leur
+cœur (jusqu'à 170 u/s² au centre, rien au bord) ; à moins de 120 u du cœur, la coque brûle. Le HUD l'affiche
+(« Faille · attraction gravitationnelle »). Trois **fragments** de ce qui est tombé dérivent dans leur champ, en
+(30 300, 1 500), (32 100, −5 300) et (29 300, −10 700). Au fond, le **Puits** (35 200, −4 200), cratère de l'impact,
+voilé par un bouclier tenu par trois sentinelles à 640 u, jusqu'à la mission 5.5. Apparitions propres : grappe de
+2 éclats (3 à partir du niveau 30, 40 %), spectre (un second à partir du niveau 31, 30 %), escadrille de lanciers
+(15 %), brouilleur escorté de 2 éclats (15 %). Les dégâts continus (rayons, cœur des failles) s'appliquent par
+paliers de 0,4 s.
+
 **Carte du système** : vue de dessus des zones, des nuages d'épaves, des stations, des points de saut connus, du
 repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête et du vaisseau. À partir du grade
 Commandant, elle s'élargit à la Nébuleuse Cendre : nuages de cendre, balises (allumées ou non), Forge une fois
 localisée. Une fois Varek abattu, elle s'élargit à la Frontière : Citadelle, relais de la ligne (tenus ou non),
-champs de mines, mouillage du Hurlant après la mission 4.6. La minicarte suit la même échelle. Elle suspend le vol et
+champs de mines, mouillage du Hurlant après la mission 4.6. Une fois le Hurlant abattu, elle s'élargit à l'Abysse :
+Phare, failles (sondées ou non), fragments restants, Puits. La minicarte suit la même échelle. Elle suspend le vol et
 permet de lancer un saut quantique vers une destination connue, à plus de 500 u.
 
 Le contenu est généré à partir d'une graine fixe : astéroïdes, épaves et balises restent aux mêmes endroits d'une
@@ -197,7 +209,7 @@ Le grade ne se perd jamais. Le niveau continue de monter entre deux grades (poin
 | Chasseur lourd | Faucon | dégâts à courte portée, missiles | 3 armes, 1 module | Lieutenant + 10 insignes |
 | Canonnière | Bastion | coque lourde, canons de flanc, tourelles | 3 armes, 2 modules | Commandant + 30 insignes |
 | Croiseur d'escorte | Héron | trois tourelles, longue portée, gros boost | 3 tourelles | Capitaine de vaisseau + 60 insignes |
-| Cuirassé | Léviathan | canon spinal, batteries de flanc, très lent | 6 armes, 4 modules | Contre-amiral + 200 insignes |
+| Cuirassé | Léviathan | quatre tourelles, coque de forteresse, lent | 4 tourelles | Contre-amiral + 80 insignes |
 
 Un vaisseau plus grand n'est pas seulement plus fort : il est plus gros (plus facile à toucher), plus lent à virer,
 et change la façon de jouer.
@@ -212,9 +224,11 @@ insignes et en crédits, au grade requis.
 | Faucon | Lieutenant, 10 insignes, 2 500 crédits | ×1,4 | ×1,2 | ×0,85 | 1 tourelle double, 2 traits toutes les 0,3 s | 152 u/s | 320 u | 19 u |
 | Bastion | Commandant, 30 insignes, 8 000 crédits | ×2,2 | ×1,6 | ×1 | 2 tourelles, toutes les 0,34 s | 128 u/s | 380 u | 24 u |
 | Héron | Capitaine de vaisseau, 60 insignes, 22 000 crédits | ×2,7 | ×2,3 | ×1,05 | 3 tourelles, toutes les 0,32 s | 150 u/s | 430 u | 26 u |
+| Léviathan | Contre-amiral, 80 insignes, 45 000 crédits | ×3,5 | ×2,9 | ×1,1 | 4 tourelles, toutes les 0,36 s | 120 u/s | 470 u | 32 u |
 
 Le Faucon vire un peu moins vite que le Moucheron (1,65 contre 1,8 rad/s), le Bastion nettement moins (1,2), le
-Héron entre les deux (1,4). Le Héron a 3,2 s de boost, plus que le Bastion (2,4 s).
+Héron entre les deux (1,4), le Léviathan le plus lentement (0,95). Le Héron a 3,2 s de boost, le Bastion et le
+Léviathan 2,4 s.
 
 ## Ennemis
 
@@ -232,6 +246,9 @@ Héron entre les deux (1,4). Le Héron a 3,2 s de boost, plus que le Bastion (2,
 | Bombardier | lent et blindé (coque ×4,8 d'un lancier), reste à 270 u et lance toutes les 5,5 s une torpille à tête chercheuse (135 u/s, quatre fois les dégâts d'un trait), qu'on peut esquiver en virant ou abattre ; escorté de 2 lanciers ; Frontière |
 | Brouilleur | fuit le joueur à 460 u ; son champ réduit le radar à 70 % ; toutes les 4,5 s, une impulsion à 520 u vide la moitié de la jauge de boost ; Frontière |
 | Mine | statique, invisible au-delà de 260 u ; s'arme à 90 u et explose 0,7 s plus tard (150 u de rayon) ; revient 3 min après sa destruction ; champs de mines de la Frontière |
+| Éclat | cristal de l'Abysse, en grappe : tourne à 230 u du joueur et tire des paires de traits ; brisé, il se fend en 2 éclats plus petits (35 % de la coque, plus rapides, un seul trait), qui rapportent 40 % de l'XP et de la ferraille |
+| Spectre | à demi transparent ; dérive à distance, puis toutes les 3,4 s environ se téléporte à 170–250 u du joueur et tire une rafale de 3 traits rapides après 0,45 s ; Abysse |
+| Sentinelle | statique, garde le voile du Puits ; une fois réveillée, ses deux rayons opposés de 520 u s'allument en 1,5 s et balaient le cercle (0,5 rad/s) ; un anneau de 10 traits toutes les 4,5 s ; revient 5 min après sa destruction, jusqu'à la fin de la mission 5.5 |
 | Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
@@ -282,7 +299,7 @@ l'accès demande aussi le grade correspondant.
 | 2. Les épaves de la Chute | Champ de débris | 5 à 11 | 6 | la Reine de l'essaim |
 | 3. Dans la cendre | Nébuleuse Cendre | 11 à 18 | 6 | Varek, chef de la Rouille |
 | 4. La ligne | Frontière | 18 à 26 | 7 | le croiseur « Hurlant » |
-| 5. Ce qui est tombé | L'Abysse | 26 et plus | 7 | inconnu |
+| 5. Ce qui est tombé | L'Abysse | 26 à 34 | 7 | le Veilleur |
 
 Chapitre 1, jouable dans la version 0.1 :
 
@@ -354,11 +371,36 @@ lanciers, et rappelle deux brouilleurs 20 s après la chute des derniers ; la ba
 Sous 30 % : il fonce sur le joueur (230 u/s, quatre fois les dégâts d'un trait au contact), avec des bordées
 toutes les 2,4 s.
 
+Chapitre 5, jouable dans la version 0.5, dernier chapitre de la quête :
+
+| Mission | Niveau | Objectif | Récompense |
+|---|---|---|---|
+| 5.1 Le Phare | 26 | s'amarrer au Phare, au bord de l'Abysse | 7 000 XP, 6 500 crédits, 10 insignes |
+| 5.2 Éclats | 27 | briser 12 éclats (les plus petits comptent) | 7 600 XP, 7 000 crédits, 10 insignes |
+| 5.3 Les failles | 28 | sonder les 3 failles, dans l'ordre : 8 s à moins de 300 u du cœur | 8 400 XP, 7 500 crédits, 11 insignes |
+| 5.4 Spectres | 29 | abattre 5 spectres | 9 200 XP, 8 000 crédits, 11 insignes |
+| 5.5 Les sentinelles | 30 | détruire les 3 sentinelles du Puits | 10 000 XP, 8 500 crédits, 12 insignes |
+| 5.6 Ce qui reste | 31 | récupérer les 3 fragments, dans l'ordre (passer à moins de 80 u) | 11 000 XP, 9 000 crédits, 12 insignes |
+| 5.7 Le Veilleur | 33 | abattre le Veilleur, qui s'éveille à 1 500 u du Puits | 14 000 XP, 15 000 crédits, 25 insignes |
+
+**Sonder une faille** (mission 5.3) : le compteur avance tant qu'on reste à moins de 300 u du cœur, contre
+l'attraction, et se suspend dehors ; à l'arrivée, 2 spectres sortent de la faille (3 à la deuxième, 4 à la
+troisième). Le HUD montre une barre « Sonde de la faille N · x / 8 s » ; une faille sondée garde un feu doré.
+**Fragments** (mission 5.6) : chaque fragment récupéré fait surgir 2 spectres (puis 3, puis 4), et 2 éclats à partir
+du deuxième.
+
+Le Veilleur, l'œil de cristal au fond du Puits, a trois phases ; il dérive sur un cercle de 180 u autour du Puits et
+ses rayons de 720 u brûlent ce qu'ils touchent. Phase 1 : deux rayons, un anneau de 12 traits toutes les 4 s. Sous
+60 % de sa coque : trois rayons plus rapides, il attire le vaisseau vers lui (jusqu'à 75 u/s² à moins de 1 200 u),
+un anneau de 14 traits toutes les 5 s, et il appelle 2 éclats toutes les 10 s (4 au plus). Sous 25 % : quatre
+rayons, des spirales de traits, et une téléportation toutes les 5 s à 420 u du joueur, sans quitter le Puits
+(900 u). Sa chute termine la quête : « l'espace est à vous ».
+
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
 Nébuleuse Cendre (8 000 u). La Frontière (16 000 u) reste fermée jusqu'à la mort de Varek (« Frontière : abattre
-Varek d'abord (mission 3.6) ») ; ensuite, la limite passe au bord de l'Abysse (26 000 u, « L'Abysse : accès au
-prochain jalon »).
+Varek d'abord (mission 3.6) ») ; ensuite, la limite passe au bord de l'Abysse (26 000 u, « L'Abysse : abattre le
+Hurlant d'abord (mission 4.7) »), puis, une fois le Hurlant abattu, au bord du système (38 000 u).
 
 Retours : bannière « Mission accomplie » avec les récompenses, puis message « Nouvelle mission » ou « Prochaine
 mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, avec la progression ou la distance.
@@ -375,15 +417,16 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 ## Stations
 
-Quatre stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
-moins de 620 u, la **cité Lumen**, découverte à 1 800 u, et la **Citadelle** (Frontière), découverte à 1 600 u. Zone
-sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de Lumen, 1 200 u autour de la Citadelle), et les
-tourelles abattent tout hostile, boss excepté, qui entre dans un rayon de 520 u (Origine), 440 u (Kappa), 1 250 u
-(Lumen) ou 820 u (Citadelle).
+Cinq stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
+moins de 620 u, la **cité Lumen**, découverte à 1 800 u, la **Citadelle** (Frontière), découverte à 1 600 u, et le
+**Phare** (Abysse), découvert à 1 600 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de
+Lumen, 1 200 u autour de la Citadelle, 900 u autour du Phare), et les tourelles abattent tout hostile, boss excepté,
+qui entre dans un rayon de 520 u (Origine), 440 u (Kappa), 1 250 u (Lumen), 820 u (Citadelle) ou 600 u (Phare).
 
 La **Citadelle** est la forteresse de la ligne : un donjon hexagonal sur un bastion en étoile, six tours de canons,
 un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle a, comme Lumen, un chantier naval
-(qui vend le Héron) et un équipementier.
+(qui vend le Héron et le Léviathan) et un équipementier. Le **Phare**, sans chantier, est un poste avancé : une
+plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse.
 
 La **cité Lumen** est une grande cité marchande, de 1 700 u de diamètre à l'anneau d'amarrage : flèche centrale,
 tours du marché, anneau d'habitat, huit bras d'amarrage, voiles solaires, et un couloir d'approche balisé de feux
@@ -394,7 +437,7 @@ décoratif, sans collision. À quai, l'écran de la cité a trois onglets : **Qu
 de toute station), **Chantier naval** (achat et changement de vaisseau) et **Équipementier** (amélioration des quatre
 emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
-amarrage dans un rayon de 260 u du centre, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
+amarrage dans un rayon de 260 u du centre, 300 u pour le Phare, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
 - **Soute et marché** : vente de la ferraille ;

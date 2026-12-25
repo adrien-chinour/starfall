@@ -1,20 +1,28 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
 import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
+import { splitShard } from "./abyss.ts";
 import { gainXp, questEvent } from "./progress.ts";
 import { shipStats } from "./ship.ts";
 import type { Affix, Foe, FoeType, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
 
-const bossClass = (f: Foe): boolean => f.type === "queen" || f.type === "varek" || f.type === "hurlant";
+const bossClass = (f: Foe): boolean =>
+  f.type === "queen" || f.type === "varek" || f.type === "hurlant" || f.type === "watcher";
+
+/** A splinter of a broken shard. */
+export const isSplinter = (f: Foe): boolean => f.type === "shard" && f.mode === 1;
 
 export const foeRadius = (f: Foe): number =>
-  FOES[f.type].radius * (f.elite && !bossClass(f) ? 1.3 : 1) * (f.boss && !bossClass(f) ? 1.25 : 1);
+  FOES[f.type].radius *
+  (f.elite && !bossClass(f) ? 1.3 : 1) *
+  (f.boss && !bossClass(f) ? 1.25 : 1) *
+  (isSplinter(f) ? 0.6 : 1);
 
 export const hasAffix = (f: Foe, a: Affix): boolean => f.affixes.includes(a);
 
 /** Turrets, nests and pylons hold their ground: no drifting, no pushing by rocks. */
 export const isStatic = (f: Foe): boolean =>
-  f.type === "turret" || f.type === "nest" || f.type === "pylon" || f.type === "mine";
+  f.type === "turret" || f.type === "nest" || f.type === "pylon" || f.type === "mine" || f.type === "sentinel";
 
 /** Can be locked and seen: not cloaked. */
 export const visible = (f: Foe): boolean => !f.cloaked;
@@ -38,6 +46,10 @@ const SCRAP: Record<FoeType, number> = {
   jammer: 4,
   mine: 1,
   hurlant: 12,
+  shard: 2,
+  wraith: 3,
+  sentinel: 5,
+  watcher: 16,
 };
 
 /** Label of an elite's affixes, for the HUD: « blindé, rapide ». */
@@ -102,7 +114,7 @@ export function wake(s: GameState, f: Foe): void {
   s.events.push({ type: "aggro", id: f.id });
   if (!f.pack) return;
   for (const o of s.foes)
-    if (o !== f && o.pack === f.pack && !o.aggro && (o.type === "swarm" || o.type === "lancer")) {
+    if (o !== f && o.pack === f.pack && !o.aggro && (o.type === "swarm" || o.type === "lancer" || o.type === "shard")) {
       o.aggro = true;
     }
 }
@@ -125,16 +137,26 @@ export function killFoe(s: GameState, f: Foe): void {
   if (f.type === "lancer") questEvent(s, "lancer", 1);
   if (f.type === "jammer") questEvent(s, "jammer", 1);
   if (f.type === "bomber") questEvent(s, "bomber", 1);
+  if (f.type === "shard") questEvent(s, "shard", 1);
+  if (f.type === "wraith") questEvent(s, "wraith", 1);
+  if (f.type === "sentinel") questEvent(s, "sentinel", 1);
+  if (f.type === "shard" && f.mode === 0) splitShard(s, f);
   const size = bossClass(f)
     ? 4
-    : f.boss || f.type === "nest" || f.type === "frigate" || f.type === "pylon" || f.type === "bomber"
+    : f.boss ||
+        f.type === "nest" ||
+        f.type === "frigate" ||
+        f.type === "pylon" ||
+        f.type === "bomber" ||
+        f.type === "sentinel"
       ? 3
       : f.elite || f.type === "turret"
         ? 2
         : 1;
   s.events.push({ type: "explode", x: f.x, y: f.y, size, kind: f.type === "swarm" ? "drone" : "foe" });
-  const xp = FOES[f.type].xp * f.lv * (f.elite ? 4 : 1) * (f.boss ? 2 : 1);
-  const scrapBase = SCRAP[f.type];
+  const small = isSplinter(f) ? 0.4 : 1;
+  const xp = FOES[f.type].xp * f.lv * (f.elite ? 4 : 1) * (f.boss ? 2 : 1) * small;
+  const scrapBase = SCRAP[f.type] * small;
   const scrap = Math.ceil(f.lv * (f.elite ? 6 : scrapBase) * (f.boss ? 2 : 1));
   for (const [kind, value, spread] of [
     ["xp", xp, 90],

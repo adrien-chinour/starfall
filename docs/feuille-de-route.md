@@ -60,6 +60,14 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Escadre noire : lanciers en escadrille, bombardiers à torpilles, brouilleurs, mines.
 - [x] Chapitre 4 de la quête, sept missions, relais de la ligne à tenir, boss le « Hurlant » en trois phases.
 
+## Abysse (chapitre 5, version 0.5)
+
+- [x] Zone 5 : cristaux, failles gravitationnelles, fragments, le Puits voilé ; ouverte après le Hurlant.
+- [x] Le Phare, cinquième port d'attache.
+- [x] Léviathan, cuirassé à quatre tourelles.
+- [x] Entités : éclats qui se fendent, spectres qui se téléportent, sentinelles à rayons.
+- [x] Chapitre 5, sept missions (failles à sonder, fragments), boss le Veilleur en trois phases ; fin de la quête.
+
 ## Jalon 4 — Industrie et fret
 
 - Laser minier, raffinage, fabrication en temps réel à partir de plans.
@@ -71,4 +79,4 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 
 ## Ensuite
 
-Zone 5, Léviathan, chapitre 5, expéditions.
+Expéditions, boss errants, contenu de fin de partie.
