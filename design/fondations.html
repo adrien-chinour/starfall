@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall fondations</title>
+<meta name="claude:search" content="Planche de fondations d'un jeu d'action-RPG spatial solo en vue de dessus : prototype de vol jouable au clavier et à la souris, palette, vaisseaux, carte des zones en anneaux, écrans de missions journalières et de hangar. Fond indigo profond, vaisseaux vectoriels clairs, ennemis corail. Ressemble à un twin-stick shooter spatial avec progression RPG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--void:#14112e;--deep:#0e0c22;--neb:#2b2160;--neb2:#3d2a6b;--panel:#1d1940;--line:#3a3370;--hull:#efe9dc;--mute:#a9a2c4;--ally:#7fe3d2;--foe:#ff6a4d;--loot:#ffd27a;--rare:#6fa8ff;--epic:#c48bff;--common:#c9c3b5}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--void);color:var(--hull);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.hud{font-family:"Chakra Petch",Inter,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 12px;font-weight:600}
+h3{font-size:19px;margin:0 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--ally)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);font-size:17px}
+.note{color:var(--mute);font-size:13px}
+header.band{padding-bottom:18px;background:radial-gradient(120% 140% at 85% 0%,var(--neb2),var(--void) 60%)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 0 0}
+nav.scroll a{flex:none;color:var(--hull);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--ally);outline:none}
+.stage{position:relative;background:var(--deep);border-block:1px solid var(--line)}
+#game{display:block;width:100%;height:clamp(380px,64vh,660px);cursor:crosshair;touch-action:none;outline:none}
+#game:focus-visible{box-shadow:inset 0 0 0 2px var(--ally)}
+#veil{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:max(72px,14%);background:rgba(14,12,34,.55);cursor:pointer;border:0;color:var(--hull);font:600 20px "Chakra Petch",sans-serif;width:100%}
+#veil span{border:1px solid var(--ally);padding:12px 22px;border-radius:6px;background:rgba(20,17,46,.85)}
+#veil[hidden]{display:none}
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px max(5vw,16px);max-width:1240px;margin:0 auto;font-size:14px;color:var(--mute)}
+kbd{font:600 13px "Chakra Petch",sans-serif;color:var(--hull);background:var(--panel);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:1px 7px}
+.alt{background:var(--deep)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;align-items:start}
+.loop{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.loop li{flex:1 1 170px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.loop b{display:block;font-family:"Chakra Petch",sans-serif;font-size:17px;color:var(--ally)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sw{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.sw i{display:block;height:64px}
+.sw div{padding:8px 10px;font-size:14px}
+.sw small{display:block;color:var(--mute);font-size:13px}
+.rar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rar span{font:600 14px "Chakra Petch",sans-serif;padding:6px 12px;border-radius:5px;border:1px solid currentColor}
+.type{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.type .big{font:700 40px/1.05 "Chakra Petch",sans-serif}
+.fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:20px}
+.ship{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column}
+.ship svg{width:100%;height:150px;display:block}
+.ship h3{margin-top:8px}
+.ship .cls{color:var(--mute);font-size:14px;margin-bottom:10px}
+.ship .unlock{margin-top:auto;padding-top:10px;font-size:13px;color:var(--loot)}
+.bar{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:3px 0}
+.bar b{display:block;height:7px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.bar b::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--c,var(--ally));border-radius:4px}
+#zones{width:100%;max-width:620px;height:auto;display:block;margin:0 auto}
+.zlist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.zlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.zlist b{font-family:"Chakra Petch",sans-serif;font-size:17px}
+.zlist em{font-style:normal;color:var(--mute);font-size:14px;grid-column:1/-1}
+.zlist span{font:600 14px "Chakra Petch",sans-serif;color:var(--loot);align-self:center}
+.screen{background:linear-gradient(180deg,#221d4d,#18153a);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.screen header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+.screen header b{font:600 20px "Chakra Petch",sans-serif}
+.screen header small{color:var(--mute);font-size:14px}
+.mis{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;padding:12px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line);margin-bottom:10px}
+.mis svg{grid-row:span 3;width:44px;height:44px}
+.mis b{font-weight:600}
+.mis .z{color:var(--mute);font-size:13px}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ally)}
+.mis.done{border-color:var(--ally)}
+.rew{display:flex;flex-wrap:wrap;gap:6px;grid-column:2;margin-top:4px}
+.rew span{font:600 13px "Chakra Petch",sans-serif;padding:2px 8px;border-radius:4px;background:var(--deep)}
+.streak{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.streak i{width:22px;height:8px;border-radius:3px;background:var(--line)}
+.streak i.on{background:var(--loot)}
+.hangar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:520px){.hangar{grid-template-columns:minmax(0,1fr)}}
+.slots{display:grid;gap:8px}
+.slot{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:14px}
+.slot small{color:var(--mute)}
+.slot.sel{border-color:var(--rare)}
+.item{border:1px solid var(--rare);border-radius:8px;padding:14px;background:#161437}
+.item b{font:600 18px "Chakra Petch",sans-serif;color:var(--rare);display:block}
+.item .meta{color:var(--mute);font-size:13px;margin-bottom:8px}
+.item ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.item .aff{color:var(--ally)}
+.stats{margin-top:10px;font-size:14px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:4px 0}
+.stats .up{color:var(--ally)}
+.todo{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px}
+.todo li{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--loot);border-radius:6px;padding:12px 14px}
+.todo b{display:block;font-family:"Chakra Petch",sans-serif;font-size:16px}
+.todo span{color:var(--mute);font-size:14px}
+footer{color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Starfall</h1>
+      <p class="lead">Fondations du jeu, jalon 0 : pilotage, monde, vaisseaux et écrans, à valider avant de construire la première partie.</p>
+    </div>
+    <p class="note">Proposition du 25 décembre 2026</p>
+  </div>
+  <div class="wrap">
+    <nav class="scroll" aria-label="Sections">
+      <a href="#vol">Prototype de vol</a><a href="#boucle">Boucle</a><a href="#couleurs">Couleurs</a><a href="#flotte">Vaisseaux</a><a href="#monde">Monde</a><a href="#ecrans">Écrans</a><a href="#valider">À valider</a>
+    </nav>
+  </div>
+</header>
+
+<section class="stage" id="vol" aria-label="Prototype de vol jouable">
+  <canvas id="game" tabindex="0" aria-label="Prototype de vol : piloter le vaisseau, tirer sur les ennemis"></canvas>
+  <button id="veil" type="button"><span>Cliquer pour piloter</span></button>
+</section>
+<div class="keys">
+  <span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> poussée</span>
+  <span>souris : visée</span>
+  <span>clic maintenu ou <kbd>Espace</kbd> : tir</span>
+  <span><kbd>Maj</kbd> boost</span>
+  <span><kbd>Échap</kbd> pause</span>
+  <span>tactile : toucher pour diriger, tir automatique</span>
+  <span>près de la station : réparation</span>
+</div>
+
+<section class="band" id="boucle">
+  <div class="wrap">
+    <h2>Une sortie par jour, toujours un peu plus loin</h2>
+    <p>Le prototype ci-dessus montre le cœur du jeu : la Ceinture d'Origine autour de la station, puis le Champ de débris au-delà de 3 000 u, où les ennemis montent en niveau. L'inertie, la cadence et la vitesse sont les valeurs de départ du Moucheron.</p>
+    <ol class="loop">
+      <li><b>Station</b>Choisir les trois missions du jour, équiper, réparer.</li>
+      <li><b>Sortie</b>Voler, combattre, récolter ferraille et minerai.</li>
+      <li><b>Retour</b>Rendre les missions : crédits, XP, insignes.</li>
+      <li><b>Progression</b>Niveau, compétences, nouveau vaisseau.</li>
+      <li><b>Plus loin</b>La zone suivante devient jouable.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band alt" id="couleurs">
+  <div class="wrap grid2">
+    <div>
+      <h2>La couleur dit le camp</h2>
+      <p>Fond indigo profond, vaisseau du joueur clair et tirs turquoise, ennemis et tirs corail, butin doré. On lit une mêlée sans réfléchir.</p>
+      <div class="swatches" id="sw"></div>
+      <div class="rar" id="rar"></div>
+    </div>
+    <div class="type">
+      <div class="big">Chakra Petch</div>
+      <p class="note">Titres, HUD, chiffres : lettres anguleuses de console de bord.</p>
+      <p style="font-size:17px;margin-top:16px">Inter pour le texte courant : descriptions de missions, objets, dialogues de station.</p>
+      <div class="bar"><span>Coque</span><b style="--w:72%;--c:var(--hull)"></b></div>
+      <div class="bar"><span>Bouclier</span><b style="--w:46%"></b></div>
+      <div class="bar"><span>Énergie</span><b style="--w:88%;--c:var(--loot)"></b></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="flotte">
+  <div class="wrap">
+    <h2>Cinq classes, de l'éclaireur au croiseur</h2>
+    <p>Dessinés à la même échelle. Plus grand veut dire plus d'emplacements et de coque, mais aussi une cible plus facile et une inertie plus lourde.</p>
+    <div class="fleet" id="fleet"></div>
+  </div>
+</section>
+
+<section class="band alt" id="monde">
+  <div class="wrap grid2">
+    <svg id="zones" viewBox="0 0 560 560" role="img" aria-label="Carte du monde en anneaux concentriques autour de la station Origine"></svg>
+    <div>
+      <h2>Le danger croît avec la distance</h2>
+      <p>Le monde est un disque autour de la station Origine. Chaque anneau est plus large et plus dangereux que le précédent ; une zone non débloquée se traverse, mais ses ennemis la rendent mortelle.</p>
+      <ul class="zlist" id="zl"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ecrans">
+  <div class="wrap">
+    <h2>Deux écrans de station</h2>
+    <p>Les écrans de station s'ouvrent par-dessus le monde quand le vaisseau est amarré.</p>
+    <div class="grid2" style="margin-top:18px">
+      <div class="screen" aria-label="Maquette de l'écran des missions journalières">
+        <header><b>Missions du jour</b><small>Renouvellement dans 14 h 12</small></header>
+        <div id="mis"></div>
+        <div class="streak">Série <span id="pips" style="display:flex;gap:4px"></span> 4 jours, +4 insignes demain</div>
+      </div>
+      <div class="screen" aria-label="Maquette de l'écran du hangar">
+        <header><b>Hangar · Moucheron</b><small>Pilote niv. 7 · 3 points</small></header>
+        <div class="hangar">
+          <div class="slots" id="slots"></div>
+          <div class="item">
+            <b>Canon à impulsions Mk II</b>
+            <div class="meta">Rare · arme · niv. 6</div>
+            <div class="stats">
+              <div><span>Dégâts</span><span class="up">14 ▲ 3</span></div>
+              <div><span>Cadence</span><span>7 tirs/s</span></div>
+              <div><span>Portée</span><span>720 u</span></div>
+            </div>
+            <ul><li class="aff">+12 % chance de critique</li><li class="aff">+8 % vitesse des projectiles</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">Missions, objets et chiffres d'exemple.</p>
+  </div>
+</section>
+
+<section class="band alt" id="valider">
+  <div class="wrap">
+    <h2>À trancher avant le jalon 1</h2>
+    <ul class="todo" id="todo"></ul>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Détail complet dans <code>docs/game-design.md</code>, <code>docs/architecture.md</code> et <code>docs/direction-artistique.md</code> du dépôt starfall.</div></footer>
+
+<script>
+{
+/* ---------- static sections ---------- */
+const $=id=>document.getElementById(id);
+const SW=[['Vide','#14112e','fond de l\'espace'],['Nébuleuse','#3d2a6b','profondeur'],['Coque','#efe9dc','joueur, texte'],['Allié','#7fe3d2','bouclier, XP, stations'],['Danger','#ff6a4d','ennemis, tirs'],['Butin','#ffd27a','ferraille, crédits']];
+$('sw').innerHTML=SW.map(([n,c,u])=>`<div class="sw"><i style="background:${c}"></i><div>${n}<small>${c} · ${u}</small></div></div>`).join('');
+$('rar').innerHTML=[['Commun','--common'],['Peu commun','--ally'],['Rare','--rare'],['Épique','--epic'],['Légendaire','--loot']].map(([n,v])=>`<span style="color:var(${v})">${n}</span>`).join('');
+
+const SHIPS=[
+ {n:'Moucheron',c:'Éclaireur · départ',s:.34,p:'M0,-50 L18,10 L40,38 L12,30 L0,44 L-12,30 L-40,38 L-18,10 Z',st:[30,95,25,20],u:'Vaisseau de départ'},
+ {n:'Faucon',c:'Intercepteur',s:.48,p:'M0,-50 L10,-10 L48,20 L46,34 L14,24 L8,44 L-8,44 L-14,24 L-46,34 L-48,20 L-10,-10 Z',st:[42,85,48,35],u:'Niveau 5 · 10 insignes'},
+ {n:'Bastion',c:'Corvette',s:.64,p:'M-14,-50 L14,-50 L30,-24 L44,-10 L44,30 L26,48 L-26,48 L-44,30 L-44,-10 L-30,-24 Z',st:[70,55,58,50],u:'Niveau 12 · 30 insignes'},
+ {n:'Héron',c:'Frégate',s:.8,p:'M0,-50 L12,-30 L12,-6 L48,6 L48,22 L16,22 L20,48 L-20,48 L-16,22 L-48,22 L-48,6 L-12,-6 L-12,-30 Z',st:[78,42,72,70],u:'Niveau 20 · 80 insignes'},
+ {n:'Léviathan',c:'Croiseur',s:1,p:'M0,-50 L16,-38 L22,-10 L38,-4 L38,30 L22,36 L18,50 L-18,50 L-22,36 L-38,30 L-38,-4 L-22,-10 L-16,-38 Z',st:[100,22,100,100],u:'Niveau 30 · 200 insignes'}];
+$('fleet').innerHTML=SHIPS.map((s,i)=>`<article class="ship">
+ <svg viewBox="-60 -60 120 120" aria-hidden="true"><defs><clipPath id="h${i}"><path d="${s.p}"/></clipPath></defs>
+ <g transform="translate(0,${(1-s.s)*42}) scale(${s.s})">
+  <ellipse cx="6" cy="58" rx="40" ry="6" fill="#000" opacity=".3"/>
+  <path d="${s.p}" fill="#efe9dc"/>
+  <rect x="0" y="-60" width="60" height="120" fill="#b9b1c9" clip-path="url(#h${i})"/>
+  <path d="${s.p}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/>
+  <ellipse cx="0" cy="-14" rx="6" ry="12" fill="#7fe3d2"/>
+  <ellipse cx="0" cy="52" rx="${8+s.s*10}" ry="4" fill="#7fe3d2" opacity=".8"/>
+ </g></svg>
+ <h3>${s.n}</h3><div class="cls">${s.c}</div>
+ ${['Coque','Vitesse','Puissance','Emplacements'].map((l,j)=>`<div class="bar"><span>${l}</span><b style="--w:${s.st[j]}%;--c:${j==1?'var(--ally)':j==2?'var(--foe)':'var(--hull)'}"></b></div>`).join('')}
+ <div class="unlock">${s.u}</div></article>`).join('');
+
+const ZN=[['Ceinture d\'Origine','1–5','drones, pillards isolés','départ',62,'#2e2766'],['Champ de débris','5–12','essaims, tourelles','niveau 5',112,'#332563'],['Nébuleuse Cendre','12–20','chasseurs furtifs, frégates','niveau 12 + corvette',165,'#3d2459'],['Frontière','20–30','escadres, élites','niveau 20 + frégate',218,'#47224e'],['L\'Abysse','30+','entités, boss errants','niveau 30 + croiseur',270,'#521f40']];
+{
+ let g='<defs><radialGradient id="ab"><stop offset="0" stop-color="#521f40"/><stop offset="1" stop-color="#14112e"/></radialGradient></defs>';
+ for(let i=ZN.length-1;i>=0;i--){const z=ZN[i];g+=`<circle cx="280" cy="280" r="${z[4]}" fill="${i==4?'url(#ab)':z[5]}" stroke="${i<2?'#7fe3d2':'#ff6a4d'}" stroke-opacity="${.25+i*.12}" stroke-dasharray="${i?'4 6':''}"/>`}
+ let r=mul(7);for(let k=0;k<70;k++){const a=r()*6.283,d=40+r()*228;g+=`<circle cx="${280+Math.cos(a)*d}" cy="${280+Math.sin(a)*d}" r="${d>165?2.4:1.6}" fill="${d>112?'#ff6a4d':'#c9c3b5'}" opacity="${.35+d/600}"/>`}
+ g+='<circle cx="280" cy="280" r="14" fill="#7fe3d2"/><circle cx="280" cy="280" r="22" fill="none" stroke="#7fe3d2" stroke-width="2"/><text x="280" y="320" text-anchor="middle" fill="#efe9dc" font-family="Chakra Petch" font-size="15">Origine</text>';
+ ZN.forEach((z,i)=>{const y=280-z[4]+ (i?26:18);g+=`<text x="280" y="${y}" text-anchor="middle" fill="#efe9dc" font-family="Chakra Petch" font-weight="600" font-size="${i?14:13}">${z[0].replace("'","&#39;")} · ${z[1]}</text>`});
+ $('zones').innerHTML=g;
+ $('zl').innerHTML=ZN.map(z=>`<li><b>${z[0]}</b><span>niv. ${z[1]}</span><em>${z[2]} · accès : ${z[3]}</em></li>`).join('');
+}
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const ICON={hunt:'<path d="M22 6 L28 20 L22 38 L16 20 Z" fill="#ff6a4d"/><circle cx="22" cy="22" r="17" fill="none" stroke="#ff6a4d" stroke-width="2"/>',ore:'<path d="M8 28 L16 12 L30 10 L38 24 L28 36 L14 36 Z" fill="#c9c3b5"/><path d="M16 12 L30 10 L24 22 Z" fill="#ffd27a"/>',beacon:'<circle cx="22" cy="22" r="6" fill="#7fe3d2"/><circle cx="22" cy="22" r="13" fill="none" stroke="#7fe3d2" stroke-width="2" opacity=".6"/><circle cx="22" cy="22" r="19" fill="none" stroke="#7fe3d2" stroke-width="1.5" opacity=".3"/>'};
+const MIS=[['hunt','Détruire 15 drones','Ceinture d\'Origine',15,15,['1 200 crédits','+180 XP','2 insignes']],['ore','Rapporter 40 unités de minerai','Ceinture d\'Origine',26,40,['900 crédits','+140 XP','2 insignes']],['beacon','Atteindre la balise Kappa-7','Champ de débris',0,1,['1 600 crédits','+260 XP','3 insignes']]];
+$('mis').innerHTML=MIS.map(m=>`<div class="mis${m[3]>=m[4]?' done':''}"><svg viewBox="0 0 44 44" aria-hidden="true">${ICON[m[0]]}</svg><b>${m[1]}${m[3]>=m[4]?' · terminée':''}</b><div class="z">${m[2]} · ${m[3]} / ${m[4]}</div><div class="prog"><i style="width:${m[3]/m[4]*100}%"></i></div><div class="rew">${m[5].map((r,i)=>`<span style="color:${['var(--loot)','var(--ally)','var(--hull)'][i]}">${r}</span>`).join('')}</div></div>`).join('');
+$('pips').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<4?'on':''}"></i>`).join('');
+$('slots').innerHTML=[['Arme 1','Canon à impulsions Mk II','sel',''],['Arme 2','Lance-missiles léger','','color:var(--ally)'],['Module','Boost amélioré','','color:var(--common)'],['Bouclier','Bouclier Égide','','color:var(--ally)'],['Moteur','Propulseur standard','','color:var(--common)']].map(s=>`<div class="slot ${s[2]}"><small>${s[0]}</small><span style="${s[3]||'color:var(--rare)'}">${s[1]}</span></div>`).join('');
+
+$('todo').innerHTML=[
+ ['Pilotage','L\'inertie et la vitesse du prototype : plus nerveux, plus lourd, ou bien comme ça ?'],
+ ['Mort','Perte de la soute au retour à la station, ou aucune perte ?'],
+ ['Missions','Trois par jour avec série de 7 jours, ou davantage avec un plafond d\'insignes ?'],
+ ['Noms','Zones, vaisseaux et ressources : à garder ou à remplacer.'],
+ ['Style','Palette indigo, turquoise, corail et formes vectorielles dessinées par le code.'],
+ ['Technique','Canvas 2D sans moteur, Preact pour les écrans, sauvegarde locale versionnée.'],
+ ['Tactile','Contrôles mobiles dès le jalon 1, ou plus tard.']
+].map(t=>`<li><b>${t[0]}</b><span>${t[1]}</span></li>`).join('');
+
+/* ---------- flight prototype ---------- */
+const cv=$('game'),cx=cv.getContext('2d'),veil=$('veil');
+let W=1,H=1,DPR=1;
+const fit=()=>{const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=Math.max(1,r.width);H=Math.max(1,r.height);cv.width=W*DPR;cv.height=H*DPR};
+const ro=new ResizeObserver(fit);ro.observe(cv);fit();
+
+const C={ally:'#7fe3d2',foe:'#ff6a4d',hull:'#efe9dc',loot:'#ffd27a',mute:'#a9a2c4',line:'#3a3370'};
+const ZONES=[{n:"Ceinture d'Origine",a:0,b:3000,lo:1,hi:5},{n:'Champ de débris',a:3000,b:8000,lo:5,hi:12},{n:'Nébuleuse Cendre',a:8000,b:16000,lo:12,hi:20}];
+const zoneAt=d=>ZONES.find(z=>d<z.b)||ZONES[2];
+const levelAt=d=>{const z=zoneAt(d);return Math.max(1,Math.floor(z.lo+(z.hi-z.lo)*Math.min(1,(d-z.a)/(z.b-z.a))))};
+const rnd=mul(42);
+const stars=[0.15,0.35,0.6].map((p,i)=>({p,s:[.8,1.2,1.8][i],a:[.35,.55,.85][i],pts:Array.from({length:[160,90,50][i]},()=>[rnd()*1024,rnd()*1024])}));
+const neb=Array.from({length:14},()=>({x:(rnd()-.5)*16000,y:(rnd()-.5)*16000,r:600+rnd()*1400,c:rnd()<.5?'61,42,107':'43,33,96'}));
+const rocks=[];
+for(let i=0;i<320;i++){const a=rnd()*6.283,d=500+Math.sqrt(rnd())*8500,r=18+rnd()*46,n=7+Math.floor(rnd()*4),pts=[];for(let k=0;k<n;k++){const t=k/n*6.283;pts.push([Math.cos(t)*r*(.7+rnd()*.35),Math.sin(t)*r*(.7+rnd()*.35)])}rocks.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r,pts,rot:rnd()*6})}
+
+const save=window.claude?.hot?.data||{};
+const P={x:0,y:300,vx:0,vy:0,a:-Math.PI/2,hull:100,mh:100,sh:60,ms:60,en:100,hit:-9,lv:save.lv||1,xp:save.xp||0,scrap:save.scrap||0,cd:0,dead:0};
+const applyLv=()=>{P.mh=100+(P.lv-1)*12;P.ms=60+(P.lv-1)*6;P.hull=P.mh;P.sh=P.ms};applyLv();
+let kills=save.kills||0,droneKills=save.dk||0;
+const bullets=[],foes=[],drops=[],parts=[],texts=[];
+let toast={t:'',life:0},time=0,active=false,paused=false,mouse={x:0,y:0,down:false},touch=null;
+const keys=new Set();
+window.claude?.hot?.snapshot?.(()=>({lv:P.lv,xp:P.xp,scrap:P.scrap,kills,dk:droneKills}));
+const need=l=>Math.round(40*l**1.5);
+const say=t=>{toast={t,life:2.4}};
+
+function activate(){active=true;paused=false;veil.hidden=true;cv.focus({preventScroll:true})}
+veil.addEventListener('click',activate);
+cv.addEventListener('blur',()=>{active=false;keys.clear();mouse.down=false;veil.hidden=false});
+addEventListener('keydown',e=>{if(!active)return;if(e.code==='Escape'){cv.blur();return}keys.add(e.code);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>keys.delete(e.code));
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointermove',e=>{const p=pos(e);if(e.pointerType==='touch'){if(touch)touch=p}else{mouse.x=p.x;mouse.y=p.y}});
+cv.addEventListener('pointerdown',e=>{if(!active)activate();const p=pos(e);if(e.pointerType==='touch'){touch=p}else{mouse.x=p.x;mouse.y=p.y;mouse.down=true}});
+addEventListener('pointerup',e=>{if(e.pointerType==='touch')touch=null;else mouse.down=false});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cv.blur()});
+
+const cam={x:P.x,y:P.y};
+for(const[x,y,type]of[[-420,560,'raider'],[430,540,'drone'],[40,690,'drone']]){const lv=levelAt(Math.hypot(x,y)),hp=(type==='drone'?14:28)*1.18**(lv-1);foes.push({type,x,y,vx:0,vy:0,a:Math.atan2(300-y,-x),hp,max:hp,lv,cd:1.5,elite:false,orb:1})}
+const toWorld=(sx,sy)=>({x:cam.x+sx-W/2,y:cam.y+sy-H/2});
+const k=l=>1.18**(l-1);
+
+function spawn(){
+ const d0=Math.hypot(P.x,P.y);
+ const z=ZONES.indexOf(zoneAt(d0));
+ const target=d0<500?0:5+z*4;
+ if(foes.length>=target)return;
+ const a=rnd()*6.283,dist=850+rnd()*450,x=P.x+Math.cos(a)*dist,y=P.y+Math.sin(a)*dist,d=Math.hypot(x,y);
+ if(d<650)return;
+ const lv=levelAt(d),type=rnd()<.55?'drone':'raider',m=k(lv),elite=rnd()<.06;
+ const hp=(type==='drone'?14:28)*m*(elite?3:1);
+ foes.push({type,x,y,vx:0,vy:0,a:0,hp,max:hp,lv,cd:1+rnd(),elite,orb:rnd()<.5?1:-1});
+}
+function boom(x,y,c,n,sp){for(let i=0;i<n;i++){const a=rnd()*6.283,s=sp*(.3+rnd());parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+rnd()*.5,max:.9,c,s:1.5+rnd()*2.5})}}
+function hurtPlayer(dmg){if(P.dead)return;P.hit=time;const s=Math.min(P.sh,dmg);P.sh-=s;P.hull-=dmg-s;texts.push({x:P.x,y:P.y-24,t:'-'+Math.round(dmg),c:C.foe,life:.8});if(P.hull<=0){P.hull=0;P.dead=2.2;boom(P.x,P.y,C.hull,60,420);const lost=P.scrap;P.scrap=0;say(lost?`Vaisseau détruit, ${lost} ferraille perdue`:'Vaisseau détruit')}}
+function kill(f){kills++;if(f.type==='drone')droneKills++;boom(f.x,f.y,C.foe,f.elite?40:22,300);const xp=(f.type==='drone'?6:10)*f.lv*(f.elite?4:1);drops.push({x:f.x,y:f.y,vx:(rnd()-.5)*120,vy:(rnd()-.5)*120,kind:'xp',v:xp});const sc=Math.ceil(f.lv*(f.elite?6:1.5));drops.push({x:f.x,y:f.y,vx:(rnd()-.5)*160,vy:(rnd()-.5)*160,kind:'scrap',v:sc});if(droneKills===10)say('Mission : 10 drones détruits')}
+
+function step(dt){
+ time+=dt;
+ const st=Math.hypot(P.x,P.y);
+ if(P.dead>0){P.dead-=dt;if(P.dead<=0){P.x=0;P.y=300;P.vx=P.vy=0;P.hull=P.mh;P.sh=P.ms;P.en=100;foes.length=0;say('Réapparition à la station Origine')}}
+ else{
+  let ax=0,ay=0;
+  if(keys.has('KeyW')||keys.has('ArrowUp'))ay--;if(keys.has('KeyS')||keys.has('ArrowDown'))ay++;
+  if(keys.has('KeyA')||keys.has('ArrowLeft'))ax--;if(keys.has('KeyD')||keys.has('ArrowRight'))ax++;
+  let aim;
+  if(touch){const w=toWorld(touch.x,touch.y);const dx=w.x-P.x,dy=w.y-P.y,l=Math.hypot(dx,dy);if(l>40){ax=dx/l;ay=dy/l}aim=null}
+  else aim=toWorld(mouse.x,mouse.y);
+  const l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;
+  const boost=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&P.en>1&&(ax||ay);
+  const acc=boost?1700:950;
+  P.vx+=ax*acc*dt;P.vy+=ay*acc*dt;
+  const damp=Math.exp(-1.7*dt);P.vx*=damp;P.vy*=damp;
+  P.x+=P.vx*dt;P.y+=P.vy*dt;
+  P.en=Math.min(100,P.en+(boost?-34:16)*dt);
+  if(boost&&rnd()<.6)parts.push({x:P.x-Math.cos(P.a)*14,y:P.y-Math.sin(P.a)*14,vx:-P.vx*.3+(rnd()-.5)*60,vy:-P.vy*.3+(rnd()-.5)*60,life:.35,max:.35,c:C.ally,s:2.5});
+  let target=P.a;
+  if(aim)target=Math.atan2(aim.y-P.y,aim.x-P.x);
+  else{let best=null,bd=650;for(const f of foes){const d=Math.hypot(f.x-P.x,f.y-P.y);if(d<bd){bd=d;best=f}}if(best)target=Math.atan2(best.y-P.y,best.x-P.x);else if(ax||ay)target=Math.atan2(ay,ax)}
+  let da=((target-P.a+Math.PI*3)%(Math.PI*2))-Math.PI;P.a+=Math.max(-12*dt,Math.min(12*dt,da));
+  P.cd-=dt;
+  const firing=mouse.down||keys.has('Space')||(touch&&foes.some(f=>Math.hypot(f.x-P.x,f.y-P.y)<650));
+  if(firing&&P.cd<=0){P.cd=.12;const dmg=8*1.1**(P.lv-1),sp=900,s=(rnd()-.5)*.04;for(const o of[-6,6]){const ox=Math.cos(P.a+1.57)*o,oy=Math.sin(P.a+1.57)*o;bullets.push({x:P.x+ox+Math.cos(P.a)*12,y:P.y+oy+Math.sin(P.a)*12,vx:Math.cos(P.a+s)*sp+P.vx*.5,vy:Math.sin(P.a+s)*sp+P.vy*.5,life:.8,team:0,dmg:dmg/2})}}
+  if(time-P.hit>3)P.sh=Math.min(P.ms,P.sh+14*dt);
+  if(st<240&&P.hull<P.mh){P.hull=Math.min(P.mh,P.hull+30*dt)}
+  for(const r of rocks){const dx=P.x-r.x,dy=P.y-r.y,d=Math.hypot(dx,dy),m=r.r*.85+12;if(d<m){const nx=dx/d,ny=dy/d;P.x=r.x+nx*m;P.y=r.y+ny*m;const vn=P.vx*nx+P.vy*ny;if(vn<0){P.vx-=1.6*vn*nx;P.vy-=1.6*vn*ny}}}
+ }
+ if(Math.floor(time*2)!==Math.floor((time-dt)*2))spawn();
+ for(let i=foes.length-1;i>=0;i--){const f=foes[i],dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,m=k(f.lv);
+  if(d>2300||P.dead>0&&d>900){foes.splice(i,1);continue}
+  if(f.type==='drone'){const sp=(230+f.lv*4)*(f.elite?1.25:1);f.vx+=(dx/d*sp-f.vx)*2.2*dt;f.vy+=(dy/d*sp-f.vy)*2.2*dt;
+   if(d<26&&!P.dead){hurtPlayer(16*m*(f.elite?2:1));boom(f.x,f.y,C.foe,26,320);foes.splice(i,1);continue}}
+  else{const want=340,rad=(d-want)/d;f.vx+=((dx*rad)*1.4+(-dy/d)*f.orb*140-f.vx)*1.6*dt;f.vy+=((dy*rad)*1.4+(dx/d)*f.orb*140-f.vy)*1.6*dt;
+   f.cd-=dt;if(f.cd<=0&&d<700&&!P.dead){f.cd=1.2+rnd()*.6;const a=Math.atan2(dy,dx),sp=480;for(const s of f.elite?[-.12,0,.12]:[0])bullets.push({x:f.x,y:f.y,vx:Math.cos(a+s)*sp,vy:Math.sin(a+s)*sp,life:1.6,team:1,dmg:6*m})}}
+  f.x+=f.vx*dt;f.y+=f.vy*dt;f.a=Math.atan2(f.type==='drone'?f.vy:dy,f.type==='drone'?f.vx:dx);
+  for(const r of rocks){const ex=f.x-r.x,ey=f.y-r.y,ed=Math.hypot(ex,ey),mm=r.r*.85+14;if(ed<mm){f.x=r.x+ex/ed*mm;f.y=r.y+ey/ed*mm}}
+ }
+ for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let gone=b.life<=0;
+  if(!gone)for(const r of rocks){if(Math.abs(b.x-r.x)<r.r&&Math.abs(b.y-r.y)<r.r&&Math.hypot(b.x-r.x,b.y-r.y)<r.r*.85){gone=true;boom(b.x,b.y,'#8a83a8',3,80);break}}
+  if(!gone&&b.team===0){for(let j=foes.length-1;j>=0;j--){const f=foes[j];if(Math.hypot(b.x-f.x,b.y-f.y)<(f.type==='drone'?14:18)){const crit=rnd()<.1,dmg=b.dmg*(crit?2:1);f.hp-=dmg;texts.push({x:f.x+(rnd()-.5)*12,y:f.y-18,t:(crit?'!':'')+Math.max(1,Math.round(dmg)),c:crit?C.loot:C.hull,life:.6});gone=true;boom(b.x,b.y,C.ally,3,90);if(f.hp<=0){kill(f);foes.splice(j,1)}break}}}
+  else if(!gone&&b.team===1&&!P.dead&&Math.hypot(b.x-P.x,b.y-P.y)<14){hurtPlayer(b.dmg);gone=true;boom(b.x,b.y,C.foe,5,120)}
+  if(gone)bullets.splice(i,1)}
+ for(let i=drops.length-1;i>=0;i--){const o=drops[i],dx=P.x-o.x,dy=P.y-o.y,d=Math.hypot(dx,dy)||1;o.vx*=Math.exp(-3*dt);o.vy*=Math.exp(-3*dt);if(d<170&&!P.dead){o.vx+=dx/d*1600*dt;o.vy+=dy/d*1600*dt}o.x+=o.vx*dt;o.y+=o.vy*dt;
+  if(d<18&&!P.dead){if(o.kind==='xp'){P.xp+=o.v;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);P.lv++;applyLv();say(`Niveau ${P.lv} · coque et bouclier renforcés`);boom(P.x,P.y,C.ally,40,260)}}else P.scrap+=o.v;drops.splice(i,1)}}
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;if((p.life-=dt)<=0)parts.splice(i,1)}
+ for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.y-=30*dt;if((t.life-=dt)<=0)texts.splice(i,1)}
+ toast.life-=dt;
+ const lead=touch?{x:0,y:0}:{x:(mouse.x-W/2)*.18,y:(mouse.y-H/2)*.18};
+ cam.x+=(P.x+lead.x-cam.x)*Math.min(1,6*dt);cam.y+=(P.y+lead.y-cam.y)*Math.min(1,6*dt);
+}
+
+function shipPath(c,pts,s){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x*s,y*s):c.moveTo(x*s,y*s));c.closePath()}
+const MOU=[[50,0],[-10,18],[-38,40],[-30,12],[-44,0],[-30,-12],[-38,-40],[-10,-18]];
+const DRONE=[[16,0],[0,10],[-10,0],[0,-10]];
+const RAID=[[20,0],[-4,8],[-14,18],[-10,4],[-16,0],[-10,-4],[-14,-18],[-4,-8]];
+
+function draw(){
+ const c=cx;c.setTransform(DPR,0,0,DPR,0,0);
+ c.fillStyle='#0e0c22';c.fillRect(0,0,W,H);
+ for(const n of neb){const sx=(n.x-cam.x)*.3+W/2,sy=(n.y-cam.y)*.3+H/2,r=n.r*.3;if(sx<-r||sy<-r||sx>W+r||sy>H+r)continue;const g=c.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,`rgba(${n.c},.55)`);g.addColorStop(1,`rgba(${n.c},0)`);c.fillStyle=g;c.fillRect(sx-r,sy-r,r*2,r*2)}
+ for(const L of stars){c.fillStyle=`rgba(239,233,220,${L.a})`;const ox=((-cam.x*L.p)%1024+1024)%1024,oy=((-cam.y*L.p)%1024+1024)%1024;for(const[x,y]of L.pts){for(let tx=x+ox-1024;tx<W;tx+=1024)for(let ty=y+oy-1024;ty<H;ty+=1024)if(tx>=0&&ty>=0)c.fillRect(tx,ty,L.s,L.s)}}
+ c.save();c.translate(W/2-cam.x,H/2-cam.y);
+ c.lineWidth=2;for(const z of ZONES){c.strokeStyle=z.a<3000?'rgba(127,227,210,.25)':'rgba(255,106,77,.3)';c.setLineDash([14,18]);c.beginPath();c.arc(0,0,z.b,0,6.283);c.stroke()}c.setLineDash([]);
+ // station
+ const t=time;c.save();c.rotate(t*.15);c.strokeStyle=C.ally;c.lineWidth=6;c.beginPath();c.arc(0,0,90,0,6.283);c.stroke();for(let i=0;i<6;i++){c.rotate(1.047);c.fillStyle='#efe9dc';c.fillRect(84,-10,22,20);c.fillStyle='#b9b1c9';c.fillRect(84,0,22,10)}c.restore();
+ c.fillStyle='#1d1940';c.beginPath();c.arc(0,0,48,0,6.283);c.fill();c.fillStyle=C.ally;c.beginPath();c.arc(0,0,18+Math.sin(t*2)*2,0,6.283);c.fill();
+ c.strokeStyle='rgba(127,227,210,.18)';c.lineWidth=1;c.beginPath();c.arc(0,0,240,0,6.283);c.stroke();
+ c.fillStyle=C.hull;c.font='600 14px "Chakra Petch",sans-serif';c.textAlign='center';c.fillText('Station Origine',0,130);
+ for(const r of rocks){if(Math.abs(r.x-cam.x)>W/2+80||Math.abs(r.y-cam.y)>H/2+80)continue;c.save();c.translate(r.x,r.y);c.rotate(r.rot);c.fillStyle='#4a4270';shipPath(c,r.pts,1);c.fill();c.save();c.clip();c.fillStyle='#352f5a';c.fillRect(-r.r*.2,-r.r*1.2,r.r*1.4,r.r*2.4);c.restore();c.strokeStyle='#6b6394';c.lineWidth=1.5;c.stroke();c.restore()}
+ for(const o of drops){c.fillStyle=o.kind==='xp'?C.ally:C.loot;c.beginPath();if(o.kind==='xp')c.arc(o.x,o.y,4,0,6.283);else c.rect(o.x-4,o.y-4,8,8);c.fill()}
+ for(const f of foes){c.save();c.translate(f.x,f.y);c.rotate(f.a);const s=f.elite?1.4:1;
+  c.fillStyle=C.foe;shipPath(c,f.type==='drone'?DRONE:RAID,s);c.fill();c.fillStyle='rgba(0,0,0,.28)';c.save();c.clip();c.fillRect(-30,0,60,30);c.restore();
+  if(f.elite){c.strokeStyle=C.loot;c.lineWidth=2;c.stroke()}c.restore();
+  if(f.hp<f.max){c.fillStyle='rgba(0,0,0,.5)';c.fillRect(f.x-16,f.y-26,32,4);c.fillStyle=C.foe;c.fillRect(f.x-16,f.y-26,32*f.hp/f.max,4)}
+  c.fillStyle=C.mute;c.font='600 11px "Chakra Petch",sans-serif';c.fillText((f.elite?'Élite ':'')+f.lv,f.x,f.y+30)}
+ for(const b of bullets){c.strokeStyle=b.team?C.foe:C.ally;c.lineWidth=b.team?4:3;c.lineCap='round';c.beginPath();c.moveTo(b.x,b.y);c.lineTo(b.x-b.vx*.018,b.y-b.vy*.018);c.stroke()}
+ for(const p of parts){c.globalAlpha=Math.max(0,p.life/p.max);c.fillStyle=p.c;c.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}c.globalAlpha=1;
+ if(!(P.dead>0)){c.save();c.translate(P.x,P.y);c.rotate(P.a);
+  c.fillStyle='rgba(0,0,0,.35)';c.save();c.translate(5,7);shipPath(c,MOU,.36);c.fill();c.restore();
+  const th=Math.hypot(P.vx,P.vy)/600;c.fillStyle=C.ally;c.globalAlpha=.8;c.beginPath();c.moveTo(-14,-4);c.lineTo(-14-10-th*14-Math.random()*4,0);c.lineTo(-14,4);c.fill();c.globalAlpha=1;
+  c.fillStyle=C.hull;shipPath(c,MOU,.36);c.fill();c.save();c.clip();c.fillStyle='#b9b1c9';c.fillRect(-30,0,60,30);c.restore();
+  c.fillStyle=C.ally;c.beginPath();c.ellipse(5,0,5,2.5,0,0,6.283);c.fill();
+  if(P.sh>1&&time-P.hit<.25){c.strokeStyle=`rgba(127,227,210,${.8-(time-P.hit)*3})`;c.lineWidth=2;c.beginPath();c.arc(0,0,22,0,6.283);c.stroke()}
+  c.restore()}
+ c.textAlign='center';for(const tx of texts){c.globalAlpha=Math.min(1,tx.life*2);c.fillStyle=tx.c;c.font='700 13px "Chakra Petch",sans-serif';c.fillText(tx.t,tx.x,tx.y)}c.globalAlpha=1;
+ c.restore();
+ hud(c);
+}
+function bar(c,x,y,w,v,m,col,label){c.fillStyle='rgba(14,12,34,.7)';c.fillRect(x-2,y-2,w+4,12);c.fillStyle=C.line;c.fillRect(x,y,w,8);c.fillStyle=col;c.fillRect(x,y,w*Math.max(0,v/m),8);c.fillStyle=C.hull;c.font='600 12px "Chakra Petch",sans-serif';c.textAlign='left';c.fillText(`${label} ${Math.ceil(v)}/${Math.round(m)}`,x,y-5)}
+function hud(c){
+ const d=Math.hypot(P.x,P.y),z=zoneAt(d),compact=W<560;
+ c.textAlign='left';c.fillStyle=C.hull;c.font='700 16px "Chakra Petch",sans-serif';c.fillText(z.n,16,26);
+ c.fillStyle=C.mute;c.font='500 13px "Chakra Petch",sans-serif';c.fillText(`Ennemis niv. ${levelAt(Math.max(d,650))} · ${Math.round(d)} u de la station`,16,44);
+ const bw=compact?120:170;let y=H-58;bar(c,16,y,bw,P.hull,P.mh,P.hull/P.mh<.3?C.foe:C.hull,'Coque');bar(c,16,y+22,bw,P.sh,P.ms,C.ally,'Bouclier');
+ if(!compact)bar(c,16+bw+18,y+22,110,P.en,100,C.loot,'Énergie');
+ if(compact){c.textAlign='left';c.fillStyle=C.line;c.fillRect(16,70,130,5);c.fillStyle=C.ally;c.fillRect(16,70,130*P.xp/need(P.lv),5);c.fillStyle=C.hull;c.font='600 12px "Chakra Petch",sans-serif';c.fillText(`Pilote niv. ${P.lv} · ${Math.floor(P.xp)}/${need(P.lv)} XP`,16,64)}
+ const xw=Math.min(320,W-280),xx=(W-xw)/2;if(!compact&&xw>80){c.fillStyle=C.line;c.fillRect(xx,14,xw,6);c.fillStyle=C.ally;c.fillRect(xx,14,xw*P.xp/need(P.lv),6);c.textAlign='center';c.fillStyle=C.hull;c.font='600 13px "Chakra Petch",sans-serif';c.fillText(`Pilote niv. ${P.lv} · ${Math.floor(P.xp)}/${need(P.lv)} XP`,W/2,38)}
+ const ms=compact?84:120,mx=W-ms-14,my=14,sc=ms/2/9000;c.fillStyle='rgba(14,12,34,.8)';c.beginPath();c.arc(mx+ms/2,my+ms/2,ms/2,0,6.283);c.fill();
+ for(const zz of ZONES.slice(0,2)){c.strokeStyle=zz.a?'rgba(255,106,77,.5)':'rgba(127,227,210,.5)';c.lineWidth=1;c.beginPath();c.arc(mx+ms/2,my+ms/2,zz.b*sc,0,6.283);c.stroke()}
+ c.fillStyle=C.ally;c.fillRect(mx+ms/2-2,my+ms/2-2,4,4);c.fillStyle=C.foe;for(const f of foes)c.fillRect(mx+ms/2+f.x*sc-1,my+ms/2+f.y*sc-1,2,2);
+ c.fillStyle=C.hull;c.beginPath();c.arc(mx+ms/2+P.x*sc,my+ms/2+P.y*sc,3,0,6.283);c.fill();
+ c.textAlign='right';c.font='600 13px "Chakra Petch",sans-serif';c.fillStyle=C.loot;c.fillText(`Ferraille ${P.scrap}`,W-16,my+ms+22);
+ c.fillStyle=droneKills>=10?C.ally:C.hull;c.fillText(`Mission : drones ${Math.min(10,droneKills)}/10`,W-16,my+ms+40);
+ if(toast.life>0){c.globalAlpha=Math.min(1,toast.life);c.textAlign='center';c.font='700 18px "Chakra Petch",sans-serif';const tw=c.measureText(toast.t).width+28;c.fillStyle='rgba(20,17,46,.85)';c.fillRect(W/2-tw/2,H*.28-24,tw,36);c.fillStyle=C.loot;c.fillText(toast.t,W/2,H*.28);c.globalAlpha=1}
+ if(P.dead>0){c.textAlign='center';c.fillStyle=C.foe;c.font='700 22px "Chakra Petch",sans-serif';c.fillText('Retour à la station…',W/2,H/2)}
+}
+
+let last=performance.now(),acc=0;const DT=1/60;
+function frame(now){const el=Math.min(.1,(now-last)/1000);last=now;if(active){acc+=el;while(acc>=DT){step(DT);acc-=DT}}draw();requestAnimationFrame(frame)}
+mouse.x=W/2+120;mouse.y=H/2-40;
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
