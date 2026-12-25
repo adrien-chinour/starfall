@@ -24,6 +24,9 @@ Serveur (jeu et sauvegarde en ligne) : `vp build` puis `vp run serve`, sur <http
 dans `data/`. Image de production : `docker build -t starfall .` puis
 `docker run -p 3000:3000 -v starfall-data:/data starfall`.
 
+Statistiques de jeu anonymes (désactivables à l'écran titre) : `node server/stats.ts data/events.db`, détail dans
+[docs/statistiques.md](docs/statistiques.md).
+
 ## Documents
 
 - [Game design](docs/game-design.md) : boucle, contrôles, monde, grades, quête, station, mort, systèmes à venir.

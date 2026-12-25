@@ -107,6 +107,16 @@ export class CloudSync {
     return this.resolving;
   }
 
+  /** Base of the API once found (statistics use the same server), or null when none answers. */
+  async base(): Promise<string | null> {
+    return (await this.resolve())?.base ?? null;
+  }
+
+  /** Id of the online save, when this device has one. */
+  get saveId(): string | undefined {
+    return this.creds?.id;
+  }
+
   private fail(e: unknown): void {
     if (e instanceof CloudError && e.status === 401) {
       // The server no longer knows this device: start a new online save at the next write.
