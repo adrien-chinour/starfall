@@ -35,45 +35,49 @@ Rareté : commun `#a9b3bf`, peu commun `#5fd38d`, rare `#5b9dff`, épique `#b47c
 
 ## Vaisseaux
 
-Vue de dessus, nez vers l'avant, éclairage fixe venant du haut à gauche. Le ton est militaire et agressif : coques
-sombres en acier canon, silhouettes en lame (ailes dentelées, ailerons arrière, éperon, proue en fourche), armes en
-évidence qui dépassent de la proue. Chaque coque se compose avec un petit kit de primitives (`plate`, `metal`,
-`grain`, `bevel`, `rim`, `lines`, `rivets`, `vent`, `heat`, `seam`, `lights`, `hazard`, `decal`, `chev`, `tally`,
-`greeble`, `gun`, `rail`, `missile`, `cells`, `bell`, `visor`, `turret`, `dish`, `antenna`, `spec`, `grime`, `nav`) :
+Deux rendus partagent la même intention. La planche de design (`design/fondations.html`) dessine les vaisseaux en
+2D, avec un kit de primitives canvas ; le jeu (version 0.1) les construit en **3D** et les regarde de haut.
 
-- liseré de lumière sur les arêtes éclairées (`rim`), qui détache les coques sombres du fond ;
-- lignes d'énergie cyan lumineuses le long des coques (`seam`), évents thermiques rougeoyants (`heat`) ;
-- armes lisibles : railguns à bobines cyan, canons lourds, missiles à pointe rouge, silos verticaux, canon spinal ;
-- cockpits en visière anguleuse fumée, avec reflet et lueur d'instruments ;
-- chevrons rouges et marques de victoires peints, immatriculations ;
+Le ton est militaire et agressif : coques sombres en acier canon, silhouettes en lame (ailes dentelées, ailerons
+arrière, éperon), armes en évidence qui dépassent de la proue, cockpit en visière fumée, bandes cyan sur les coques
+du joueur, rouille et rouge sur les pirates.
 
-- plaques empilées : chaque plaque projette une ombre portée sur celle du dessous, porte un dégradé métallique à
-  arête centrale, un grain de métal brossé, un biseau sombre et un liseré clair ;
-- rivets, lignes de panneaux (trait sombre doublé d'un reflet), grilles d'aération à lamelles ;
-- détails mécaniques (« greebles ») sur l'épine dorsale, hublots éclairés en rangées, bandes de danger jaunes et
-  noires, immatriculations peintes (`SF-01`, `BSN-3`…) ;
-- canons à bouches et bagues, tuyères en cloche à intérieur chauffé et halo, antennes avec feu rouge, radars ;
-- usure : suie près des tuyères, rayures et taches ; reflet spéculaire le long de l'arête ;
-- cockpit vitré à montants et reflets, tourelles orientables, feux de navigation rouge à bâbord, vert à tribord,
-  blancs à la proue ;
-- bandes cyan sur les coques du joueur, rouges sur les pirates (rouille et métal sombre).
+En 3D (`src/render/kit.ts`, `src/render/ships.ts`), chaque coque s'assemble en unités de vaisseau (longueur 100, nez
+vers +x) :
 
-Taille en vol : la caméra est zoomée, le Moucheron mesure 54 u, soit près de 100 px sur un écran large au zoom de
-base (le zoom suit la taille de l'écran, environ 55 px sur un téléphone en portrait), et jusqu'à 145 % de cette taille. Les autres coques gardent leurs proportions (Faucon 34, Bastion 52, Héron 74,
-Léviathan 120 pour un Moucheron de 24). Chaque vaisseau est rendu une fois en sprite hors écran à la résolution
-du zoom maximal, puis tourné à chaque frame ; la tourelle du joueur est un sprite à part, qui pivote seul.
+- plaques extrudées et biseautées, empilées en étages (coque basse sombre, ailes, pont, épine, verrière) : le relief
+  et le biseau accrochent la lumière du soleil ;
+- tubes pour les canons, les railguns et les nacelles, avec tuyère, bague et disque chauffé ;
+- une texture de tôles par livrée, peinte par le code et partagée par toutes les pièces : panneaux découpés au
+  hasard, lignes de panneaux et reflets, rivets, bandes de danger, salissures et traînées, immatriculation
+  (« 07 » sur le Moucheron, « CROC » sur le boss) ;
+- une texture émissive : lignes d'énergie cyan (joueur) ou orange (pirates), bobines de railgun, feux ;
+- matériaux métalliques (reflets d'un environnement sombre, clé chaude côté soleil, appoint bleu côté planète) ;
+  les parties lumineuses sont en couleurs HDR, que le bloom transforme en halo ;
+- en vol : le vaisseau s'incline dans les virages, flotte légèrement, ses flammes de réacteur s'allongent avec la
+  poussée et laissent une traînée de particules ; le bouclier s'allume en bulle à l'impact.
 
-Repères de vol : destination en cercle cyan à quatre graduations, trajet en pointillés animés, onde au clic ;
-objectif de quête en losange doré avec sa distance, au-dessus de la cible ou en bord d'écran ; suivi de quête dans
-un cadre du HUD (titre en gris, mission en blanc, objectif en cyan, ou « niveau N requis » en rouge) ;
-ennemis hors champ en flèches rouges au bord de l'écran, plus pâles tant qu'ils sont passifs.
+Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au zoom de base ; drone 30 u, pillard
+46 u, élites +30 %, « Croc » encore +25 %.
+
+Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
+cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus
+de la cible ou en bord d'écran ; ennemis hors champ en flèches rouges au bord de l'écran, plus pâles tant qu'ils sont
+passifs ; crochets rouges sur la cible verrouillée, cyan sur la cible d'un ordre ; nombres de dégâts qui montent.
+
+Effets : tirs en traits lumineux, éclair à la bouche, étincelles à l'impact, explosions en boule de feu, onde de
+choc, lumière dynamique, braises et fumée ; saut quantique en anneau de charge qui se resserre, éclair au départ,
+traînées d'étoiles et champ de vision élargi pendant le saut.
 
 ## Décor
 
-- Trois plans d'étoiles en parallaxe, nébuleuses en nappes douces, planètes peintes (dégradé, bandes, terminateur,
-  halo d'atmosphère) en arrière-plan lent.
-- Astéroïdes ombrés à cratères, en rotation lente.
-- Station : moyeu, anneau de modules en rotation, panneaux solaires, feux clignotants.
+- Nébuleuse peinte en profondeur, trois plans d'étoiles et une poussière proche, en vraie parallaxe 3D.
+- Planètes en sphères éclairées par le soleil, à bandes et atmosphère lumineuse en bord ; un soleil au loin.
+- Astéroïdes facettés, déformés par du bruit, en rotation lente ; épaves de la Chute (tôles arrachées et membrures)
+  dans le Champ de débris.
+- Station Origine : moyeu, anneau habité en rotation éclairé de cyan, bras d'amarrage, panneaux solaires, feux
+  clignotants, tourelles qui tirent des traits cyan sur les intrus.
+- Relais Sigma : anneau, parabole, panneaux ; feu rouge clignotant tant que le signal est coupé, cyan ensuite.
 
 ## Interface
 
@@ -83,6 +87,10 @@ ennemis hors champ en flèches rouges au bord de l'écran, plus pâles tant qu'i
 - Galons de grade : écusson sombre en pointe, chevrons d'argent (Cadet à Lieutenant), galons d'or (Capitaine à
   Capitaine de vaisseau), étoiles d'or sur fond pourpre sombre pour l'état-major, lauriers pour l'Amiral.
 - Promotion : bannière centrale dorée, galons en grand, nom du grade et ce qu'il débloque.
+- Menu tactique : trois boutons ronds autour de la cible (icônes orbite, approche, distance), qui s'ouvrent en éventail.
+- Navigation : panneau en bas (à droite sur téléphone), lignes « Amarrer » en or et « Saut » en cyan avec la distance.
+- Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
+  grade, quête), bouton « Décoller » toujours visible.
 
 ## À valider
 

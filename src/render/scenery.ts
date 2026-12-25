@@ -49,10 +49,11 @@ function rockGeometry(seed: number): BufferGeometry {
     const crater = Math.max(0, noise.n3(v.x * 3 + 9, v.y * 3, v.z * 3) - 0.62) * 1.4;
     const r = 0.72 + n * 0.55 - crater;
     pos.setXYZ(i, v.x * r * sx, v.y * r * 0.62, v.z * r * sz);
-    const shade = 0.55 + n * 0.6 - crater * 0.8;
-    colors[i * 3] = shade * 0.62;
-    colors[i * 3 + 1] = shade * 0.58;
-    colors[i * 3 + 2] = shade * 0.56;
+    const shade = Math.max(0.08, 0.3 + n * 0.45 - crater * 0.7);
+    const warm = noise.n3(v.x * 2 + 30, v.y * 2, v.z * 2);
+    colors[i * 3] = shade * (0.5 + warm * 0.12);
+    colors[i * 3 + 1] = shade * 0.44;
+    colors[i * 3 + 2] = shade * (0.42 - warm * 0.06);
   }
   g.setAttribute("color", new Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
@@ -97,8 +98,8 @@ export class RockField {
     this.rocks = rocks;
     const rockMat = new MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.94,
-      metalness: 0.06,
+      roughness: 0.88,
+      metalness: 0.12,
       flatShading: true,
     });
     const wt = hullTextures("wreck", 91);
@@ -355,7 +356,6 @@ export function buildPlanet(seed: number, palette: [number, number, number][], r
     new SphereGeometry(radius, 64, 40),
     new MeshStandardMaterial({ map: planetTexture(seed, palette), roughness: 1, metalness: 0 }),
   );
-  body.rotation.set(Math.PI / 2, 0, 0.3);
   g.add(body);
   const shell = new Mesh(
     new SphereGeometry(radius * 1.06, 48, 32),

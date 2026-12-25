@@ -178,7 +178,7 @@ export class View {
         [210, 196, 170],
         [120, 150, 190],
       ],
-      2800,
+      2000,
       0x6ab8ff,
     );
     giant.group.position.set(6200, -9000, -7400);
@@ -207,7 +207,14 @@ export class View {
     );
     moon.group.position.set(2600, -5200, -5600);
     this.planets.push(giant, rust, moon);
-    for (const p of this.planets) this.scene.add(p.group);
+    const eye = new Vector3(0, 500, 300);
+    for (const p of this.planets) {
+      // Keep the poles out of sight: the axis is perpendicular to the line of sight, bands read horizontal.
+      const d = p.group.position.clone().sub(eye).normalize();
+      const pole = new Vector3().crossVectors(d, new Vector3(1, 0, 0)).normalize();
+      p.body.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), pole);
+      this.scene.add(p.group);
+    }
 
     this.station = buildStation(this.glow, flame);
     this.scene.add(this.station.group);
@@ -224,7 +231,7 @@ export class View {
       new ShaderMaterial({
         uniforms: { uHit: { value: 0 }, uColor: { value: C(0x4fc3f7) } },
         vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-        fragmentShader: `uniform float uHit; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0-abs(dot(vN,vV)), 2.2); float a = (0.05 + uHit) * f; gl_FragColor = vec4(uColor*2.5*(0.4+uHit*2.0), a); }`,
+        fragmentShader: `uniform float uHit; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0-abs(dot(vN,vV)), 2.2); float a = (0.04 + uHit * 0.55) * f; gl_FragColor = vec4(uColor*(0.5+uHit*1.1), a); }`,
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending,
@@ -504,7 +511,7 @@ export class View {
     this.bursts.flash(x, 10, y, 60 * size, 0xffe2b0, 0.22, 3.5);
     this.bursts.flash(x, 8, y, 110 * size, color, 0.5, 1.6);
     this.bursts.wave(x, y, 60 * size, color, 0.6 + size * 0.15);
-    this.bursts.light(x, y, color, 3000 * size, 0.5);
+    this.bursts.light(x, y, color, 1400 * size, 0.45);
     const hot = C(color, 2.6);
     const ember = C(0xff4a1a, 1.6);
     const smoke = C(0x2a2a30, 0.8);
@@ -562,14 +569,14 @@ export class View {
         const hit = new Sprite(
           new SpriteMaterial({
             map: this.glow,
-            color: C(0xffffff, 2),
+            color: C(0xffffff, 0.9),
             blending: AdditiveBlending,
             depthWrite: false,
             toneMapped: false,
             opacity: 0,
           }),
         );
-        hit.scale.setScalar(foeRadius(f) * 3);
+        hit.scale.setScalar(foeRadius(f) * 2.2);
         hit.position.y = 8;
         obj.add(hit);
         this.scene.add(obj);
@@ -739,7 +746,7 @@ export class View {
     st.color.copy(online ? C(0x4fc3f7, 3) : C(0xff3b2a, 3));
     this.relay.status.visible = online || Math.sin(this.time * 5) > 0;
     this.relay.dish.rotation.y += dt * (online ? 0.4 : 0.05);
-    for (const p of this.planets) p.body.rotation.y += dt * 0.006;
+    for (const p of this.planets) p.body.rotateY(dt * 0.006);
     this.rocks.update(this.time);
   }
 

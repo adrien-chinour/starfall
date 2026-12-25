@@ -365,7 +365,10 @@ export function planetTexture(seed: number, palette: [number, number, number][],
       const nx = Math.cos(a) * 1.6;
       const nz = Math.sin(a) * 1.6;
       const turb = noise.fbm3(nx, v * 6, nz, 5);
-      const band = Math.sin(v * 30 + turb * 1.4 + noise.fbm3(nx * 3, v * 8, nz * 3, 3) * 0.6) * 0.5 + 0.5;
+      const band = Math.min(
+        1,
+        Math.max(0, Math.sin(v * 24 + turb * 0.9) * 0.4 + Math.sin(v * 88 + turb * 2.2) * 0.12 + 0.5),
+      );
       const k = band * (palette.length - 1);
       const i0 = Math.floor(k);
       const f = k - i0;
