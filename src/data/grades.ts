@@ -11,7 +11,7 @@ export const GRADES: readonly Grade[] = [
   { name: "Capitaine", level: 8, unlock: "Contrat hebdomadaire contre le boss de zone" },
   { name: "Commandant", level: 12, unlock: "Bastion, Nébuleuse Cendre" },
   { name: "Capitaine de frégate", level: 16, unlock: "Drone d'escorte" },
-  { name: "Capitaine de vaisseau", level: 20, unlock: "Héron, Frontière" },
+  { name: "Capitaine de vaisseau", level: 20, unlock: "Héron" },
   { name: "Commodore", level: 25, unlock: "Équipement épique au marché" },
   { name: "Contre-amiral", level: 30, unlock: "Léviathan, L'Abysse" },
   { name: "Amiral", level: 40, unlock: "Livrée dorée, contrats de boss errants" },

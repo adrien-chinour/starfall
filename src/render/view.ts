@@ -45,7 +45,7 @@ import { HIVE, KAPPA, RELAY, stationDef, VIGILANT } from "../data/quest.ts";
 import type { ShipId } from "../data/ships.ts";
 import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
-import { beaconsLit, missionDone } from "../game/progress.ts";
+import { activeMission, beaconsLit, missionDone, relaysHeld } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
 import type { Foe, GameEvent, GameState } from "../game/state.ts";
@@ -55,6 +55,7 @@ import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
 import { shipMaterials } from "./kit.ts";
 import { buildCity, Traffic, type City } from "./lumen.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
+import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
 import { buildFoeTemplates, buildPlayer, chitinTextures, type FoeModelKey, type ShipModel } from "./ships.ts";
 import {
   buildHive,
@@ -157,6 +158,9 @@ export class View {
   private traffic: Traffic;
   private beacons: Beacon[];
   private forge: Forge;
+  private citadel: Citadel;
+  private relays: LineRelay[];
+  private nebulaFrontier = new Color(0x7a6a9a);
   private ash: AshClouds | null = null;
   private nebulaBase = new Color(0x6e7a90);
   private nebulaAsh = new Color(0x9a7462);
@@ -299,6 +303,10 @@ export class View {
     for (const b of this.beacons) this.scene.add(b.group);
     this.forge = buildForge(this.glow, flame);
     this.scene.add(this.forge.group);
+    this.citadel = buildCitadel(this.glow, flame);
+    this.scene.add(this.citadel.group);
+    this.relays = buildLineRelays(this.glow, flame);
+    for (const r of this.relays) this.scene.add(r.group);
     this.dust = debrisDust(900, 2400, 15);
     this.scene.add(this.dust);
 
@@ -615,8 +623,8 @@ export class View {
         case "bossPhase": {
           const q = s.foes.find((f) => f.id === e.id);
           if (!q) break;
-          // The queen pulses venom green, Varek forge orange.
-          const hue = q.type === "varek" ? 0xff8a2a : 0xb8ff3a;
+          // The queen pulses venom green, Varek forge orange, the Hurlant crimson.
+          const hue = q.type === "varek" ? 0xff8a2a : q.type === "hurlant" ? 0xff2d6f : 0xb8ff3a;
           if (e.phase === 3) {
             const pop = q.type === "varek" ? 0xffb35a : 0xff5ad8;
             this.bursts.wave(q.x, q.y, q.type === "varek" ? 200 : 120, pop, 0.5);
@@ -638,6 +646,24 @@ export class View {
         case "unlock":
           this.bursts.wave(P.x, P.y, 160, 0x6dffb0, 1);
           break;
+        case "lineRelay":
+          this.bursts.wave(e.x, e.y, 480, 0xffb74d, 1.6);
+          this.bursts.flash(e.x, 40, e.y, 380, 0xffe0b0, 0.7, 4);
+          this.bursts.light(e.x, e.y, 0xffb74d, 5000, 0.8);
+          this.sparks(e.x, e.y, 60, 0xffe0b0, 260);
+          break;
+        case "pulse":
+          this.bursts.wave(e.x, e.y, e.r, 0xff2d6f, 0.8);
+          this.bursts.flash(e.x, 10, e.y, 80, 0xff7aa0, 0.25);
+          break;
+        case "torpedo":
+          this.bursts.flash(e.x, 8, e.y, 60, 0xff2d6f, 0.2);
+          break;
+        case "mineArm": {
+          const m = s.foes.find((f) => f.id === e.id);
+          if (m) this.bursts.flash(m.x, 8, m.y, 120, 0xff3b2a, 0.7, 3);
+          break;
+        }
         case "beacon":
           this.bursts.wave(e.x, e.y, 420, 0x5ff2d6, 1.6);
           this.bursts.flash(e.x, 40, e.y, 360, 0x9ffff0, 0.7, 4);
@@ -730,7 +756,11 @@ export class View {
   }
 
   private foeKey(f: Foe): FoeModelKey {
-    if (f.type === "queen" || f.type === "varek" || f.type === "pylon") return f.type;
+    if (f.type === "queen" || f.type === "varek" || f.type === "pylon" || f.type === "hurlant" || f.type === "mine")
+      return f.type;
+    if (f.type === "lancer") return f.elite ? "lancerElite" : "lancer";
+    if (f.type === "bomber") return f.elite ? "bomberElite" : "bomber";
+    if (f.type === "jammer") return f.elite ? "jammerElite" : "jammer";
     if (f.boss) return "boss";
     if (f.type === "drone") return f.elite ? "droneElite" : "drone";
     if (f.type === "swarm") return f.elite ? "swarmElite" : "swarm";
@@ -750,7 +780,7 @@ export class View {
         const obj = new Group();
         const model = this.templates[key].root.clone();
         const fadeMats: Material[] = [];
-        if (f.type === "stalker" || f.type === "varek")
+        if (f.type === "stalker" || f.type === "varek" || f.type === "mine")
           model.traverse((c) => {
             if (!(c instanceof Mesh) || c.name === "flame") return;
             const m = (c.material as Material).clone();
@@ -1050,7 +1080,25 @@ export class View {
       (v.material as SpriteMaterial).opacity = 0.55 + 0.45 * Math.sin(this.time * 2.6 + i * 1.3);
     });
     const far = clamp((Math.hypot(this.cam.x, this.cam.z) - 7200) / 2400, 0, 1);
-    (this.nebula.material as MeshBasicMaterial).color.copy(this.nebulaBase).lerp(this.nebulaAsh, far);
+    const frontier = clamp((Math.hypot(this.cam.x, this.cam.z) - 15000) / 2500, 0, 1);
+    (this.nebula.material as MeshBasicMaterial).color
+      .copy(this.nebulaBase)
+      .lerp(this.nebulaAsh, far)
+      .lerp(this.nebulaFrontier, frontier);
+    this.citadel.ring.rotation.y += dt * 0.06;
+    this.citadel.lights.forEach((l, i) => {
+      if (i < 6) l.visible = Math.sin(this.time * 2.2 + i * 1.1) > -0.2;
+    });
+    const held = relaysHeld(s.progress);
+    const holding = activeMission(s.progress)?.kind === "hold" ? held : -1;
+    this.relays.forEach((r, i) => {
+      const on = i < held;
+      const current = i === holding;
+      r.lamp.visible = on || (current && Math.sin(this.time * 4) > 0);
+      r.field.visible = on || current;
+      r.field.scale.setScalar(current ? 1 + 0.015 * Math.sin(this.time * 3) : 1);
+      r.pylons.rotation.y += dt * (on ? 0.6 : current ? 0.25 : 0.03);
+    });
     for (const p of this.planets) p.body.rotateY(dt * 0.006);
     this.rocks.update(this.time, this.cam.x, this.cam.z, (i) => (s.salvaged.get(i) ?? 0) > s.time);
     const u = (this.dust.material as ShaderMaterial).uniforms;

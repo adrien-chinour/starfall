@@ -162,6 +162,9 @@ export class GameTracker {
       case "beacon":
         t.track("beacon", { index: e.index, level: p.level, play: round(this.play) });
         break;
+      case "lineRelay":
+        t.track("line_relay", { index: e.index, level: p.level, play: round(this.play) });
+        break;
       default:
         break;
     }

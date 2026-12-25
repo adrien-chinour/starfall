@@ -11,6 +11,7 @@ export const ZONES: readonly Zone[] = [
   { name: "Ceinture d'Origine", inner: 0, outer: 3000, lvLo: 1, lvHi: 5, color: "#4fc3f7" },
   { name: "Champ de débris", inner: 3000, outer: 8000, lvLo: 5, lvHi: 12, color: "#5fd38d" },
   { name: "Nébuleuse Cendre", inner: 8000, outer: 16000, lvLo: 12, lvHi: 20, color: "#e9b65a" },
+  { name: "Frontière", inner: 16000, outer: 26000, lvLo: 18, lvHi: 28, color: "#c792ea" },
 ];
 
 export const zoneIndexAt = (d: number): number => {

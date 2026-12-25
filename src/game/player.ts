@@ -1,18 +1,23 @@
 import { angDiff, clamp, type Vec } from "../core/math.ts";
 import { GRADES } from "../data/grades.ts";
 import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
-import { ASH, BOOST, COMBAT, JUMP, PLAYER } from "../data/tuning.ts";
+import { ASH, BOOST, COMBAT, FOES, JUMP, PLAYER } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { visible } from "./combat.ts";
-import { activeMission, questEvent } from "./progress.ts";
+import { activeMission, missionDone, questEvent } from "./progress.ts";
 import { shipStats, type ShipStats } from "./ship.ts";
-import type { GameState, OrderType } from "./state.ts";
+import type { GameState, OrderType, Progress } from "./state.ts";
 import { cloudAt, rockRadius, rocksNear } from "./world.ts";
 
 export const destination = (id: DestId) => DESTINATIONS.find((d) => d.id === id) ?? DESTINATIONS[0];
 
 /** Outer limit of free flight for the pilot's level: the next ring opens with its grade. */
-export function flightLimit(level: number): { radius: number; text: string } {
+/**
+ * How far the pilot may fly: the debris field opens with the Lieutenant grade, the nebula with Commandant, the
+ * Frontier once Varek is down (chapter 3 done).
+ */
+export function flightLimit(p: Progress): { radius: number; text: string } {
+  const level = p.level;
   const lieutenant = GRADES[2];
   const commandant = GRADES[4];
   if (level < lieutenant.level)
@@ -25,12 +30,14 @@ export function flightLimit(level: number): { radius: number; text: string } {
       radius: ZONES[1].outer - 40,
       text: `${ZONES[2].name} : grade ${commandant.name} requis (niv. ${commandant.level})`,
     };
-  return { radius: ZONES[2].outer - 40, text: "La Frontière : accès au prochain jalon" };
+  if (!missionDone(p, "3.6"))
+    return { radius: ZONES[2].outer - 40, text: `${ZONES[3].name} : abattre Varek d'abord (mission 3.6)` };
+  return { radius: ZONES[3].outer - 40, text: "L'Abysse : accès au prochain jalon" };
 }
 
 /** Radar range of the ship, shortened inside an ash cloud. */
 export const lockRange = (s: GameState, st: ShipStats = shipStats(s.progress)): number =>
-  st.lockRange * (s.inAsh ? ASH.lock : 1);
+  st.lockRange * (s.inAsh ? ASH.lock : 1) * (s.jammed ? FOES.jammer.lock : 1);
 
 export function setOrder(s: GameState, type: OrderType, target: number): void {
   const f = s.foes.find((x) => x.id === target);
@@ -167,7 +174,7 @@ function collideRocks(s: GameState, margin: number): void {
 
 function enforceLimit(s: GameState, dt: number): void {
   const pl = s.player;
-  const lim = flightLimit(s.progress.level);
+  const lim = flightLimit(s.progress);
   const d = Math.hypot(pl.x, pl.y);
   s.gateToast = Math.max(0, s.gateToast - dt);
   if (d <= lim.radius) return;
@@ -325,6 +332,9 @@ export function stepPlayer(s: GameState, dt: number): void {
     enforceLimit(s, dt);
   }
   s.inAsh = cloudAt(s.clouds, pl.x, pl.y) !== undefined;
+  s.jammed = s.foes.some(
+    (f) => f.type === "jammer" && Math.hypot(f.x - pl.x, f.y - pl.y) < FOES.jammer.field * (f.elite ? 1.3 : 1),
+  );
   aimAndFire(s, st, dt);
   if (s.jump) pl.boosting = false;
   pl.sinceHit += dt;

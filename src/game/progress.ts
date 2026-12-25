@@ -72,6 +72,10 @@ export const missionDone = (p: Progress, id: string): boolean => {
 export const beaconsLit = (p: Progress): number =>
   missionDone(p, "3.4") ? 3 : QUEST[p.questIndex]?.id === "3.4" ? p.questProgress : 0;
 
+/** Relays of the line held so far (mission 4.5). */
+export const relaysHeld = (p: Progress): number =>
+  missionDone(p, "4.5") ? 3 : QUEST[p.questIndex]?.id === "4.5" ? p.questProgress : 0;
+
 /** True when every mission written so far is done. */
 export const questOver = (p: Progress): boolean => p.questIndex >= QUEST.length;
 

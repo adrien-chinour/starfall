@@ -90,8 +90,8 @@ distance au centre, et chaque anneau est plus large que le précédent.
 | 1. Ceinture d'Origine | 0 à 3 000 u | 1 à 5 | drones, pillards isolés | dès le départ |
 | 2. Champ de débris | 3 000 à 8 000 u | 5 à 12 | essaims, tourelles abandonnées | grade Lieutenant |
 | 3. Nébuleuse Cendre | 8 000 à 16 000 u | 12 à 20 | chasseurs furtifs, frégates pirates | grade Commandant |
-| 4. Frontière | 16 000 à 30 000 u | 20 à 30 | escadres, élites | grade Capitaine de vaisseau |
-| 5. L'Abysse | au-delà | 30 et plus | entités, boss errants | grade Contre-amiral |
+| 4. Frontière | 16 000 à 26 000 u | 18 à 28 | Escadre noire : lanciers, bombardiers, brouilleurs, mines | Varek abattu (mission 3.6) |
+| 5. L'Abysse | au-delà | 28 et plus | entités, boss errants | prochain jalon |
 
 Une zone non débloquée est traversable, mais ses ennemis la rendent mortelle : la barrière est le danger, pas un mur.
 Chaque zone a une station relais (point de réapparition) à débloquer, et un boss de zone.
@@ -112,10 +112,20 @@ chasseurs furtifs (32 %), une frégate s'il n'y en a pas déjà une (14 %), essa
 La disposition des deux premiers anneaux ne change pas : seuls les rochers trop proches de Lumen ou de la Forge
 disparaissent.
 
+**Frontière** (chapitre 4) : l'Escadre noire, sortie de l'Abysse, y a posé ses lignes. Environ 300 rochers
+supplémentaires (30 % d'épaves), trois **champs de mines** de neuf mines chacun, autour de (16 900, 600),
+(19 400, −6 900) et (22 300, −1 200). La **Citadelle** (17 400, −3 200), forteresse de la ligne, sert de station
+relais. Les trois **relais de la ligne** se trouvent en (19 800, 1 400), (21 200, −4 600) et (19 000, −10 200) ; le
+mouillage du croiseur « Hurlant » en (23 600, −7 400). Dans le champ d'un brouilleur (900 u, 1 170 u pour un élite),
+la portée du radar tombe à 70 % ; le HUD l'affiche (« Brouillage · radar N u ») et la minicarte marque les
+brouilleurs en rose. Apparitions propres : escadrille de 3 lanciers (4 à partir du niveau 23, 36 %), un bombardier
+s'il n'y en a pas déjà un (16 %), un brouilleur escorté de 2 lanciers (18 %), chasseurs furtifs (15 %), frégates.
+
 **Carte du système** : vue de dessus des zones, des nuages d'épaves, des stations, des points de saut connus, du
 repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête et du vaisseau. À partir du grade
 Commandant, elle s'élargit à la Nébuleuse Cendre : nuages de cendre, balises (allumées ou non), Forge une fois
-localisée. La minicarte suit la même échelle. Elle suspend le vol et
+localisée. Une fois Varek abattu, elle s'élargit à la Frontière : Citadelle, relais de la ligne (tenus ou non),
+champs de mines, mouillage du Hurlant après la mission 4.6. La minicarte suit la même échelle. Elle suspend le vol et
 permet de lancer un saut quantique vers une destination connue, à plus de 500 u.
 
 Le contenu est généré à partir d'une graine fixe : astéroïdes, épaves et balises restent aux mêmes endroits d'une
@@ -186,13 +196,13 @@ Le grade ne se perd jamais. Le niveau continue de monter entre deux grades (poin
 | Intercepteur léger | Moucheron | rapide, fragile, railguns d'aile | 2 armes, 1 module | départ (Cadet) |
 | Chasseur lourd | Faucon | dégâts à courte portée, missiles | 3 armes, 1 module | Lieutenant + 10 insignes |
 | Canonnière | Bastion | coque lourde, canons de flanc, tourelles | 3 armes, 2 modules | Commandant + 30 insignes |
-| Frégate lance | Héron | canon spinal, silos, drones, portée | 4 armes, 3 modules | Capitaine de vaisseau + 80 insignes |
+| Croiseur d'escorte | Héron | trois tourelles, longue portée, gros boost | 3 tourelles | Capitaine de vaisseau + 60 insignes |
 | Cuirassé | Léviathan | canon spinal, batteries de flanc, très lent | 6 armes, 4 modules | Contre-amiral + 200 insignes |
 
 Un vaisseau plus grand n'est pas seulement plus fort : il est plus gros (plus facile à toucher), plus lent à virer,
 et change la façon de jouer.
 
-Jouables depuis la version 0.3, au chantier naval de la cité Lumen : un vaisseau acheté reste au hangar, et on
+Jouables depuis la version 0.3, au chantier naval de la cité Lumen (et de la Citadelle, chapitre 4) : un vaisseau acheté reste au hangar, et on
 change de vaisseau à quai (« Piloter »), coque remise à la même proportion et bouclier plein. Le prix se paie en
 insignes et en crédits, au grade requis.
 
@@ -201,8 +211,10 @@ insignes et en crédits, au grade requis.
 | Moucheron | départ | ×1 | ×1 | ×1 | 1 tourelle, tir alterné toutes les 0,3 s | 160 u/s | 340 u | 16 u |
 | Faucon | Lieutenant, 10 insignes, 2 500 crédits | ×1,4 | ×1,2 | ×0,85 | 1 tourelle double, 2 traits toutes les 0,3 s | 152 u/s | 320 u | 19 u |
 | Bastion | Commandant, 30 insignes, 8 000 crédits | ×2,2 | ×1,6 | ×1 | 2 tourelles, toutes les 0,34 s | 128 u/s | 380 u | 24 u |
+| Héron | Capitaine de vaisseau, 60 insignes, 22 000 crédits | ×2,7 | ×2,3 | ×1,05 | 3 tourelles, toutes les 0,32 s | 150 u/s | 430 u | 26 u |
 
-Le Faucon vire un peu moins vite que le Moucheron (1,65 contre 1,8 rad/s), le Bastion nettement moins (1,2).
+Le Faucon vire un peu moins vite que le Moucheron (1,65 contre 1,8 rad/s), le Bastion nettement moins (1,2), le
+Héron entre les deux (1,4). Le Héron a 3,2 s de boost, plus que le Bastion (2,4 s).
 
 ## Ennemis
 
@@ -216,6 +228,10 @@ Le Faucon vire un peu moins vite que le Moucheron (1,65 contre 1,8 rad/s), le Ba
 | Chasseur furtif | occulté (une ondulation à peine visible, absent du radar et de la minicarte, impossible à verrouiller) ; s'approche en tournant, se dévoile à 150 u, ralentit et tire une rafale de 3 traits rapides, puis se cache de nouveau 1,2 s après avoir décroché, s'il est à plus de 110 u ; Nébuleuse Cendre |
 | Frégate de la Rouille | lente, garde le flanc tourné vers le joueur à 290 u, tire des éventails de 5 traits (7 si élite), lance un drone d'escorte toutes les 8 s, 3 au plus ; Nébuleuse Cendre |
 | Pylône | statique, garde le bouclier de la Forge, tire des paires d'orbes lents à 480 u ; revient 5 min après sa destruction, jusqu'à la fin de la mission 3.5 |
+| Lancier | chasseur de l'Escadre noire, en escadrille de 3 ou 4 : passes de mitraillage à 230 u/s à travers le joueur, paires de traits rapides ; réveiller l'un réveille l'escadrille ; Frontière |
+| Bombardier | lent et blindé (coque ×4,8 d'un lancier), reste à 270 u et lance toutes les 5,5 s une torpille à tête chercheuse (135 u/s, quatre fois les dégâts d'un trait), qu'on peut esquiver en virant ou abattre ; escorté de 2 lanciers ; Frontière |
+| Brouilleur | fuit le joueur à 460 u ; son champ réduit le radar à 70 % ; toutes les 4,5 s, une impulsion à 520 u vide la moitié de la jauge de boost ; Frontière |
+| Mine | statique, invisible au-delà de 260 u ; s'arme à 90 u et explose 0,7 s plus tard (150 u de rayon) ; revient 3 min après sa destruction ; champs de mines de la Frontière |
 | Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
@@ -265,8 +281,8 @@ l'accès demande aussi le grade correspondant.
 | 1. Le cadet | Ceinture d'Origine | 1 à 5 | 5 | « Croc », pillard de la Rouille |
 | 2. Les épaves de la Chute | Champ de débris | 5 à 11 | 6 | la Reine de l'essaim |
 | 3. Dans la cendre | Nébuleuse Cendre | 11 à 18 | 6 | Varek, chef de la Rouille |
-| 4. La ligne | Frontière | 21 à 30 | 7 | le croiseur « Hurlant » |
-| 5. Ce qui est tombé | L'Abysse | 31 et plus | 7 | inconnu |
+| 4. La ligne | Frontière | 18 à 26 | 7 | le croiseur « Hurlant » |
+| 5. Ce qui est tombé | L'Abysse | 26 et plus | 7 | inconnu |
 
 Chapitre 1, jouable dans la version 0.1 :
 
@@ -314,9 +330,35 @@ anneau de seize traits. Sous 30 % : il tire des spirales de deux traits toutes l
 répit. Pendant un combat de boss (boss engagé à moins de 900 u), la caméra recule et se centre entre le joueur et le
 boss.
 
+Chapitre 4, jouable dans la version 0.4 :
+
+| Mission | Niveau | Objectif | Récompense |
+|---|---|---|---|
+| 4.1 La Citadelle | 18 | s'amarrer à la Citadelle, sur la Frontière | 3 200 XP, 2 500 crédits, 6 insignes |
+| 4.2 Champ de mines | 19 | détruire 6 mines | 3 400 XP, 2 600 crédits, 6 insignes |
+| 4.3 Escadrilles | 20 | abattre 8 lanciers | 3 800 XP, 2 800 crédits, 7 insignes |
+| 4.4 Silence radio | 21 | détruire 3 brouilleurs | 4 200 XP, 3 000 crédits, 7 insignes |
+| 4.5 Tenir la ligne | 22 | tenir les 3 relais de la ligne, dans l'ordre, 25 s chacun | 4 800 XP, 3 400 crédits, 8 insignes |
+| 4.6 Les bombardiers | 23 | abattre 4 bombardiers | 5 200 XP, 3 800 crédits, 8 insignes |
+| 4.7 Le Hurlant | 25 | abattre le croiseur « Hurlant », qui lève l'ancre à 1 400 u | 6 500 XP, 6 000 crédits, 12 insignes |
+
+**Tenir un relais** (mission 4.5) : rester dans le cercle de 320 u du relais. Le compteur avance tant qu'on est dans
+le cercle, se suspend dehors et repart de zéro après une mort. À l'arrivée, une escadrille de 3 lanciers (4 au
+deuxième relais, 5 au troisième) attaque ; à 12 s, un bombardier et 2 lanciers ; au troisième relais, un brouilleur
+en plus. Le HUD montre une barre « Relais N de la ligne · x / 25 s » ; un relais tenu s'allume.
+
+Le Hurlant a trois phases. Il présente le flanc au joueur à 340 u et tire des bordées de douze traits (six par
+flanc) toutes les 3 s, et ne s'éloigne pas à plus de 1 300 u de son mouillage. Phase 1 : une torpille toutes les 6 s.
+Sous 65 % de sa coque : il lève ses boucliers (dégâts subis ×0,2) tant qu'un de ses deux brouilleurs vit, lance deux
+lanciers, et rappelle deux brouilleurs 20 s après la chute des derniers ; la barre de boss affiche « boucliers ».
+Sous 30 % : il fonce sur le joueur (230 u/s, quatre fois les dégâts d'un trait au contact), avec des bordées
+toutes les 2,4 s.
+
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
-Nébuleuse Cendre (8 000 u). La Frontière (16 000 u) reste fermée.
+Nébuleuse Cendre (8 000 u). La Frontière (16 000 u) reste fermée jusqu'à la mort de Varek (« Frontière : abattre
+Varek d'abord (mission 3.6) ») ; ensuite, la limite passe au bord de l'Abysse (26 000 u, « L'Abysse : accès au
+prochain jalon »).
 
 Retours : bannière « Mission accomplie » avec les récompenses, puis message « Nouvelle mission » ou « Prochaine
 mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, avec la progression ou la distance.
@@ -333,10 +375,15 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 ## Stations
 
-Trois stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
-moins de 620 u, et la **cité Lumen**, découverte à 1 800 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u
-(1 600 u autour de Lumen), et les tourelles abattent tout hostile, boss excepté, qui entre dans un rayon de 520 u
-(Origine), 440 u (Kappa) ou 1 250 u (Lumen).
+Quatre stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
+moins de 620 u, la **cité Lumen**, découverte à 1 800 u, et la **Citadelle** (Frontière), découverte à 1 600 u. Zone
+sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de Lumen, 1 200 u autour de la Citadelle), et les
+tourelles abattent tout hostile, boss excepté, qui entre dans un rayon de 520 u (Origine), 440 u (Kappa), 1 250 u
+(Lumen) ou 820 u (Citadelle).
+
+La **Citadelle** est la forteresse de la ligne : un donjon hexagonal sur un bastion en étoile, six tours de canons,
+un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle a, comme Lumen, un chantier naval
+(qui vend le Héron) et un équipementier.
 
 La **cité Lumen** est une grande cité marchande, de 1 700 u de diamètre à l'anneau d'amarrage : flèche centrale,
 tours du marché, anneau d'habitat, huit bras d'amarrage, voiles solaires, et un couloir d'approche balisé de feux
@@ -347,7 +394,7 @@ décoratif, sans collision. À quai, l'écran de la cité a trois onglets : **Qu
 de toute station), **Chantier naval** (achat et changement de vaisseau) et **Équipementier** (amélioration des quatre
 emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
-amarrage dans un rayon de 260 u du centre, 500 u pour Lumen). Une fois à quai :
+amarrage dans un rayon de 260 u du centre, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
 - **Soute et marché** : vente de la ferraille ;
