@@ -1,7 +1,21 @@
 import { TAU, type Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
-import { BEACONS, DESTINATIONS, FORGE, HIVE, KAPPA, LUMEN, PYLON_RING, RELAY, VIGILANT } from "../data/quest.ts";
-import { WORLD } from "../data/tuning.ts";
+import {
+  BEACONS,
+  CITADEL,
+  DESTINATIONS,
+  FORGE,
+  HIVE,
+  HURLANT,
+  KAPPA,
+  LINE,
+  LUMEN,
+  MINEFIELDS,
+  PYLON_RING,
+  RELAY,
+  VIGILANT,
+} from "../data/quest.ts";
+import { HOLD, WORLD } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 
 export interface Rock {
@@ -18,7 +32,7 @@ export interface Rock {
 
 /** A fixed hostile post: abandoned turret on a large wreck, swarm nest, or shield pylon of the Forge. */
 export interface Site {
-  kind: "turret" | "nest" | "pylon";
+  kind: "turret" | "nest" | "pylon" | "mine";
   x: number;
   y: number;
   /** Turrets guarding the Vigilant. */
@@ -56,7 +70,13 @@ const LATE_CLEAR: readonly [Vec, number][] = [
   [LUMEN, 1100],
   [FORGE, PYLON_RING + 140],
   ...BEACONS.map((b): [Vec, number] => [b, 240]),
-  ...DESTINATIONS.filter((d) => d.id === "lumen" || d.id === "forge").map((d): [Vec, number] => [d.at, 180]),
+  ...DESTINATIONS.filter((d) => d.id === "lumen" || d.id === "forge" || d.id === "citadel").map((d): [Vec, number] => [
+    d.at,
+    180,
+  ]),
+  [CITADEL, 900],
+  ...LINE.map((p): [Vec, number] => [p, HOLD.radius + 60]),
+  [HURLANT, 520],
 ];
 
 const lateBlocked = (x: number, y: number, r: number): boolean =>
@@ -155,6 +175,25 @@ function generateNebula(seed: number, rocks: Rock[], sites: Site[]): Cloud[] {
   return clouds;
 }
 
+/** The Frontier, from a fourth seed: sparse rocks and battle debris, and the Black Fleet's minefields. */
+function generateFrontier(seed: number, rocks: Rock[], sites: Site[]): void {
+  const rng = mulberry32(seed + 3);
+  const lo = ZONES[3].inner + 150;
+  const hi = ZONES[3].outer - 150;
+  for (let i = 0; i < 300; i++) {
+    const p = ringPoint(rng, lo, hi);
+    const r = 14 + rng() * 50;
+    const kind = rng() < 0.3 ? "wreck" : "rock";
+    if (!lateBlocked(p.x, p.y, r)) rocks.push(piece(rng, p.x, p.y, r, kind));
+  }
+  for (const m of MINEFIELDS)
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU + rng() * 0.5;
+      const d = 120 + rng() * 380;
+      sites.push({ kind: "mine", x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d, vigilant: false });
+    }
+}
+
 /**
  * The whole field: the original scatter, then the debris field's own content from a second seed, so that the
  * first ring never moves: clouds of debris, large hulks carrying turrets, the Vigilant, and swarm nests.
@@ -231,6 +270,7 @@ export function generateField(seed: number = WORLD.seed): Field {
   const early = rocks.filter((r) => !lateBlocked(r.x, r.y, r.r));
   const posts = sites.filter((st) => !lateBlocked(st.x, st.y, 300));
   const clouds = generateNebula(seed, early, posts);
+  generateFrontier(seed, early, posts);
 
   // Nothing may sit on a site.
   const kept = early.filter(

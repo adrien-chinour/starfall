@@ -49,6 +49,7 @@ describe("save", () => {
       vigilant: false,
       lumen: false,
       forge: false,
+      citadel: false,
     });
     expect(m.progress.parts).toBe(0);
     expect(m.progress.beam).toBe(false);

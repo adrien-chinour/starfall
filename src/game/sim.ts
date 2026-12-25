@@ -1,9 +1,9 @@
 import { TAU, type Vec } from "../core/math.ts";
-import { BEACONS, DESTINATIONS, type DestId } from "../data/quest.ts";
-import { JUMP, WORLD } from "../data/tuning.ts";
+import { BEACONS, DESTINATIONS, LINE, type DestId } from "../data/quest.ts";
+import { HOLD, JUMP, WORLD } from "../data/tuning.ts";
 import { levelAt, ZONES } from "../data/zones.ts";
 import { makeFoe, stepBolts, stepLoot } from "./combat.ts";
-import { spawnBoss, spawnFoes, stationDefense, stepFoes } from "./foes.ts";
+import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
 import { nearestWreck, startSalvage, stepSalvage } from "./salvage.ts";
@@ -75,7 +75,7 @@ function applyCommand(s: GameState, cmd: Command): void {
   if (cmd.dock) requestDock(s);
 }
 
-function checkWorld(s: GameState): void {
+function checkWorld(s: GameState, dt: number): void {
   const pl = s.player;
   for (const D of DESTINATIONS) {
     if (
@@ -95,6 +95,53 @@ function checkWorld(s: GameState): void {
     const index = s.progress.questProgress;
     const b = BEACONS[index];
     if (b && Math.hypot(pl.x - b.x, pl.y - b.y) < BEACON_RADIUS) lightBeacon(s, index);
+  }
+  if (m.kind === "hold") holdLine(s, dt);
+}
+
+/**
+ * Mission 4.5: the timer of the current relay runs while the ship stays within HOLD.radius (it pauses outside).
+ * A lancer squadron attacks on arrival, a bomber and its wing at HOLD.wave2, a jammer too at the last relay.
+ */
+function holdLine(s: GameState, dt: number): void {
+  const pl = s.player;
+  const index = s.progress.questProgress;
+  const r = LINE[index];
+  if (!r || Math.hypot(pl.x - r.x, pl.y - r.y) > HOLD.radius) return;
+  const lv = levelAt(Math.hypot(r.x, r.y));
+  const from = (k: number) => {
+    const a = Math.atan2(r.y, r.x) + (k - 1) * 0.7;
+    return { x: r.x + Math.cos(a) * 620, y: r.y + Math.sin(a) * 620 };
+  };
+  if (s.holdWave === 0) {
+    s.holdWave = 1;
+    const p = from(0);
+    for (const f of spawnSquadron(s, p.x, p.y, lv, 3 + index)) f.aggro = true;
+    s.events.push({ type: "holdWave", index, wave: 1 });
+    s.events.push({ type: "toast", text: "L'Escadre noire attaque le relais : tenez la position !" });
+  }
+  s.hold += dt;
+  if (s.holdWave === 1 && s.hold >= HOLD.wave2) {
+    s.holdWave = 2;
+    const p = from(2);
+    const b = makeFoe(s, "bomber", p.x, p.y, lv, false);
+    b.aggro = true;
+    b.cd = 2;
+    s.foes.push(b);
+    for (const f of spawnSquadron(s, p.x + 80, p.y - 80, lv, 2)) f.aggro = true;
+    if (index === 2) {
+      const q = from(1);
+      const j = makeFoe(s, "jammer", q.x, q.y, lv, false);
+      j.aggro = true;
+      s.foes.push(j);
+    }
+    s.events.push({ type: "holdWave", index, wave: 2 });
+  }
+  if (s.hold >= HOLD.time) {
+    s.hold = 0;
+    s.holdWave = 0;
+    s.events.push({ type: "lineRelay", index, x: r.x, y: r.y });
+    questEvent(s, "hold", 1);
   }
 }
 
@@ -133,7 +180,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
     applyCommand(s, cmd);
     stepPlayer(s, dt);
     stepSalvage(s, dt);
-    checkWorld(s);
+    checkWorld(s, dt);
   }
   const active = pl.dead <= 0 && !pl.docked;
   if (active) spawnBoss(s);

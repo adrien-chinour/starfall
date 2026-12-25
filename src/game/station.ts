@@ -97,6 +97,8 @@ export function respawn(s: GameState): void {
   pl.shield = maxShield(s.progress);
   pl.sinceHit = 99;
   pl.sinceFight = 99;
+  s.hold = 0;
+  s.holdWave = 0;
   pl.energy = 1;
   pl.drained = false;
   s.foes = s.foes.filter((f) => f.boss);

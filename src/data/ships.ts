@@ -1,6 +1,6 @@
 /** Ships sold at the shipyard of the Lumen city, and the outfitter's gear. See docs/game-design.md. */
 
-export type ShipId = "moucheron" | "faucon" | "bastion";
+export type ShipId = "moucheron" | "faucon" | "bastion" | "heron";
 
 export interface ShipClass {
   id: ShipId;
@@ -100,6 +100,28 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 2.4,
     radius: 24,
     length: 82,
+  },
+  {
+    id: "heron",
+    name: "Héron",
+    role: "Croiseur d'escorte",
+    pitch: "Trois tourelles, une longue portée et un boost généreux : le vaisseau de la ligne.",
+    grade: 6,
+    insignes: 60,
+    credits: 22000,
+    hull: 2.7,
+    shield: 2.3,
+    damage: 1.05,
+    cooldown: 0.32,
+    guns: [26, -2, -30],
+    bolts: 1,
+    lockRange: 430,
+    speed: 150,
+    accel: 230,
+    turn: 1.4,
+    boost: 3.2,
+    radius: 26,
+    length: 96,
   },
 ];
 
