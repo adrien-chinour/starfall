@@ -1,0 +1,798 @@
+import {
+  ACESFilmicToneMapping,
+  AdditiveBlending,
+  AmbientLight,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  DodecahedronGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  IcosahedronGeometry,
+  Line,
+  LineDashedMaterial,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  type Object3D,
+  PerspectiveCamera,
+  Plane,
+  PlaneGeometry,
+  PMREMGenerator,
+  type Points,
+  Raycaster,
+  RingGeometry,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  SRGBColorSpace,
+  type Texture,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { clamp, type Vec } from "../core/math.ts";
+import { RELAY, STATION } from "../data/quest.ts";
+import { PLAYER, STATION_RULES } from "../data/tuning.ts";
+import { foeRadius } from "../game/combat.ts";
+import type { Foe, GameEvent, GameState } from "../game/state.ts";
+import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
+import { buildFoeTemplates, buildPlayer, type FoeModelKey, type ShipModel } from "./ships.ts";
+import {
+  buildPlanet,
+  buildRelay,
+  buildStation,
+  nebulaPlane,
+  RockField,
+  starLayer,
+  sunSprite,
+  type Relay,
+  type Station,
+} from "./scenery.ts";
+import { boltTexture, flameTexture, glowTexture, ringTexture } from "./textures.ts";
+
+const FOV = 38;
+const TILT = 0.42;
+const VIEW_AREA = 235000;
+
+interface FoeView {
+  obj: Group;
+  flames: Mesh[];
+  key: FoeModelKey;
+  roll: number;
+  prevA: number;
+  hit: Sprite;
+}
+
+const C = (hex: number, k = 1) => new Color(hex).multiplyScalar(k);
+
+const flamesIn = (o: Object3D): Mesh[] => {
+  const list: Mesh[] = [];
+  o.traverse((c) => {
+    if (c.name === "flame" && c instanceof Mesh) list.push(c);
+  });
+  return list;
+};
+
+export interface Quality {
+  bloom: boolean;
+  dpr: number;
+}
+
+/** Three.js view of the game: top-down perspective, real lighting, bloom. Reads the state, never writes it. */
+export class View {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(FOV, 1, 10, 40000);
+  private composer: EffectComposer;
+  private bloom: UnrealBloomPass;
+  private W = 1;
+  private H = 1;
+  zoom = 1;
+  private D = 600;
+  private cam = new Vector3(0, 0, 300);
+  private az = 0;
+  private shakeT = 0;
+  private fov = FOV;
+  private glow: Texture;
+  private player: ShipModel;
+  private playerRoot = new Group();
+  private playerFlames: Mesh[];
+  private playerRoll = 0;
+  private playerPrevA = 0;
+  private shield: Mesh;
+  private shieldHit = 0;
+  private templates: Record<FoeModelKey, ShipModel>;
+  private foes = new Map<number, FoeView>();
+  private loot = new Map<number, Object3D>();
+  private lootGeo = { xp: new IcosahedronGeometry(2.6, 0), scrap: new DodecahedronGeometry(3.2, 0) };
+  private lootMat: { xp: MeshBasicMaterial; scrap: MeshStandardMaterial };
+  private rocks: RockField;
+  private station: Station;
+  private relay: Relay;
+  private planets: { group: Group; body: Mesh }[] = [];
+  private stars: Points[] = [];
+  private nebula: Mesh;
+  private sun: Group;
+  private particles: Particles;
+  private bolts: BoltField;
+  private bursts: Bursts;
+  private speed: SpeedLines;
+  private destRing: Mesh;
+  private dockRing: Mesh;
+  private orbit: Line;
+  private charge: Mesh;
+  private chargeGlow: Sprite;
+  private raycaster = new Raycaster();
+  private plane = new Plane(new Vector3(0, 1, 0), 0);
+  private tmp = new Vector3();
+  private time = 0;
+  private quality: Quality;
+
+  constructor(canvas: HTMLCanvasElement, quality: Quality) {
+    this.quality = quality;
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.setClearColor(0x02040a);
+    this.scene.environment = this.makeEnvironment();
+    this.scene.environmentIntensity = 0.9;
+    const sun = new DirectionalLight(0xfff1dc, 3.2);
+    sun.position.set(-0.7, 1, -0.55);
+    this.scene.add(sun, new AmbientLight(0x30486a, 0.35));
+    const rim = new DirectionalLight(0x5aa0ff, 0.8);
+    rim.position.set(0.6, 0.4, 0.8);
+    this.scene.add(rim);
+
+    this.glow = glowTexture();
+    const flame = flameTexture();
+    this.nebula = nebulaPlane();
+    this.scene.add(this.nebula);
+    this.sun = sunSprite(this.glow);
+    this.scene.add(this.sun);
+    for (const [n, tile, top, span, size, seed] of [
+      [2400, 26000, -5200, 1600, 9, 11],
+      [2000, 12000, -2200, 900, 4.2, 12],
+      [1400, 6000, -700, 500, 2.4, 13],
+      [500, 1800, 90, 260, 1.2, 14],
+    ] as const) {
+      const p = starLayer(n, tile, top, span, size, seed);
+      this.stars.push(p);
+      this.scene.add(p);
+    }
+    const giant = buildPlanet(
+      3,
+      [
+        [38, 60, 96],
+        [92, 132, 170],
+        [170, 196, 214],
+        [70, 98, 140],
+        [210, 196, 170],
+        [120, 150, 190],
+      ],
+      2800,
+      0x6ab8ff,
+    );
+    giant.group.position.set(6200, -9000, -7400);
+    const rust = buildPlanet(
+      9,
+      [
+        [90, 40, 28],
+        [150, 80, 50],
+        [200, 140, 90],
+        [110, 56, 40],
+        [60, 30, 24],
+      ],
+      1500,
+      0xff9a6a,
+    );
+    rust.group.position.set(-9000, -7000, 8200);
+    const moon = buildPlanet(
+      21,
+      [
+        [90, 92, 98],
+        [140, 142, 148],
+        [70, 72, 78],
+      ],
+      420,
+      0x9ab0c8,
+    );
+    moon.group.position.set(2600, -5200, -5600);
+    this.planets.push(giant, rust, moon);
+    for (const p of this.planets) this.scene.add(p.group);
+
+    this.station = buildStation(this.glow, flame);
+    this.scene.add(this.station.group);
+    this.relay = buildRelay(this.glow, flame);
+    this.relay.group.position.x = RELAY.x;
+    this.relay.group.position.z = RELAY.y;
+    this.scene.add(this.relay.group);
+
+    this.player = buildPlayer(flame);
+    this.playerRoot.add(this.player.root);
+    this.playerFlames = flamesIn(this.player.root);
+    this.shield = new Mesh(
+      new SphereGeometry(1, 32, 20),
+      new ShaderMaterial({
+        uniforms: { uHit: { value: 0 }, uColor: { value: C(0x4fc3f7) } },
+        vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+        fragmentShader: `uniform float uHit; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0-abs(dot(vN,vV)), 2.2); float a = (0.05 + uHit) * f; gl_FragColor = vec4(uColor*2.5*(0.4+uHit*2.0), a); }`,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.shield.scale.set(34, 14, 30);
+    this.shield.position.y = 4;
+    this.playerRoot.add(this.shield);
+    this.scene.add(this.playerRoot);
+
+    this.templates = buildFoeTemplates(flame);
+    this.lootMat = {
+      xp: new MeshBasicMaterial({ color: C(0x6fe0ff, 3), toneMapped: false }),
+      scrap: new MeshStandardMaterial({
+        color: 0xe9b65a,
+        metalness: 0.9,
+        roughness: 0.3,
+        emissive: new Color(0x7a4a10),
+        emissiveIntensity: 0.8,
+      }),
+    };
+
+    this.rocks = new RockField([]);
+    this.particles = new Particles(5000, this.glow);
+    this.bolts = new BoltField(400, boltTexture());
+    this.bursts = new Bursts(this.glow, ringTexture());
+    this.speed = new SpeedLines(160);
+    this.scene.add(this.particles.points, this.bolts.mesh, this.bursts.group, this.speed.mesh);
+
+    const ring = new RingGeometry(9, 11.5, 40);
+    ring.rotateX(-Math.PI / 2);
+    this.destRing = new Mesh(
+      ring,
+      new MeshBasicMaterial({
+        color: C(0x4fc3f7, 2.5),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.scene.add(this.destRing);
+    const dr = new RingGeometry(STATION_RULES.dockRadius - 3, STATION_RULES.dockRadius, 96);
+    dr.rotateX(-Math.PI / 2);
+    this.dockRing = new Mesh(
+      dr,
+      new MeshBasicMaterial({
+        color: C(0x4fc3f7, 1.2),
+        transparent: true,
+        opacity: 0.25,
+        depthWrite: false,
+        toneMapped: false,
+        blending: AdditiveBlending,
+        side: DoubleSide,
+      }),
+    );
+    this.scene.add(this.dockRing);
+    const pts: number[] = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      pts.push(Math.cos(a), 0, Math.sin(a));
+    }
+    const og = new BufferGeometry();
+    og.setAttribute("position", new Float32BufferAttribute(pts, 3));
+    this.orbit = new Line(
+      og,
+      new LineDashedMaterial({
+        color: C(0x4fc3f7, 1.4),
+        dashSize: 0.05,
+        gapSize: 0.05,
+        transparent: true,
+        opacity: 0.5,
+        toneMapped: false,
+      }),
+    );
+    this.orbit.computeLineDistances();
+    this.scene.add(this.orbit);
+    const cr = new RingGeometry(0.9, 1, 64);
+    cr.rotateX(-Math.PI / 2);
+    this.charge = new Mesh(
+      cr,
+      new MeshBasicMaterial({
+        color: C(0x7fd8ff, 3),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.scene.add(this.charge);
+    this.chargeGlow = new Sprite(
+      new SpriteMaterial({
+        map: this.glow,
+        color: C(0x7fd8ff, 3),
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    this.scene.add(this.chargeGlow);
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new Vector2(256, 256), 0.85, 0.55, 0.82);
+    this.bloom.enabled = quality.bloom;
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+  }
+
+  /** Dark studio for metal reflections: warm key from the sun side, cool fill from the planet side. */
+  private makeEnvironment(): Texture {
+    const env = new Scene();
+    env.background = new Color(0x010204);
+    const panel = (color: Color, x: number, y: number, z: number, s: number) => {
+      const m = new Mesh(new PlaneGeometry(s, s), new MeshBasicMaterial({ color, side: DoubleSide }));
+      m.position.set(x, y, z);
+      m.lookAt(0, 0, 0);
+      env.add(m);
+    };
+    panel(C(0xfff0dc, 7), -6, 9, -5, 7);
+    panel(C(0x4a7ab8, 1.6), 8, 1, 7, 12);
+    panel(C(0x9ac8ff, 2.2), 0, 3, 10, 5);
+    panel(C(0x1a2436, 1), 0, -10, 0, 30);
+    const pm = new PMREMGenerator(this.renderer);
+    const t = pm.fromScene(env, 0.03).texture;
+    pm.dispose();
+    return t;
+  }
+
+  setRocks(state: GameState): void {
+    this.scene.remove(this.rocks.group);
+    this.rocks = new RockField(state.rocks);
+    this.scene.add(this.rocks.group);
+  }
+
+  setQuality(q: Quality): void {
+    this.quality = q;
+    this.bloom.enabled = q.bloom;
+    this.resize(this.W, this.H);
+  }
+
+  resize(w: number, h: number): void {
+    this.W = w;
+    this.H = h;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.quality.dpr);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(dpr);
+    this.composer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    const scale = (h * dpr) / (2 * Math.tan((FOV * Math.PI) / 360));
+    for (const s of this.stars) (s.material as ShaderMaterial).uniforms.uScale.value = scale;
+    this.particles.scale = scale;
+  }
+
+  shake(amount: number): void {
+    this.shakeT = Math.min(14, this.shakeT + amount);
+  }
+
+  private baseDistance(): number {
+    const aspect = this.W / this.H;
+    const hVis = Math.sqrt(VIEW_AREA / aspect);
+    return hVis / (2 * Math.tan((FOV * Math.PI) / 360)) / this.zoom;
+  }
+
+  /** World point (game x, y) to CSS pixels. */
+  project(x: number, y: number, h = 0): { x: number; y: number; on: boolean } {
+    this.tmp.set(x, h, y).project(this.camera);
+    return { x: ((this.tmp.x + 1) / 2) * this.W, y: ((1 - this.tmp.y) / 2) * this.H, on: this.tmp.z < 1 };
+  }
+
+  /** CSS pixels to a point on the play plane. */
+  pick(sx: number, sy: number): Vec | null {
+    this.raycaster.setFromCamera(new Vector2((sx / this.W) * 2 - 1, -(sy / this.H) * 2 + 1), this.camera);
+    const hit = this.raycaster.ray.intersectPlane(this.plane, this.tmp);
+    return hit ? { x: hit.x, y: hit.z } : null;
+  }
+
+  /** Pixels per world unit around the camera target: HUD sizes follow it. */
+  get scale(): number {
+    const a = this.project(this.cam.x, this.cam.z);
+    const b = this.project(this.cam.x + 100, this.cam.z);
+    return Math.hypot(b.x - a.x, b.y - a.y) / 100;
+  }
+
+  events(evs: GameEvent[], s: GameState): void {
+    const P = s.player;
+    for (const e of evs) {
+      switch (e.type) {
+        case "fire":
+          this.bursts.flash(e.x, 6, e.y, 16, 0x7fd8ff, 0.08);
+          break;
+        case "foeFire":
+          this.bursts.flash(e.x + Math.cos(e.a) * 20, 6, e.y + Math.sin(e.a) * 20, 18, 0xff6a2a, 0.1);
+          break;
+        case "hit":
+          if (e.onPlayer) {
+            if (e.shield) this.shieldHit = 1;
+            else this.sparks(e.x, e.y, 10, 0xff6a3a, 160);
+            this.shake(e.shield ? 2 : 5);
+          } else {
+            this.sparks(e.x, e.y, e.crit ? 12 : 6, e.crit ? 0xffd27a : 0x9fe6ff, 140);
+            this.bursts.flash(e.x, 5, e.y, e.crit ? 26 : 14, e.crit ? 0xffd27a : 0x9fe6ff, 0.1);
+          }
+          break;
+        case "rockHit":
+          this.sparks(e.x, e.y, 4, 0x8a8f98, 60);
+          break;
+        case "explode":
+          this.explode(e.x, e.y, e.size, e.kind === "player" ? 0xffc46a : 0xff7a3a);
+          this.shake((e.size * 6 * 300) / Math.max(300, Math.hypot(e.x - P.x, e.y - P.y)));
+          break;
+        case "levelUp":
+          this.bursts.wave(P.x, P.y, 140, 0x4fc3f7, 0.9);
+          this.sparks(P.x, P.y, 40, 0x6fe0ff, 200);
+          break;
+        case "promotion":
+          this.bursts.wave(P.x, P.y, 220, 0xe9b65a, 1.3);
+          this.bursts.flash(P.x, 10, P.y, 160, 0xffd27a, 0.6);
+          this.sparks(P.x, P.y, 70, 0xffd27a, 260);
+          break;
+        case "jumpStart":
+          this.bursts.flash(P.x, 8, P.y, 220, 0x9fe6ff, 0.4, 5);
+          this.bursts.wave(P.x, P.y, 160, 0x7fd8ff, 0.6);
+          this.bursts.light(P.x, P.y, 0x7fd8ff, 6000, 0.5);
+          this.shake(6);
+          break;
+        case "jumpEnd":
+          this.bursts.flash(P.x, 8, P.y, 260, 0x9fe6ff, 0.5, 5);
+          this.bursts.wave(P.x, P.y, 200, 0x7fd8ff, 0.7);
+          this.bursts.light(P.x, P.y, 0x7fd8ff, 6000, 0.6);
+          this.shake(5);
+          break;
+        case "stationFire": {
+          const a = Math.atan2(e.y2, e.x2);
+          const k = Math.round((a - Math.PI / 4) / (Math.PI / 2));
+          const ta = Math.PI / 4 + k * (Math.PI / 2);
+          this.bursts.beam(Math.cos(ta) * 64, Math.sin(ta) * 64, e.x2, e.y2);
+          this.sparks(e.x2, e.y2, 5, 0x9fe6ff, 120);
+          break;
+        }
+        case "pickup":
+          this.sparks(P.x, P.y, 4, e.kind === "xp" ? 0x6fe0ff : 0xffd27a, 60);
+          break;
+        case "discover":
+          this.bursts.wave(P.x, P.y, 180, 0xe9b65a, 1);
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  private sparks(x: number, y: number, n: number, color: number, speed: number): void {
+    const c = C(color, 2.2);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.3 + Math.random());
+      this.particles.emit(
+        x,
+        4,
+        y,
+        Math.cos(a) * s,
+        (Math.random() - 0.3) * s * 0.4,
+        Math.sin(a) * s,
+        0.25 + Math.random() * 0.45,
+        2 + Math.random() * 2.5,
+        c,
+        -2,
+        2.6,
+      );
+    }
+  }
+
+  private explode(x: number, y: number, size: number, color: number): void {
+    this.bursts.flash(x, 10, y, 60 * size, 0xffe2b0, 0.22, 3.5);
+    this.bursts.flash(x, 8, y, 110 * size, color, 0.5, 1.6);
+    this.bursts.wave(x, y, 60 * size, color, 0.6 + size * 0.15);
+    this.bursts.light(x, y, color, 3000 * size, 0.5);
+    const hot = C(color, 2.6);
+    const ember = C(0xff4a1a, 1.6);
+    const smoke = C(0x2a2a30, 0.8);
+    for (let i = 0; i < 40 * size; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 240 * (0.2 + Math.random()) * (0.7 + size * 0.3);
+      this.particles.emit(
+        x,
+        6,
+        y,
+        Math.cos(a) * s,
+        (Math.random() - 0.2) * 80,
+        Math.sin(a) * s,
+        0.4 + Math.random() * 0.8,
+        2.5 + Math.random() * 3,
+        Math.random() < 0.5 ? hot : ember,
+        -1,
+        2.2,
+      );
+    }
+    for (let i = 0; i < 14 * size; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 60 * Math.random() * size;
+      this.particles.emit(
+        x,
+        6,
+        y,
+        Math.cos(a) * s,
+        10,
+        Math.sin(a) * s,
+        0.9 + Math.random() * 0.9,
+        10 + Math.random() * 10 * size,
+        smoke,
+        18,
+        1.2,
+      );
+    }
+  }
+
+  private foeKey(f: Foe): FoeModelKey {
+    if (f.boss) return "boss";
+    if (f.type === "drone") return f.elite ? "droneElite" : "drone";
+    return f.elite ? "raiderElite" : "raider";
+  }
+
+  private syncFoes(s: GameState, dt: number): void {
+    const seen = new Set<number>();
+    for (const f of s.foes) {
+      seen.add(f.id);
+      let v = this.foes.get(f.id);
+      if (!v) {
+        const key = this.foeKey(f);
+        const obj = new Group();
+        obj.add(this.templates[key].root.clone());
+        const hit = new Sprite(
+          new SpriteMaterial({
+            map: this.glow,
+            color: C(0xffffff, 2),
+            blending: AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+            opacity: 0,
+          }),
+        );
+        hit.scale.setScalar(foeRadius(f) * 3);
+        hit.position.y = 8;
+        obj.add(hit);
+        this.scene.add(obj);
+        v = { obj, flames: flamesIn(obj), key, roll: 0, prevA: f.a, hit };
+        this.foes.set(f.id, v);
+      }
+      const av = (f.a - v.prevA) / Math.max(dt, 1e-4);
+      v.prevA = f.a;
+      v.roll += (clamp(f.type === "drone" ? 0 : av * 0.4, -0.5, 0.5) - v.roll) * Math.min(1, 6 * dt);
+      v.obj.position.set(f.x, Math.sin(this.time * 2 + f.id) * 1.5, f.y);
+      v.obj.rotation.set(0, -f.a, 0);
+      const model = v.obj.children[0];
+      model.rotation.x = v.roll;
+      (v.hit.material as SpriteMaterial).opacity = f.hitT / 0.12;
+      this.flames(v.flames, f.type === "drone" ? 0 : Math.min(1, Math.hypot(f.vx, f.vy) / 120));
+    }
+    for (const [id, v] of this.foes) {
+      if (seen.has(id)) continue;
+      this.scene.remove(v.obj);
+      (v.hit.material as SpriteMaterial).dispose();
+      this.foes.delete(id);
+    }
+  }
+
+  private flames(list: Mesh[], thr: number): void {
+    for (const m of list) {
+      const r = m.userData.r as number;
+      const fl = 0.85 + Math.random() * 0.3;
+      m.scale.set(r * (1.2 + thr * 6) * fl, 1, r * (1.5 + thr * 0.5));
+      m.visible = thr > 0.02 || r > 0;
+    }
+  }
+
+  private syncLoot(s: GameState): void {
+    const seen = new Set<number>();
+    for (const o of s.loot) {
+      seen.add(o.id);
+      let m = this.loot.get(o.id);
+      if (!m) {
+        const g = new Group();
+        g.add(new Mesh(this.lootGeo[o.kind], this.lootMat[o.kind]));
+        const glow = new Sprite(
+          new SpriteMaterial({
+            map: this.glow,
+            color: o.kind === "xp" ? C(0x4fc3f7, 2) : C(0xe9b65a, 1.4),
+            blending: AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        );
+        glow.scale.setScalar(o.kind === "xp" ? 22 : 18);
+        g.add(glow);
+        this.scene.add(g);
+        m = g;
+        this.loot.set(o.id, g);
+      }
+      m.position.set(o.x, 4 + Math.sin(this.time * 4 + o.id) * 1.5, o.y);
+      m.children[0].rotation.set(this.time * 2 + o.id, this.time * 3, 0);
+    }
+    for (const [id, m] of this.loot) {
+      if (seen.has(id)) continue;
+      this.scene.remove(m);
+      this.loot.delete(id);
+    }
+  }
+
+  private syncPlayer(s: GameState, dt: number): void {
+    const P = s.player;
+    const visible = P.dead <= 0 && !P.docked;
+    this.playerRoot.visible = visible;
+    if (!visible) return;
+    const av = (P.a - this.playerPrevA) / Math.max(dt, 1e-4);
+    this.playerPrevA = P.a;
+    const wrapped = Math.abs(av) > 20 ? 0 : av;
+    this.playerRoll += (clamp(wrapped * 0.45, -0.55, 0.55) - this.playerRoll) * Math.min(1, 5 * dt);
+    this.playerRoot.position.set(P.x, Math.sin(this.time * 1.6) * 0.8, P.y);
+    this.playerRoot.rotation.y = -P.a;
+    this.player.root.rotation.x = this.playerRoll;
+    if (this.player.turret) this.player.turret.rotation.y = -(P.turretA - P.a);
+    this.flames(this.playerFlames, P.thr);
+    this.shieldHit = Math.max(0, this.shieldHit - dt * 2.5);
+    (this.shield.material as ShaderMaterial).uniforms.uHit.value = this.shieldHit * 0.7;
+    this.shield.visible = P.shield > 0;
+    if (P.thr > 0.05 && Math.random() < P.thr) {
+      for (const side of [-1, 1]) {
+        this.tmp.set(-54, 4.2, side * 6.5);
+        this.player.root.localToWorld(this.tmp);
+        const back = -P.a;
+        this.particles.emit(
+          this.tmp.x,
+          this.tmp.y,
+          this.tmp.z,
+          -Math.cos(-back) * 40 + P.vx * 0.3,
+          0,
+          -Math.sin(-back) * 40 + P.vy * 0.3,
+          0.35,
+          2.2,
+          C(0x6fd0ff, 1.4),
+          3,
+          2,
+        );
+      }
+    }
+    const hullRatio = P.hull / (PLAYER.baseHull + (s.progress.level - 1) * PLAYER.hullPerLevel);
+    if (hullRatio < 0.35 && Math.random() < (0.35 - hullRatio) * 3) {
+      this.particles.emit(
+        P.x,
+        8,
+        P.y,
+        (Math.random() - 0.5) * 20,
+        12,
+        (Math.random() - 0.5) * 20,
+        1.1,
+        5,
+        C(0x3a3a40, 0.9),
+        10,
+        1,
+      );
+      if (Math.random() < 0.3) this.sparks(P.x, P.y, 2, 0xff8a3a, 80);
+    }
+  }
+
+  private syncMarkers(s: GameState): void {
+    const P = s.player;
+    const showDest = !!s.dest && !s.order && !s.jump && !s.steering && P.dead <= 0 && !P.docked;
+    this.destRing.visible = showDest;
+    if (showDest && s.dest) {
+      this.destRing.position.set(s.dest.x, 1, s.dest.y);
+      this.destRing.scale.setScalar(1 + Math.sin(this.time * 5) * 0.12);
+    }
+    const target = s.order ? s.foes.find((f) => f.id === s.order?.target) : undefined;
+    this.orbit.visible = !!target && s.order?.type !== "approach";
+    if (target && s.order) {
+      const r = s.order.type === "orbit" ? PLAYER.orbitRange : PLAYER.keepRange;
+      this.orbit.position.set(target.x, 1, target.y);
+      this.orbit.scale.set(r, 1, r);
+      const m = this.orbit.material as LineDashedMaterial;
+      m.dashSize = 12 / r;
+      m.gapSize = 10 / r;
+    }
+    const dStation = Math.hypot(P.x - STATION.x, P.y - STATION.y);
+    this.dockRing.visible = !P.docked && P.dead <= 0 && dStation < 700;
+    (this.dockRing.material as MeshBasicMaterial).opacity =
+      0.18 + 0.12 * Math.sin(this.time * 3) + (s.dockOnArrival ? 0.25 : 0);
+    const j = s.jump;
+    const charging = !!j && j.phase === "charge";
+    this.charge.visible = charging;
+    this.chargeGlow.visible = !!j && j.phase !== "exit";
+    if (j) {
+      const k = Math.min(1, j.t / 3);
+      this.charge.position.set(P.x, 2, P.y);
+      this.charge.scale.setScalar(70 - 40 * k + Math.sin(this.time * 30) * 1.5);
+      (this.charge.material as MeshBasicMaterial).opacity = 0.3 + 0.7 * k;
+      this.chargeGlow.position.set(P.x, 8, P.y);
+      this.chargeGlow.scale.setScalar(charging ? 30 + 60 * k : 90);
+      (this.chargeGlow.material as SpriteMaterial).opacity = charging ? k : 0.8;
+    }
+  }
+
+  private syncScenery(s: GameState, dt: number): void {
+    this.station.ring.rotation.y += dt * 0.05;
+    this.station.beacons.forEach((b, i) => {
+      b.visible = Math.sin(this.time * 2.4 + i * 1.7) > 0.2;
+    });
+    const online = s.progress.questIndex > 2;
+    const st = this.relay.status.material as SpriteMaterial;
+    st.color.copy(online ? C(0x4fc3f7, 3) : C(0xff3b2a, 3));
+    this.relay.status.visible = online || Math.sin(this.time * 5) > 0;
+    this.relay.dish.rotation.y += dt * (online ? 0.4 : 0.05);
+    for (const p of this.planets) p.body.rotation.y += dt * 0.006;
+    this.rocks.update(this.time);
+  }
+
+  private syncCamera(s: GameState, dt: number): void {
+    const P = s.player;
+    const jumping = !!s.jump && s.jump.phase === "jump";
+    const docked = P.docked;
+    const tx = docked ? STATION.x : P.x + (jumping ? 0 : P.vx * 0.4);
+    const tz = docked ? STATION.y : P.y + (jumping ? 0 : P.vy * 0.4);
+    const k = jumping ? 1 : Math.min(1, 3 * dt);
+    this.cam.x += (tx - this.cam.x) * k;
+    this.cam.z += (tz - this.cam.z) * k;
+    const want = this.baseDistance() * (docked ? 1.5 : 1);
+    this.D += (want - this.D) * Math.min(1, 4 * dt);
+    if (docked) this.az += dt * 0.08;
+    else this.az += (Math.round(this.az / (Math.PI * 2)) * Math.PI * 2 - this.az) * Math.min(1, 2 * dt);
+    const fovWant = jumping ? 52 : FOV;
+    this.fov += (fovWant - this.fov) * Math.min(1, 3 * dt);
+    this.camera.fov = this.fov;
+    this.camera.updateProjectionMatrix();
+    this.shakeT = Math.max(0, this.shakeT - dt * 30);
+    const sh = this.shakeT * 0.6;
+    const ox = (Math.random() - 0.5) * sh;
+    const oz = (Math.random() - 0.5) * sh;
+    const tilt = docked ? TILT + 0.25 : TILT;
+    this.camera.position.set(
+      this.cam.x + Math.sin(this.az) * this.D * Math.sin(tilt) + ox,
+      this.D * Math.cos(tilt),
+      this.cam.z + Math.cos(this.az) * this.D * Math.sin(tilt) + oz,
+    );
+    this.camera.lookAt(this.cam.x + ox, 0, this.cam.z + oz);
+    this.sun.position.set(this.cam.x * 0.4 - 9000, -8200, this.cam.z * 0.4 - 7600);
+    this.bloom.strength = 0.85 + (jumping ? 0.5 : 0);
+  }
+
+  render(s: GameState, dt: number): void {
+    this.time += dt;
+    this.syncCamera(s, dt);
+    this.syncPlayer(s, dt);
+    this.syncFoes(s, dt);
+    this.syncLoot(s);
+    this.syncMarkers(s);
+    this.syncScenery(s, dt);
+    this.bolts.set(s.bolts);
+    this.particles.update(dt);
+    this.bursts.update(dt);
+    const P = s.player;
+    this.speed.update(!!s.jump && s.jump.phase === "jump", P.x, P.y, P.a, Math.hypot(P.vx, P.vy), this.time);
+    for (const st of this.stars) {
+      const u = (st.material as ShaderMaterial).uniforms;
+      u.uCam.value.set(this.cam.x, 0, this.cam.z);
+      u.uTime.value = this.time;
+    }
+    this.composer.render(dt);
+  }
+}
