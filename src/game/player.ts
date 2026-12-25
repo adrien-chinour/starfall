@@ -1,0 +1,286 @@
+import { angDiff, clamp, type Vec } from "../core/math.ts";
+import { GRADES } from "../data/grades.ts";
+import { DESTINATIONS, STATION, type DestId } from "../data/quest.ts";
+import { boltDamage, JUMP, PLAYER, STATION_RULES } from "../data/tuning.ts";
+import { ZONES } from "../data/zones.ts";
+import type { GameState, OrderType } from "./state.ts";
+import { rockRadius } from "./world.ts";
+
+export const destination = (id: DestId) => DESTINATIONS.find((d) => d.id === id) ?? DESTINATIONS[0];
+
+/** Outer limit of free flight for the pilot's level: the next ring opens with its grade. */
+export function flightLimit(level: number): { radius: number; text: string } {
+  const lieutenant = GRADES[2];
+  if (level < lieutenant.level)
+    return {
+      radius: ZONES[0].outer - 40,
+      text: `${ZONES[1].name} : grade ${lieutenant.name} requis (niv. ${lieutenant.level})`,
+    };
+  return { radius: ZONES[1].outer - 40, text: `${ZONES[2].name} : accès au prochain jalon` };
+}
+
+export function setOrder(s: GameState, type: OrderType, target: number): void {
+  const f = s.foes.find((x) => x.id === target);
+  if (!f) return;
+  const pl = s.player;
+  const keepDir = s.order?.target === target ? s.order.dir : null;
+  const cross = (f.x - pl.x) * pl.vy - (f.y - pl.y) * pl.vx;
+  s.order = { type, target, dir: keepDir ?? (cross > 0 ? 1 : -1) };
+  s.dest = null;
+  s.dockOnArrival = false;
+}
+
+/** Turns the standing tactical order into a destination for this step. */
+function orderDest(s: GameState): void {
+  if (!s.order) return;
+  const o = s.order;
+  const f = s.foes.find((x) => x.id === o.target);
+  if (!f) {
+    s.order = null;
+    s.dest = null;
+    return;
+  }
+  const pl = s.player;
+  const dx = pl.x - f.x;
+  const dy = pl.y - f.y;
+  const d = Math.hypot(dx, dy) || 1;
+  if (o.type === "orbit") {
+    const a = Math.atan2(dy, dx) + 0.9 * o.dir;
+    s.dest = { x: f.x + Math.cos(a) * PLAYER.orbitRange, y: f.y + Math.sin(a) * PLAYER.orbitRange };
+  } else if (o.type === "approach") s.dest = { x: f.x + (dx / d) * 70, y: f.y + (dy / d) * 70 };
+  else s.dest = { x: f.x + (dx / d) * PLAYER.keepRange, y: f.y + (dy / d) * PLAYER.keepRange };
+}
+
+export function steer(s: GameState, dir: Vec | null): void {
+  if (dir && (dir.x || dir.y)) {
+    s.order = null;
+    s.dockOnArrival = false;
+    s.steering = true;
+    s.dest = { x: s.player.x + dir.x * 260, y: s.player.y + dir.y * 260 };
+  } else if (s.steering) {
+    s.steering = false;
+    s.dest = null;
+  }
+}
+
+function fly(s: GameState, dt: number): void {
+  const pl = s.player;
+  let thr = 0;
+  const sp = Math.hypot(pl.vx, pl.vy);
+  if (s.dest) {
+    const dx = s.dest.x - pl.x;
+    const dy = s.dest.y - pl.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 12 && sp < 30) s.dest = null;
+    else {
+      const da = angDiff(Math.atan2(dy, dx), pl.a);
+      pl.a += clamp(da, -PLAYER.turn * dt, PLAYER.turn * dt);
+      const al = Math.cos(da);
+      const want = PLAYER.maxSpeed * Math.min(1, d / 240);
+      if (al > 0 && sp < want) thr = al * al;
+    }
+  }
+  pl.vx += Math.cos(pl.a) * PLAYER.accel * thr * dt;
+  pl.vy += Math.sin(pl.a) * PLAYER.accel * thr * dt;
+  const fx = Math.cos(pl.a);
+  const fy = Math.sin(pl.a);
+  const vf = (pl.vx * fx + pl.vy * fy) * Math.exp(-(thr > 0 ? 0.5 : 1.4) * dt);
+  const vl = (-pl.vx * fy + pl.vy * fx) * Math.exp(-2.2 * dt);
+  pl.vx = vf * fx - vl * fy;
+  pl.vy = vf * fy + vl * fx;
+  const v = Math.hypot(pl.vx, pl.vy);
+  if (v > PLAYER.maxSpeed) {
+    pl.vx *= PLAYER.maxSpeed / v;
+    pl.vy *= PLAYER.maxSpeed / v;
+  }
+  pl.x += pl.vx * dt;
+  pl.y += pl.vy * dt;
+  pl.thr += (thr - pl.thr) * Math.min(1, 4 * dt);
+}
+
+function collideRocks(s: GameState): void {
+  const pl = s.player;
+  for (const r of s.rocks) {
+    const dx = pl.x - r.x;
+    const dy = pl.y - r.y;
+    const d = Math.hypot(dx, dy);
+    const m = rockRadius(r) + 10;
+    if (d >= m || d === 0) continue;
+    const nx = dx / d;
+    const ny = dy / d;
+    pl.x = r.x + nx * m;
+    pl.y = r.y + ny * m;
+    const vn = pl.vx * nx + pl.vy * ny;
+    if (vn < 0) {
+      pl.vx -= 1.5 * vn * nx;
+      pl.vy -= 1.5 * vn * ny;
+    }
+  }
+}
+
+function enforceLimit(s: GameState, dt: number): void {
+  const pl = s.player;
+  const lim = flightLimit(s.progress.level);
+  const d = Math.hypot(pl.x, pl.y);
+  s.gateToast = Math.max(0, s.gateToast - dt);
+  if (d <= lim.radius) return;
+  const nx = pl.x / d;
+  const ny = pl.y / d;
+  pl.x = nx * lim.radius;
+  pl.y = ny * lim.radius;
+  const vn = pl.vx * nx + pl.vy * ny;
+  if (vn > 0) {
+    pl.vx -= vn * nx;
+    pl.vy -= vn * ny;
+  }
+  if (s.dest && Math.hypot(s.dest.x, s.dest.y) > lim.radius) s.dest = null;
+  if (s.gateToast <= 0) {
+    s.events.push({ type: "toast", text: lim.text });
+    s.gateToast = 4;
+  }
+}
+
+function aimAndFire(s: GameState, dt: number): void {
+  const pl = s.player;
+  s.lock = null;
+  if (!s.jump) {
+    const ordered = s.order ? s.foes.find((f) => f.id === s.order?.target) : undefined;
+    if (ordered && Math.hypot(ordered.x - pl.x, ordered.y - pl.y) < PLAYER.lockRange * 1.15) s.lock = ordered.id;
+    else {
+      let best: number = PLAYER.lockRange;
+      for (const f of s.foes) {
+        const d = Math.hypot(f.x - pl.x, f.y - pl.y);
+        if (d < best) {
+          best = d;
+          s.lock = f.id;
+        }
+      }
+    }
+  }
+  const target = s.lock === null ? undefined : s.foes.find((f) => f.id === s.lock);
+  const tx = pl.x + Math.cos(pl.a) * PLAYER.turretOffset;
+  const ty = pl.y + Math.sin(pl.a) * PLAYER.turretOffset;
+  const want = target ? Math.atan2(target.y - ty, target.x - tx) : pl.a;
+  pl.turretA += clamp(angDiff(want, pl.turretA), -PLAYER.turretTurn * dt, PLAYER.turretTurn * dt);
+  pl.cd -= dt;
+  if (!target || pl.cd > 0 || Math.abs(angDiff(want, pl.turretA)) > 0.1) return;
+  pl.cd = PLAYER.fireCooldown;
+  pl.barrel = -pl.barrel;
+  const ux = Math.cos(pl.turretA);
+  const uy = Math.sin(pl.turretA);
+  const off = pl.barrel * 1.0;
+  const mx = tx - uy * off + ux * 7.5;
+  const my = ty + ux * off + uy * 7.5;
+  s.bolts.push({
+    x: mx,
+    y: my,
+    vx: ux * PLAYER.boltSpeed + pl.vx,
+    vy: uy * PLAYER.boltSpeed + pl.vy,
+    life: PLAYER.boltLife,
+    dmg: boltDamage(s.progress.level),
+    hostile: false,
+  });
+  s.events.push({ type: "fire", x: mx, y: my, a: pl.turretA });
+}
+
+export function startJump(s: GameState, id: DestId): void {
+  const pl = s.player;
+  if (s.jump || pl.dead > 0 || pl.docked) return;
+  if (!s.progress.known[id]) return;
+  const D = destination(id);
+  if (Math.hypot(D.at.x - pl.x, D.at.y - pl.y) < JUMP.minDistance) {
+    s.events.push({ type: "toast", text: `${D.name} est déjà à portée` });
+    return;
+  }
+  if (s.foes.some((f) => f.aggro && Math.hypot(f.x - pl.x, f.y - pl.y) < JUMP.blockRadius)) {
+    s.events.push({ type: "toast", text: `Saut impossible : ennemi à moins de ${JUMP.blockRadius} u` });
+    return;
+  }
+  s.jump = { dest: id, phase: "charge", t: 0 };
+  s.dest = null;
+  s.order = null;
+  s.dockOnArrival = false;
+  s.events.push({ type: "jumpCharge", dest: id });
+}
+
+function jumpStep(s: GameState, dt: number): void {
+  const j = s.jump;
+  if (!j) return;
+  const pl = s.player;
+  const D = destination(j.dest);
+  const dx = D.at.x - pl.x;
+  const dy = D.at.y - pl.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const ta = Math.atan2(dy, dx);
+  j.t += dt;
+  if (j.phase === "charge") {
+    pl.a += clamp(angDiff(ta, pl.a), -PLAYER.turn * 1.4 * dt, PLAYER.turn * 1.4 * dt);
+    pl.vx *= Math.exp(-2 * dt);
+    pl.vy *= Math.exp(-2 * dt);
+    pl.x += pl.vx * dt;
+    pl.y += pl.vy * dt;
+    pl.thr += (0.15 - pl.thr) * Math.min(1, 4 * dt);
+    if (j.t >= JUMP.charge && Math.abs(angDiff(ta, pl.a)) < 0.05) {
+      j.phase = "jump";
+      j.t = 0;
+      s.events.push({ type: "jumpStart", dest: j.dest });
+    }
+  } else if (j.phase === "jump") {
+    const v = Math.min(JUMP.maxSpeed, 400 + j.t * JUMP.accel, d * 3 + 300);
+    const step = Math.min(d, v * dt);
+    pl.a = ta;
+    pl.vx = Math.cos(ta) * v;
+    pl.vy = Math.sin(ta) * v;
+    pl.x += (dx / d) * step;
+    pl.y += (dy / d) * step;
+    pl.thr = 1;
+    if (d - step < 1) {
+      j.phase = "exit";
+      j.t = 0;
+      pl.vx = Math.cos(ta) * 140;
+      pl.vy = Math.sin(ta) * 140;
+      s.events.push({ type: "jumpEnd", dest: j.dest });
+    }
+  } else {
+    pl.x += pl.vx * dt;
+    pl.y += pl.vy * dt;
+    pl.vx *= Math.exp(-1.2 * dt);
+    pl.vy *= Math.exp(-1.2 * dt);
+    pl.thr += -pl.thr * Math.min(1, 3 * dt);
+    if (j.t > 0.7) s.jump = null;
+  }
+}
+
+export function stepPlayer(s: GameState, dt: number): void {
+  const pl = s.player;
+  if (s.jump) jumpStep(s, dt);
+  else {
+    orderDest(s);
+    fly(s, dt);
+    collideRocks(s);
+    enforceLimit(s, dt);
+  }
+  aimAndFire(s, dt);
+  pl.sinceHit += dt;
+  if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(maxShieldOf(s), pl.shield + PLAYER.shieldRegen * dt);
+  if (s.dockOnArrival && Math.hypot(pl.x - STATION.x, pl.y - STATION.y) < STATION_RULES.dockRadius) {
+    s.dockOnArrival = false;
+    dockNow(s);
+  }
+}
+
+const maxShieldOf = (s: GameState): number => PLAYER.baseShield + (s.progress.level - 1) * PLAYER.shieldPerLevel;
+
+export function dockNow(s: GameState): void {
+  const pl = s.player;
+  pl.docked = true;
+  pl.vx = 0;
+  pl.vy = 0;
+  pl.x = STATION.x;
+  pl.y = STATION.y + 150;
+  s.dest = null;
+  s.order = null;
+  s.jump = null;
+  s.bolts = s.bolts.filter((b) => !b.hostile);
+  s.events.push({ type: "docked" });
+}

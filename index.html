@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#02040a" />
+    <meta name="description" content="Starfall, action-RPG spatial solo dans le navigateur." />
+    <title>Starfall</title>
+    <meta
+      name="claude:search"
+      content="Starfall est un action-RPG spatial solo en 3D vue de haut : on pilote un vaisseau au clic ou au doigt, sa tourelle tire seule, on engage des pirates, on saute vers un relais et on s'amarre à une station. Ambiance militaire sombre, néons cyan, planètes et nébuleuse. Proche des jeux de tir spatial en vue de dessus et des MMO spatiaux."
+    />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="world"></canvas>
+      <div id="vignette"></div>
+      <canvas id="hud"></canvas>
+      <div id="ui"></div>
+    </div>
+    <noscript>Starfall demande JavaScript et WebGL.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

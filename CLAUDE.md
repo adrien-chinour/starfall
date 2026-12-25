@@ -5,8 +5,8 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 
 ## Stack
 
-- TypeScript, Vite+ (convention `tooling-js` du workspace), Canvas 2D pour le monde, Preact pour les écrans.
-  Projet pas encore initialisé : jalon 1.
+- TypeScript, Vite+ (convention `tooling-js` du workspace), Three.js pour le monde (3D vue de haut), canvas 2D pour
+  le HUD, Preact pour les écrans, WebAudio pour le son. Tout le contenu visuel et sonore est généré par le code.
 - Prose en français, code et commentaires en anglais, Conventional Commits en français (cadre du workspace).
 
 ## Règles
@@ -19,6 +19,6 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 ## Workflow agent
 
 - **Mode** : poc.
-- **Vérification** : `vp run qa` (à partir du jalon 1).
+- **Vérification** : `vp run qa`, puis `vp build` et un essai dans le navigateur pour tout changement de rendu.
 - **Branches** : `issue/<n>-<slug>` sur `main`, worktree dans `~/code/.worktrees/starfall/<branche>`.
 - **Fusion** : le mainteneur.

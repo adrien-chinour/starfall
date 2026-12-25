@@ -1,0 +1,323 @@
+import { h, render } from "preact";
+import "./style.css";
+import { Sound } from "./audio/audio.ts";
+import { seedFoes } from "./game/foes.ts";
+import { dockNow } from "./game/player.ts";
+import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
+import { createState, maxHull, type GameState } from "./game/state.ts";
+import { emergencyRepair, repair, sellScrap } from "./game/station.ts";
+import { Input } from "./input/input.ts";
+import { View } from "./render/view.ts";
+import { clear, load, migrate, save, type Storage } from "./save/save.ts";
+import { Hud, type UiState } from "./ui/hud.ts";
+import { App, type Actions } from "./ui/screens.tsx";
+import { Store, type Settings } from "./ui/store.ts";
+
+const SETTINGS_KEY = "starfall.settings";
+
+/** Browser storage when allowed; a sandboxed frame may refuse it, so fall back to memory. */
+function safeStorage(): Storage {
+  const memory = new Map<string, string>();
+  const fallback: Storage = {
+    getItem: (k) => memory.get(k) ?? null,
+    setItem: (k, v) => void memory.set(k, v),
+    removeItem: (k) => void memory.delete(k),
+  };
+  try {
+    const ls = window.localStorage;
+    const probe = "starfall.probe";
+    ls.setItem(probe, "1");
+    ls.removeItem(probe);
+    return {
+      getItem: (k) => {
+        try {
+          return ls.getItem(k);
+        } catch {
+          return fallback.getItem(k);
+        }
+      },
+      setItem: (k, v) => {
+        try {
+          ls.setItem(k, v);
+        } catch {
+          fallback.setItem(k, v);
+        }
+      },
+      removeItem: (k) => {
+        try {
+          ls.removeItem(k);
+        } catch {
+          fallback.removeItem(k);
+        }
+      },
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+const storage = safeStorage();
+
+interface Hot {
+  data?: Record<string, unknown>;
+  ready?: (fn: (data: Record<string, unknown> | undefined) => void) => void;
+  snapshot?: (fn: () => unknown) => void;
+}
+const hot = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;
+
+function readSettings(): Settings {
+  try {
+    const raw = JSON.parse(storage.getItem(SETTINGS_KEY) ?? "{}") as Partial<Settings>;
+    const mobile = matchMedia("(pointer: coarse)").matches;
+    return {
+      bloom: raw.bloom ?? true,
+      muted: raw.muted ?? false,
+      ...(mobile && raw.bloom === undefined ? { bloom: true } : {}),
+    };
+  } catch {
+    return { bloom: true, muted: false };
+  }
+}
+
+const stage = document.getElementById("stage") as HTMLDivElement;
+const worldCanvas = document.getElementById("world") as HTMLCanvasElement;
+const hudCanvas = document.getElementById("hud") as HTMLCanvasElement;
+const uiRoot = document.getElementById("ui") as HTMLDivElement;
+const hudCtx = hudCanvas.getContext("2d") as CanvasRenderingContext2D;
+
+const store = new Store(readSettings());
+const coarse = matchMedia("(pointer: coarse)").matches;
+const view = new View(worldCanvas, { bloom: store.settings.bloom, dpr: coarse ? 1.75 : 2 });
+const hud = new Hud();
+const ui: UiState = { menu: null, buttons: [] };
+const sound = new Sound();
+sound.muted = store.settings.muted;
+
+const saved = load(storage);
+store.hasSave = !!saved;
+let game: GameState = saved ? createState(saved.progress, saved.hullRatio) : createState();
+dockNow(game);
+drainEvents(game);
+view.setRocks(game);
+
+const input = new Input(hudCanvas, view, () => game, ui, {
+  pause: () => {
+    if (store.screen === "play") store.go("pause");
+    else if (store.screen === "pause") store.go("play");
+  },
+  click: () => sound.click(),
+  active: () => store.screen === "play",
+});
+
+let saveClock = 0;
+function persist(): void {
+  if (store.screen === "title") return;
+  save(storage, game.progress, game.player.hull / maxHull(game.progress.level), Date.now());
+  store.hasSave = true;
+}
+
+function saveSettings(): void {
+  storage.setItem(SETTINGS_KEY, JSON.stringify(store.settings));
+}
+
+let pendingUndock = false;
+
+const actions: Actions = {
+  newGame: () => {
+    sound.unlock();
+    clear(storage);
+    game = createState();
+    seedFoes(game);
+    view.setRocks(game);
+    store.towed = false;
+    store.go("play");
+    persist();
+    hud.say("Cliquez ou touchez l'espace pour piloter · touchez un ennemi pour l'engager");
+  },
+  continueGame: () => {
+    sound.unlock();
+    store.go("station");
+  },
+  resume: () => {
+    sound.unlock();
+    store.go("play");
+  },
+  quit: () => {
+    persist();
+    if (!game.player.docked) {
+      dockNow(game);
+      drainEvents(game);
+    }
+    store.go("title");
+  },
+  undock: () => {
+    sound.unlock();
+    pendingUndock = true;
+  },
+  repair: () => {
+    repair(game);
+    sound.click();
+    persist();
+    store.bump();
+  },
+  emergency: () => {
+    emergencyRepair(game);
+    sound.click();
+    persist();
+    store.bump();
+  },
+  sell: () => {
+    sellScrap(game);
+    sound.click();
+    persist();
+    store.bump();
+  },
+  toggleSound: () => {
+    sound.unlock();
+    store.settings.muted = !store.settings.muted;
+    sound.setMuted(store.settings.muted);
+    saveSettings();
+    store.bump();
+  },
+  toggleBloom: () => {
+    store.settings.bloom = !store.settings.bloom;
+    view.setQuality({ bloom: store.settings.bloom, dpr: coarse ? 1.75 : 2 });
+    saveSettings();
+    store.bump();
+  },
+  controls: () => {
+    store.go("controls");
+  },
+  back: () => {
+    store.go(store.back);
+  },
+};
+
+render(h(App, { store, a: actions, game: () => game }), uiRoot);
+
+// When hosted where storage is refused, the host keeps the run across page reloads instead.
+function restoreHot(data: Record<string, unknown> | undefined): void {
+  if (store.hasSave || store.screen !== "title" || !data || typeof data.v !== "number") return;
+  let doc: ReturnType<typeof migrate>;
+  try {
+    doc = migrate(data);
+  } catch {
+    return;
+  }
+  game = createState(doc.progress, doc.hullRatio);
+  dockNow(game);
+  drainEvents(game);
+  store.hasSave = true;
+  store.bump();
+}
+if (hot?.ready) hot.ready(restoreHot);
+else restoreHot(hot?.data);
+hot?.snapshot?.(() =>
+  store.hasSave
+    ? { v: 1, progress: game.progress, hullRatio: game.player.hull / maxHull(game.progress.level), savedAt: 0 }
+    : {},
+);
+store.subscribe(() => {
+  hudCanvas.style.visibility = store.screen === "play" ? "visible" : "hidden";
+});
+hudCanvas.style.visibility = "hidden";
+
+function resize(): void {
+  const r = stage.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width));
+  const hh = Math.max(1, Math.round(r.height));
+  view.resize(w, hh);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  hudCanvas.width = Math.round(w * dpr);
+  hudCanvas.height = Math.round(hh * dpr);
+  hudCanvas.style.width = `${w}px`;
+  hudCanvas.style.height = `${hh}px`;
+  hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = w;
+  H = hh;
+}
+let W = 1;
+let H = 1;
+new ResizeObserver(resize).observe(stage);
+resize();
+
+let last = performance.now();
+
+function tick(now: number): void {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  const running = store.screen === "play" || store.screen === "station";
+  if (!running && store.screen !== "pause" && input.padConfirm()) {
+    if (store.screen === "title") {
+      if (store.hasSave) actions.continueGame();
+      else actions.newGame();
+    }
+  }
+  if (store.screen === "station" && input.padConfirm()) actions.undock();
+  if (running) {
+    // One step per displayed frame (split when the frame is long): a fixed 1/60 s step judders on 90 and 120 Hz
+    // screens, where some frames would advance nothing.
+    const n = Math.max(1, Math.ceil(dt / STEP - 0.05));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const cmd: Command = store.screen === "play" ? input.poll(h) : {};
+      if (pendingUndock) {
+        cmd.undock = true;
+        pendingUndock = false;
+      }
+      step(game, cmd, h);
+    }
+    const evs = drainEvents(game);
+    if (evs.length) {
+      view.events(evs, game);
+      hud.events(evs, game);
+      sound.events(evs);
+      for (const e of evs) {
+        if (e.type === "docked") {
+          store.go("station");
+          ui.menu = null;
+          persist();
+        } else if (e.type === "undocked") {
+          store.towed = false;
+          store.go("play");
+          persist();
+        } else if (e.type === "respawn") store.towed = true;
+        else if (e.type === "questDone" || e.type === "levelUp") persist();
+      }
+    }
+    saveClock += dt;
+    if (saveClock > 10) {
+      saveClock = 0;
+      persist();
+    }
+  }
+  view.render(game, store.screen === "pause" ? 0 : dt);
+  if (store.screen === "play") hud.draw(hudCtx, game, view, ui, dt, W, H);
+  else hudCtx.clearRect(0, 0, W, H);
+  sound.update(store.screen === "play" ? game.player.thr : 0, store.screen === "play" && game.jump?.phase === "jump");
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+performance.mark("starfall-ready");
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    persist();
+    if (store.screen === "play") store.go("pause");
+  }
+});
+window.addEventListener("pagehide", persist);
+
+declare global {
+  interface Window {
+    starfall: { readonly state: GameState; view: View; store: Store; actions: Actions };
+  }
+}
+window.starfall = {
+  get state() {
+    return game;
+  },
+  view,
+  store,
+  actions,
+};

@@ -1,6 +1,6 @@
 # Starfall — document de game design
 
-Statut : **proposition à valider** (jalon 0, 2026-12-25). Chaque section marquée « À valider » attend un choix.
+Statut : **en vigueur pour la version 0.1** (jalon 1, 2026-12-25). Les points « À valider » attendent un choix.
 
 ## Vision
 
@@ -13,15 +13,21 @@ C'est un jeu **détente**, au rythme lent : on clique où aller, le vaisseau s'y
 de visée ni de combinaison de touches ; l'attention va au placement et à l'exploration. La caméra est zoomée sur le
 vaisseau, qui occupe une bonne part de l'écran. Il se joue à la souris seule, au doigt ou à la manette.
 
-Références d'esprit (mécaniques seulement) : la progression par paliers d'un jeu de gestion spatiale en ligne, le
-déplacement au clic d'un jeu de stratégie, la boucle butin-niveau d'un action-RPG.
+Références d'esprit (mécaniques seulement, rien de repris en nom, en image ni en texte) : la progression par paliers
+d'un jeu de gestion spatiale en ligne, le déplacement au clic d'un jeu de stratégie, la boucle butin-niveau d'un
+action-RPG. S'y ajoutent sept mécaniques inspirées d'EVE Online et de Star Citizen, retenues le 2026-12-25 (section
+[Systèmes inspirés d'EVE Online et de Star Citizen](#systèmes-inspirés-deve-online-et-de-star-citizen)).
+
+Rendu : **fausse 2D**. Le jeu se joue sur un plan, mais il est rendu en 3D vue de haut, caméra légèrement inclinée :
+vaisseaux en relief qui s'inclinent dans les virages, lumière du soleil sur le métal, planètes et nébuleuses en
+profondeur.
 
 ## Boucle de jeu
 
 1. **Station** (hub) : choisir les missions du jour, équiper le vaisseau, vendre, réparer.
 2. **Sortie** : voler vers une zone, combattre, récolter ferraille et minerai, atteindre des balises.
 3. **Retour** : rendre les missions, encaisser crédits, XP et insignes.
-4. **Progression** : monter de niveau et en grade, dépenser les points de compétence, améliorer ou débloquer un vaisseau.
+4. **Progression** : monter de niveau et en grade, lancer une compétence, améliorer ou débloquer un vaisseau.
 5. La zone suivante devient accessible ; recommencer, plus loin.
 
 Une session type dure 10 à 20 minutes : les trois missions du jour plus une sortie libre.
@@ -38,11 +44,15 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 | S'arrêter | clic droit, ou clic sur son vaisseau | toucher son vaisseau | relâcher le stick |
 | Zoom | molette, `+` et `−` | pincer à deux doigts | LB et RB |
 | Tir | automatique | automatique | automatique |
-| Module actif | raccourci (plus tard) | bouton (plus tard) | X, Y, B (plus tard) |
-| Interagir (station, balise, butin) | clic sur l'objet | toucher | automatique à l'approche, A pour confirmer |
-| Carte, pause | Tab, Échap | bouton | Select, Start |
+| Engager un ennemi | clic sur l'ennemi (ordre « orbiter ») | toucher l'ennemi | A : l'ennemi le plus proche |
+| Changer d'ordre | menu radial autour de la cible | menu radial | X : orbiter, distance, approcher |
+| Amarrer à la station | clic sur la station, panneau Navigation, `E` | toucher la station ou le panneau | Y près de la station |
+| Saut quantique | panneau Navigation, `1` et `2` | panneau Navigation | Y loin de la station |
+| Ramasser le butin | automatique à moins de 150 u | automatique | automatique |
+| Pause | Échap, `P`, bouton pause | bouton pause | Start |
 
-Le clavier (ZQSD ou WASD) reste disponible en secours. Le dernier appareil utilisé prend la main.
+Le clavier (ZQSD ou WASD) reste disponible en secours, `Espace` engage l'ennemi le plus proche. Le dernier appareil
+utilisé prend la main. Le module actif viendra avec les composants (jalon 2).
 
 Physique : le vaisseau ne file que vers l'avant. Il tourne à vitesse limitée (environ 100° par seconde pour le
 Moucheron), ne pousse que lorsqu'il est à peu près aligné et freine à l'approche du point. La dérive latérale est vite
@@ -84,9 +94,9 @@ partie à l'autre ; les ennemis réapparaissent par vagues autour de points de s
 
 Deux couches de progression :
 
-- **Le pilote** gagne de l'XP et des niveaux. Chaque niveau donne un point de compétence dans trois branches :
-  Artillerie (dégâts, critique, cadence), Ingénierie (coque, bouclier, énergie), Pilotage (vitesse, maniabilité,
-  esquive).
+- **Le pilote** gagne de l'XP et des niveaux. Chaque niveau renforce la coque (+12) et le bouclier (+6), augmente les
+  dégâts de 10 % et répare entièrement le vaisseau. Les compétences s'apprennent à part, en temps réel (jalon 2,
+  voir [Compétences en temps réel](#compétences-en-temps-réel-eve-online)).
 - **Le pilote** porte un **grade**, gagné en montant de niveau (voir ci-dessous) : c'est lui qui ouvre vaisseaux,
   zones et services.
 - **Le vaisseau** a une classe, des stats de base et des emplacements d'équipement.
@@ -94,7 +104,7 @@ Deux couches de progression :
 | Stat | Effet |
 |---|---|
 | Coque | points de vie ; à 0, destruction |
-| Bouclier | absorbe avant la coque, se régénère après 3 s sans dégât |
+| Bouclier | absorbe avant la coque, se régénère (16 points/s) après 2,5 s sans dégât |
 | Énergie | alimente armes secondaires et modules |
 | Vitesse, maniabilité | poussée maximale, vitesse de rotation |
 | Dégâts, cadence, portée | par arme |
@@ -195,15 +205,19 @@ l'accès demande aussi le grade correspondant.
 | 4. La ligne | Frontière | 21 à 30 | 7 | le croiseur « Hurlant » |
 | 5. Ce qui est tombé | L'Abysse | 31 et plus | 7 | inconnu |
 
-Chapitre 1, jouable dans le prototype :
+Chapitre 1, jouable dans la version 0.1 :
 
 | Mission | Niveau | Objectif | Récompense |
 |---|---|---|---|
-| 1.1 Premier vol | 1 | détruire 3 drones | 40 XP, 5 ferraille |
-| 1.2 Ferraille et poussière | 2 | récupérer 15 ferrailles | 60 XP |
-| 1.3 Le signal coupé | 3 | rejoindre le relais Sigma | 100 XP, 10 ferraille, 1 insigne |
-| 1.4 La Rouille | 4 | abattre le pillard « Croc », qui apparaît près du relais | 160 XP, 25 ferraille, 2 insignes |
-| 1.5 Le passage | 5 (Lieutenant) | atteindre le Champ de débris | 250 XP, 30 ferraille, 3 insignes |
+| 1.1 Premier vol | 1 | détruire 3 drones | 40 XP, 60 crédits |
+| 1.2 Ferraille et poussière | 2 | récupérer 15 ferrailles | 60 XP, 80 crédits |
+| 1.3 Le signal coupé | 3 | rejoindre le relais Sigma | 100 XP, 120 crédits, 1 insigne |
+| 1.4 La Rouille | 4 | abattre le pillard « Croc », qui apparaît près du relais | 160 XP, 200 crédits, 2 insignes |
+| 1.5 Le passage | 5 (Lieutenant) | atteindre le Champ de débris | 250 XP, 300 crédits, 3 insignes |
+
+Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
+« grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris. La Nébuleuse Cendre (8 000 u) reste
+fermée dans la version 0.1.
 
 Retours : bannière « Mission accomplie » avec les récompenses, puis message « Nouvelle mission » ou « Prochaine
 mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, avec la progression ou la distance.
@@ -212,15 +226,78 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | ventes, missions | achats d'équipement, réparations |
-| Ferraille | ennemis détruits | amélioration d'objets |
+| Crédits | missions, vente de la ferraille (2 crédits pièce) | réparations ; plus tard équipement, composants |
+| Ferraille | ennemis détruits | vente ; plus tard amélioration d'objets et fabrication |
 | Minerai | astéroïdes | vente, fabrication |
 | Insignes | missions journalières et hebdo | déblocage des vaisseaux |
 
+## Station Origine
+
+Zone sûre : aucun ennemi n'apparaît à moins de 650 u, et les tourelles de la station abattent tout hostile qui entre
+dans un rayon de 520 u. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
+amarrage dans un rayon de 260 u). Une fois à quai :
+
+- **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
+- **Soute et marché** : vente de la ferraille ;
+- **Grade** et **quête** : progression du chapitre en cours ;
+- **Décoller** : retour dans l'espace, bouclier plein.
+
+La partie est sauvegardée à chaque amarrage, chaque décollage, chaque mission et toutes les 10 s.
+
 ## Mort
 
-Le vaisseau détruit réapparaît à la dernière station visitée. La soute est perdue (ressources non rendues),
-l'équipement et l'XP sont conservés. Pas de perte définitive.
+Décision du 2026-12-25 : **réparation payante**. Le vaisseau détruit est remorqué à la station Origine. La soute est
+conservée, l'XP et le niveau aussi ; la coque revient à 25 % et sa réparation se paie au hangar. Si les crédits ne
+suffisent pas et que la coque est sous la moitié, une réparation d'urgence gratuite la remonte à 50 %. Pas de perte
+définitive : on ne perd jamais son vaisseau.
+
+## Systèmes inspirés d'EVE Online et de Star Citizen
+
+Sept mécaniques retenues le 2026-12-25, adaptées au rythme détente et au jeu solo. Deux sont jouables dans la
+version 0.1 ; les autres sont réparties sur les jalons suivants ([feuille de route](feuille-de-route.md)).
+
+### Commandes tactiques (EVE Online) · jouable
+
+Toucher un ennemi le verrouille et lance l'ordre **Orbiter** (cercle de 200 u, sens choisi selon la trajectoire). Un
+menu radial s'ouvre autour de la cible pendant 4 s : **Orbiter**, **Approcher** (jusqu'à 70 u), **Distance** (tenir
+320 u). L'ordre recalcule la destination à chaque pas ; la tourelle tire en priorité sur sa cible. Un clic dans
+l'espace, le stick ou le clavier annulent l'ordre ; la destruction de la cible aussi.
+
+### Saut quantique (Star Citizen) · jouable
+
+Voyage rapide vers un lieu connu : la station Origine dès le départ, le relais Sigma une fois approché à moins de
+500 u. Conditions : destination à plus de 500 u, aucun ennemi agressif à moins de 400 u. Le vaisseau s'aligne et
+charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
+puis le vaisseau ressort à 140 u/s. Pas de carburant dans la version 0.1 ; la portée dépendra du propulseur
+quantique (composants).
+
+### Compétences en temps réel (EVE Online)
+
+File de compétences qui progresse en temps réel, jeu ouvert ou fermé : on choisit, le temps fait le reste. Six
+branches (Artillerie, Ingénierie, Pilotage, Navigation, Industrie, Commerce), cinq rangs chacune, durées de quelques
+minutes au rang 1 à une journée au rang 5. Une compétence de classe est requise pour piloter chaque vaisseau
+(Faucon : Pilotage de chasseur rang 1). Jalon 2.
+
+### Composants de vaisseau (Star Citizen)
+
+Le hangar remplace l'équipement générique : réacteur, bouclier, propulseur, propulseur quantique, refroidisseur,
+armes et modules, en tailles S, M et L selon le vaisseau. Le réacteur fournit un budget d'énergie que les
+composants consomment ; la chaleur des armes réduit la cadence au-delà d'un seuil. Jalon 2.
+
+### Fret et récupération (Star Citizen)
+
+Contrats de transport entre stations (soute, temps limite, prime) et rayon de récupération qui démonte les épaves
+du Champ de débris en ferraille et en pièces. Récupération au jalon 3, fret au jalon 4.
+
+### Industrie (EVE Online)
+
+Laser minier sur les astéroïdes, raffinage du minerai à la station, fabrication en temps réel de composants et de
+munitions à partir de plans. Jalon 4.
+
+### Exploration par sondes (EVE Online)
+
+Jusqu'à quatre sondes lancées dans un rayon de 1 500 u ; leur recoupement révèle des sites cachés (épave, relique,
+nid, anomalie), tirés chaque jour d'une graine. Jalon 5.
 
 ## Hors périmètre, pour plus tard
 
@@ -232,7 +309,7 @@ l'équipement et l'XP sont conservés. Pas de perte définitive.
 ## À valider
 
 1. Le nom des zones, vaisseaux et ressources.
-2. La perte de soute à la mort (alternative : aucune perte, seulement un retour à la station).
+2. L'ordre d'arrivée des systèmes inspirés d'EVE Online et de Star Citizen (proposé : jalons 2 à 5).
 3. Trois missions par jour, ou davantage avec un plafond d'insignes.
 4. L'intrigue de la quête principale (la Chute, la Rouille) et ses noms.
 5. Promotion automatique au niveau requis, ou épreuve de promotion (mission dédiée) à réussir pour obtenir le grade.

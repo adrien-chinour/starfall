@@ -1,79 +1,88 @@
 # Starfall — architecture technique
 
-Statut : **proposition à valider** (jalon 0, 2026-12-25).
+Statut : **en vigueur** depuis la version 0.1 (jalon 1, 2026-12-25).
 
 ## Stack
 
-- TypeScript, outillé par Vite+ selon la convention du workspace (`vp run qa`, `vite.config.ts` seul fichier de
-  configuration d'outil).
-- Rendu du monde : **Canvas 2D**, sans moteur. Le volume d'entités visé (quelques centaines à l'écran) tient sans
-  WebGL ; si la Nébuleuse ou l'Abysse demandent des effets lourds, on passera à PixiJS derrière la même interface
-  de rendu.
-- Interface (station, hangar, missions, inventaire) : DOM au-dessus du canvas, en **Preact** (3 ko, composants,
-  état réactif). Le HUD de vol est dessiné dans le canvas.
-- Aucun back-end au départ. Site statique.
+- TypeScript strict, outillé par Vite+ selon la convention du workspace (`vp run qa`, `vite.config.ts` seul fichier
+  de configuration d'outil).
+- Rendu du monde : **Three.js** (WebGL), en fausse 2D : le jeu se joue sur le plan `y = 0`, la caméra perspective
+  le regarde de haut, inclinée de 24°. Choix du 2026-12-25, à la place du Canvas 2D prévu au jalon 0, pour le relief,
+  la lumière et les effets (bloom). Aucun fichier 3D : vaisseaux, station, astéroïdes, textures et planètes sont
+  générés par le code au chargement.
+- HUD de vol : un canvas 2D au-dessus du canvas WebGL, qui projette les positions du monde à l'écran.
+- Écrans (titre, station, pause, commandes) : **Preact**, en DOM au-dessus des deux canvas.
+- Son : WebAudio, synthétisé par le code (aucun fichier audio).
+- Polices Rajdhani et Titillium Web servies depuis `public/fonts` (licence SIL Open Font License).
+- Aucun back-end. Site statique, chemins relatifs (`base: "./"`).
 
 ## Découpage
 
 ```
 src/
-  core/      simulation pure : vecteurs, physique, collisions, RNG à graine, horloge à pas fixe
-  game/      règles : entités, systèmes (mouvement, tir, IA, butin, XP), zones, missions
-  data/      contenu typé : vaisseaux, armes, ennemis, zones, pool de missions (tables, pas de logique)
-  render/    dessin canvas : caméra, sprites vectoriels, particules, HUD
-  ui/        écrans Preact : station, hangar, missions, carte
+  core/      maths, RNG à graine (mulberry32)
+  data/      contenu typé : zones, grades, quête et destinations, réglages chiffrés (tuning.ts)
+  game/      simulation : état, pilotage, ordres, saut, combat, IA, butin, quête, station
   save/      sauvegarde versionnée et migrations
-  main.ts
+  render/    Three.js : vue et caméra, kit de construction des vaisseaux, décor, effets, textures procédurales
+  input/     souris, toucher, clavier, manette → commandes
+  ui/        HUD canvas, écrans Preact, store des écrans
+  audio/     sons procéduraux
+  main.ts    assemblage et boucle
 ```
 
-Règle de dépendance : `core` ne dépend de rien ; `game` dépend de `core` et `data` ; `render` et `ui` lisent l'état
-de `game` sans le modifier autrement que par des commandes. Vérifiable par `no-restricted-imports` d'Oxlint.
+Règle de dépendance : `core` ne dépend de rien ; `game` dépend de `core` et `data` ; `render`, `ui`, `input` et
+`audio` lisent l'état de `game` et ne le modifient que par des commandes (exception assumée : les actions de la
+station, `repair`, `sellScrap`, appellent des fonctions de `game/station.ts`).
 
 ## Boucle
 
-Simulation à pas fixe de 1/60 s, rendu à chaque frame avec interpolation. La simulation ne lit ni le DOM ni
-`Date.now()` : l'entrée (manette, souris, tactile, clavier) arrive sous forme de commandes, le temps par l'horloge. Elle est donc
-testable par Vitest sans navigateur, et rejouable.
+`main.ts` fait tourner la simulation à pas fixe de 1/60 s (`step(state, command, dt)`) tant que l'écran est « vol »
+ou « station », puis dessine une frame : vue 3D, HUD, son. La simulation ne lit ni le DOM ni `Date.now()` ; elle est
+testée par Vitest sans navigateur (`src/game/sim.test.ts`).
 
-Entrées : une couche `input` traduit souris, tactile, manette (Gamepad API, lue à chaque frame, zone morte de 0,2
-sur le stick) et clavier en une commande unique `{ dest: {x, y} | null, zoom }` en coordonnées du monde. Le clic ou
-le toucher est converti par la caméra (`render`), qui connaît le zoom ; le pincer à deux doigts règle le zoom, un
-toucher sur son propre vaisseau donne `dest: null` ; le stick et le clavier posent une destination à 260 u devant
-le vaisseau. Le dernier appareil utilisé prend la main. Rotation, poussée et freinage vers la destination, comme le
-ciblage automatique de la tourelle, sont des règles de `game`, pas de l'entrée.
+Commande (`game/sim.ts`) : `{ dest?, steer?, order?, jump?, dock?, undock?, lockNearest? }`. Un champ absent ne
+change rien ; `dest: null` arrête le vaisseau. `input` la remplit : le clic est converti en point du plan par un
+rayon depuis la caméra (`View.pick`), le stick et le clavier donnent une direction (`steer`), le toucher d'un ennemi
+donne un ordre tactique. Le menu radial, le panneau Navigation et le bouton pause sont des boutons du HUD, testés au
+toucher avant le reste.
 
-Caméra : le zoom de base vaut `√(largeur × hauteur) / 485`, borné entre 0,8 et 2,2, multiplié par le réglage du
-joueur (0,55 à 1,45) ; c'est une affaire de `render`, la simulation ne connaît que des unités du monde.
+Événements : la simulation pousse des événements (`fire`, `hit`, `explode`, `levelUp`, `promotion`, `questDone`,
+`jumpStart`, `docked`…) dans `state.events` ; `main.ts` les vide à chaque frame et les distribue à la vue (effets),
+au HUD (nombres de dégâts, bannières, messages) et au son.
 
-Quêtes : la progression (`{ index, avancement }`) vit dans l'état du jeu et dans la sauvegarde ; les missions sont
-une table de `src/data` (identifiant, niveau minimal, type d'objectif, cible, récompenses), évaluée par `game` à
-partir des événements de la simulation (ennemi détruit, ferraille ramassée, point atteint).
+Caméra (`render/view.ts`) : la distance de base montre une surface de monde constante, environ 235 000 u², quel que
+soit l'écran ; le zoom du joueur (55 à 145 %) la divise. Elle suit le vaisseau avec une avance de 0,4 s sur sa
+vitesse, s'élargit pendant le saut quantique et tourne lentement autour de la station quand on est à quai.
 
-Entités : tableaux de composants simples (position, vitesse, coque, arme, IA), sans bibliothèque ECS.
-Collisions : grille spatiale uniforme, cellules de 256 u.
+Rendu : environnement de reflets construit au chargement (PMREM), soleil directionnel, matériaux métalliques avec
+textures de tôles peintes par le code (`render/textures.ts`), parties lumineuses en couleurs HDR captées par le
+bloom (`UnrealBloomPass`). Les vaisseaux sont assemblés en unités de vaisseau (longueur 100, nez vers +x) par
+`render/kit.ts` : plaques extrudées biseautées, tubes, sphères, fusionnées par matériau. Astéroïdes et épaves en
+`InstancedMesh`, étoiles en points qui se répètent autour de la caméra, particules simulées sur le processeur.
+
+Qualité : densité de pixels bornée à 2 (1,75 sur écran tactile) ; le réglage « Effets lumineux » coupe le bloom.
 
 ## Aléatoire
 
-Un générateur à graine (mulberry32 ou sfc32). Graines dérivées :
-
-- monde : graine fixe du jeu, pour placer astéroïdes, épaves, balises ;
-- missions du jour : hachage de la date locale `AAAA-MM-JJ` ;
-- butin : graine de la partie + compteur.
+Générateur à graine (mulberry32). Le champ d'astéroïdes et d'épaves vient d'une graine fixe (`WORLD.seed`), les
+textures de graines fixes par livrée ; l'apparition des ennemis et le butin tirent sur le générateur de la partie.
 
 ## Sauvegarde
 
-- Interface `SaveStore` (`load`, `save`) ; première implémentation : `localStorage`, clé `starfall:save`.
-- Document JSON avec un champ `version` ; chaque changement de schéma ajoute une fonction de migration
-  `vN → vN+1`. Une sauvegarde plus récente que le code est refusée sans être écrasée.
-- Sauvegarde automatique au retour à la station et toutes les 30 s en vol.
-- Export et import d'un fichier JSON depuis le menu : sauvegarde manuelle, et chemin vers un futur serveur.
-- Plus tard : `RemoteSaveStore` derrière la même interface, avec l'heure serveur pour les missions.
+- `save/save.ts` : `load(storage)` et `save(storage, progress, hullRatio, now)` sur `localStorage`, clé
+  `starfall.save` ; les réglages (son, effets) sous `starfall.settings`.
+- Document JSON avec un champ `v` ; chaque changement de schéma ajoute une migration `vN → vN+1` dans `MIGRATIONS`.
+  La version 1 migre aussi l'instantané du prototype de la planche (version 0).
+- Sauvegarde à l'amarrage, au décollage, à chaque mission ou niveau, toutes les 10 s et quand la page est masquée.
+- Plus tard : export et import d'un fichier, puis sauvegarde serveur derrière la même interface.
 
 ## Hébergement
 
-Site statique. Choix de l'hébergeur au moment du premier déploiement (Coolify ou o2switch, déjà utilisés).
+Site statique (`vp build` → `dist/`). Choix de l'hébergeur au premier déploiement (Coolify ou o2switch, déjà
+utilisés).
 
 ## À valider
 
-1. Canvas 2D sans moteur plutôt que PixiJS ou Phaser dès le départ.
-2. Preact pour les écrans, ou DOM sans framework.
+1. Un hébergeur pour une URL publique stable.
+2. Le budget de performance sur téléphone d'entrée de gamme (mesure à faire sur un vrai appareil).
