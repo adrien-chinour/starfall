@@ -774,8 +774,8 @@ export class Hud {
     if (fight) {
       const left = Math.ceil(combatLeft(s));
       rows.push({
-        label: "Saut verrouillé · en combat",
-        detail: left > 0 ? `${left} s` : "ennemi proche",
+        label: "Saut verrouillé · combat",
+        detail: left > 0 ? `${left} s` : "ennemi",
         action: { type: "pause" },
         off: true,
       });

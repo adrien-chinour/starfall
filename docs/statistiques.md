@@ -29,7 +29,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 |---|---|---|
 | `session_start` | chargement de la page | `touch`, `w`, `h`, `dpr`, `lang`, `standalone`, `save`, `level`, `quest`, `bloom`, `muted` |
 | `session_end` | fermeture de la page | `secs` (durée de la page), `play` (secondes de vol) |
-| `heartbeat` | chaque minute de vol | `screen`, `x`, `y`, `zone`, `level`, `credits`, `play`, `ship` (vaisseau piloté), `ash` (dans un nuage de cendre), `k_<type>` (ennemis détruits depuis le précédent, `k_elite`) |
+| `heartbeat` | chaque minute de vol | `screen`, `x`, `y`, `zone`, `level`, `credits`, `play`, `ship` (vaisseau piloté), `ash` (dans un nuage de cendre), `k_<type>` (ennemis détruits depuis le précédent, `k_elite`), `boosts` (boosts lancés depuis le précédent, absent si aucun) |
 | `new_game`, `continue` | écran titre | `had` ; `level`, `quest` |
 | `mission_start` | une mission devient jouable | `id`, `level`, `resumed` (déjà en cours à l'ouverture) |
 | `mission_done` | mission accomplie | `id`, `level`, `secs` (vol depuis son début), `deaths`, `whole` (commencée dans la session) |
@@ -45,6 +45,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `beacon` | balise du réseau Lumen rallumée | `index` (0 à 2), `level`, `play` |
 | `ship_buy`, `ship_switch` | chantier naval de Lumen | `ship`, `level`, `credits`, `insignes` (prix payé) ; `ship`, `level` |
 | `gear_buy` | équipementier de Lumen | `slot`, `mk` (niveau atteint), `credits`, `level` |
+| `drone_collect`, `drone_upgrade` | drone de récolte déchargé, amélioré | `hours`, `value` (crédits de valeur), `mk`, `full` (soute pleine), `level` ; `mk` (niveau atteint), `credits`, `level` |
 | `map_open`, `settings`, `stats_on` | interface | — ; `muted`, `bloom` ; — |
 | `cloud_on`, `cloud_link`, `cloud_claim`, `cloud_resolve` | sauvegarde en ligne | `level` ; — ; `ok` ; `keep` |
 | `gamepad`, `error` | manette branchée, erreur JavaScript (5 par session) | `id` ; `msg`, `src` |

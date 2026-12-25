@@ -22,6 +22,8 @@ export class GameTracker {
   private mission: { id: string; play: number; deaths: number; whole: boolean } | null = null;
   private boss: { name: string; play: number } | null = null;
   private kills: Record<string, number> = {};
+  /** Boosts started since the last heartbeat. */
+  private boosts = 0;
   private started = false;
 
   constructor(t: Telemetry) {
@@ -72,6 +74,8 @@ export class GameTracker {
     };
     for (const [k, v] of Object.entries(this.kills)) data[`k_${k}`] = v;
     this.kills = {};
+    if (this.boosts) data.boosts = this.boosts;
+    this.boosts = 0;
     this.t.track("heartbeat", data);
   }
 
@@ -79,6 +83,9 @@ export class GameTracker {
     const p = s.progress;
     const t = this.t;
     switch (e.type) {
+      case "boost":
+        this.boosts++;
+        break;
       case "levelUp":
         t.track("level_up", { level: e.level, play: round(this.play) });
         break;
