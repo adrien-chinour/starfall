@@ -20,7 +20,9 @@ Docker du dépôt, volume `/data` (sauvegardes, statistiques, copies). Pas de d�
 
 1. Vérifier la fusion et la version attendue :
    `gh pr view <n> --repo adrien-chinour/starfall --json state,mergeCommit` (état `MERGED`), puis
-   `git fetch origin && git show origin/main:src/data/version.ts`.
+   `git fetch origin && git show origin/main:src/data/version.ts`. Le journal des versions doit s'ouvrir sur
+   cette version : `git show origin/main:CHANGELOG.md | grep -m1 '^## [0-9]'`. Sinon, ne pas déployer : le
+   signaler et proposer la PR qui ajoute l'entrée.
 2. Lancer : `coolify deploy uuid thjubtxkndmd68pfif9kc64m`, et noter l'identifiant du déploiement.
 3. Attendre, en tâche de fond si besoin (le build prend quelques minutes) : interroger
    `coolify app deployments list thjubtxkndmd68pfif9kc64m --format json` jusqu'au statut `finished` ou `failed`
@@ -39,4 +41,5 @@ Docker du dépôt, volume `/data` (sauvegardes, statistiques, copies). Pas de d�
    l'identifiant du déploiement) et la fiche `knowledge/projets/starfall.md` (version en production, date). Lancer
    `scripts/check-knowledge.sh` et ne commiter que ses propres fichiers : d'autres sessions modifient le workspace
    en parallèle.
-7. Dire au mainteneur ce qui est en ligne et ce qu'il peut essayer.
+7. Dire au mainteneur ce qui est en ligne et ce qu'il peut essayer, en reprenant les lignes de l'entrée du
+   journal des versions (onglet Versions du guide, ou <https://starfall.chinour.fr/#versions>).

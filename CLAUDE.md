@@ -18,6 +18,10 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 - Tout changement du schéma de sauvegarde ajoute une migration ; une sauvegarde existante doit toujours se charger.
 - Une règle de jeu modifiée se reporte dans `docs/game-design.md` dans la même PR.
 - Un événement de statistiques ajouté ou modifié se reporte dans `docs/statistiques.md` dans la même PR.
+- Une PR qui change ce que voit le joueur ajoute ses lignes à `CHANGELOG.md`, affiché dans le guide du jeu : sous
+  l'entrée de la version qu'elle introduit, ou sous `## À venir` si elle ne change pas la version. Une PR qui change
+  la version (`package.json`, `src/data/version.ts`) renomme `## À venir` en `## <version> · <date> · <titre>` ;
+  un test refuse une version sans entrée.
 - Une PR qui touche au gameplay ou au rendu montre des captures des ajouts dans sa description (bureau, et mobile si
   l'interface change) : skill `essai-jeu`, images sur la branche orpheline `captures`.
 

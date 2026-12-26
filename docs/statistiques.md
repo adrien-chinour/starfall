@@ -50,6 +50,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `gear_buy` | équipementier de Lumen | `slot`, `mk` (niveau atteint), `credits`, `level` |
 | `drone_collect`, `drone_upgrade` | drone de récolte déchargé, amélioré | `hours`, `value` (crédits de valeur), `mk`, `full` (soute pleine), `level` ; `mk` (niveau atteint), `credits`, `level` |
 | `map_open`, `settings`, `stats_on` | interface | — ; `muted`, `bloom` ; — |
+| `guide` | onglet du guide ouvert (à l'ouverture et à chaque changement d'onglet) | `tab` (`about`, `content`, `faq`, `versions`), `from` (écran d'où il s'ouvre, `guide` pour un changement d'onglet) |
 | `cloud_on`, `cloud_link`, `cloud_claim`, `cloud_resolve` | sauvegarde en ligne | `level` ; — ; `ok` ; `keep` |
 | `gamepad`, `error` | manette branchée, erreur JavaScript (5 par session) | `id` ; `msg`, `src` |
 | `contract_accept` | contrat accepté au tableau d'une station | `kind` (`bounty`, `named`, `salvage`, `delivery`, `survey`), `station`, `zone` (0 à 4), `level` |

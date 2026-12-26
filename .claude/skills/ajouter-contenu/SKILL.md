@@ -23,7 +23,8 @@ la section « Toujours ».
 5. Rendu : un constructeur de modèle dans `src/render/rust.ts` ou `ships.ts` (kit en unités de vaisseau, longueur
    100, nez vers +x), sa clé dans `FoeModelKey` et `buildFoeTemplates`, puis `foeKey` et le placement dans
    `src/render/view.ts`.
-6. `src/ui/hud.ts` : `FOE_NAMES`, et les textes de toast et de phase s'il s'agit d'un boss.
+6. `src/ui/hud.ts` : `FOE_NAMES`, et les textes de toast et de phase s'il s'agit d'un boss ; `src/data/guide.ts` :
+   l'entrée `BESTIARY` (zone d'apparition, une phrase pour le joueur), que le guide affiche.
 7. `src/audio/audio.ts` si un événement propre doit s'entendre.
 
 ## Mission ou chapitre
@@ -70,4 +71,7 @@ dans `src/save/save.test.ts`. Le serveur stocke le document tel quel : rien à c
 - Docs dans la même PR : `docs/game-design.md` (règle, chiffres), `docs/direction-artistique.md` (modèle, taille,
   livrée), `docs/statistiques.md` si un événement de statistiques change. Les éliminations sont déjà comptées par
   type (`k_<type>`).
+- Guide du jeu : une ligne dans `CHANGELOG.md` (entrée de la nouvelle version, ou `## À venir`) ; la FAQ et les
+  activités de `src/data/guide.ts` si une règle qu'elles citent change. Les tableaux de l'onglet Contenu (chapitres,
+  vaisseaux, équipement, grades, zones, stations) se lisent dans les tables : rien à recopier.
 - `vp run qa`, puis le skill `essai-jeu` pour les captures de la PR (`spawn` pour faire apparaître un ennemi).

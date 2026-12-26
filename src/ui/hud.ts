@@ -75,7 +75,7 @@ type Banner =
   | { kind: "quest"; index: number; life: number; max: number }
   | { kind: "chapter"; chapter: number; life: number; max: number };
 
-const FOE_NAMES: Record<Foe["type"], string> = {
+export const FOE_NAMES: Record<Foe["type"], string> = {
   drone: "Drone",
   raider: "Pillard",
   swarm: "Essaim",

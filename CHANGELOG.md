@@ -1,0 +1,95 @@
+# Journal des versions
+
+Ce qui change pour le joueur, version par version, la plus récente en haut. Le jeu affiche ce fichier dans son guide
+(onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
+section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
+
+## À venir
+
+- Guide du jeu, à l'écran titre et en pause : présentation, contenu (quête, vaisseaux, équipement, grades, ennemis,
+  zones, activités), questions fréquentes et ce journal des versions. Le bouton « Nouveautés » signale une version
+  pas encore lue.
+- Échap ferme le guide et l'écran des commandes.
+
+## 0.8.0 · 2026-12-26 · Exploration
+
+- Sondes, dès le niveau 5 (touche F, gâchette gauche ou panneau Navigation) : sous une, deux puis trois sondes, le
+  cercle d'incertitude d'un site caché se resserre jusqu'à l'endroit exact.
+- Chaque jour, deux sites cachés par zone : reliques, caches de contrebande et archives de la Chute.
+- Un site se décode en restant 6 s sur place, au risque d'une embuscade.
+- Douze pages d'archives racontent l'histoire de la Chute, dans l'ordre.
+- Nouvelle journalière « Exploration ».
+- Le fond de nébuleuse suit la caméra.
+
+## 0.7.0 · 2026-12-26 · Journalières et boss errants
+
+- Trois missions journalières par jour, tirées selon le niveau du pilote : 2 insignes chacune, et un bonus d'insignes
+  pour une série de jours d'affilée (7 au plus).
+- Un boss errant par zone, une fois son chapitre terminé : un élite géant à trois affixes, escorté, qui rapporte
+  insignes, crédits et pièces.
+- L'onglet Contrats des stations montre les journalières et les boss errants.
+- Le panneau Navigation ne liste plus que les quatre sauts les plus proches et renvoie à la carte pour les autres.
+
+## 0.6.0 · 2026-12-26 · Contrats et incidents
+
+- Un tableau de trois contrats dans chaque station : primes, primes nommées, récupération, livraison et relevés. Un
+  contrat à la fois, payé dès qu'il est rempli ; de nouvelles offres contre quelques crédits.
+- Élites nommés : certains élites portent un nom, deux affixes et un meilleur butin, parfois un insigne.
+- Incidents en vol hors des zones sûres : signal de détresse (un cargo à sauver), cache d'épave parfois piégée,
+  embuscade d'élites.
+
+## 0.5.0 · 2026-12-26 · Chapitre 5, L'Abysse
+
+- L'Abysse s'ouvre après le Hurlant : cristaux, failles gravitationnelles qui attirent et brûlent, fragments, et le
+  Puits voilé par trois sentinelles.
+- Le Phare, cinquième station.
+- Le Léviathan, cuirassé à quatre tourelles.
+- Nouvelles entités : éclats qui se fendent en deux, spectres qui se téléportent, sentinelles à rayons balayants.
+- Sept missions et le Veilleur, boss en trois phases : sa chute termine la quête.
+
+## 0.4.0 · 2026-12-26 · Chapitre 4, la Frontière
+
+- La Frontière s'ouvre après Varek : rochers, épaves et trois champs de mines.
+- La Citadelle, quatrième station, avec son chantier naval et son équipementier.
+- Le Héron, croiseur d'escorte à trois tourelles.
+- L'Escadre noire : lanciers en escadrille, bombardiers à torpilles chercheuses, brouilleurs et mines de proximité.
+- Sept missions, dont « Tenir la ligne » (trois relais à tenir sous les vagues), et le croiseur « Hurlant », boss en
+  trois phases.
+
+## 0.3.0 · 2026-12-25 · Chapitre 3, la Nébuleuse Cendre
+
+- La Nébuleuse Cendre et ses nuages qui réduisent radar et détection.
+- La cité Lumen, grande cité marchande animée de vaisseaux amicaux.
+- Chantier naval (Moucheron, Faucon, Bastion) et équipementier : canons, bouclier, propulseurs et blindage, de Mk I à
+  Mk IV.
+- Chasseurs furtifs, frégates de la Rouille, pylônes de la Forge, et Varek, boss en trois phases ; six missions.
+- Le 26 décembre : boost (Maj, gâchette droite ou bouton BOOST), saut quantique verrouillé en combat, cité Lumen deux
+  fois plus grande, drone de récolte qui travaille même jeu fermé.
+- Le 26 décembre : plus de flashs blancs sur les coques dans les virages.
+
+## 0.2.1 · 2026-12-25 · Sauvegarde en ligne
+
+- Sauvegarde en ligne sans compte ni e-mail, qui démarre après la première mission réussie.
+- Un code de transfert pour passer sur un autre appareil, un code de secours permanent ; si deux appareils ont joué
+  chacun de leur côté, le joueur choisit la version à garder.
+- Lumières adoucies.
+
+## 0.2.0 · 2026-12-25 · Chapitre 2, le Champ de débris
+
+- Le Champ de débris : nuages d'épaves, coques géantes gardées par des tourelles, l'épave du « Vigilant ».
+- Essaims, nids, et élites à affixes (blindé, rapide, régénérant).
+- L'avant-poste Kappa, deuxième station.
+- Le rayon de récupération, pour vider les épaves.
+- Six missions et la Reine de l'essaim, boss en trois phases.
+- La carte du système, d'où lancer un saut quantique.
+- Mouvement fluide sur les écrans 90 et 120 Hz ; un doigt maintenu guide le vaisseau en continu.
+
+## 0.1.0 · 2026-12-25 · Premier vol
+
+- Le Moucheron : déplacement au clic, tourelle à tir automatique, bouclier.
+- Ordres tactiques (orbiter, approcher, garder la distance) et saut quantique.
+- La Ceinture d'Origine : astéroïdes, drones et pillards.
+- Chapitre 1 de la quête : cinq missions et « Croc », pillard de la Rouille.
+- XP, niveaux et grades, crédits, ferraille et insignes.
+- La station Origine : amarrage, réparation payante, vente, remorquage après destruction.
+- Jouable à la souris, au doigt et à la manette ; son généré par le jeu.
