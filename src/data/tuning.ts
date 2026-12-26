@@ -321,8 +321,8 @@ export const ESCORT = {
   cooldown: 0.8,
   /** Each drone adds this share of the ship's damage per second. */
   share: 0.12,
-  /** Length of the model, u. */
-  length: 18,
+  /** Size of the model, u per 100 units of its kit: the halo spans about 20 u, the round hull 12 u. */
+  size: 27,
 } as const;
 
 export const DRONE = {

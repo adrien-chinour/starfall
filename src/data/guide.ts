@@ -205,7 +205,15 @@ export const FAQ: readonly { q: string; a: string }[] = [
     q: "Peut-on jouer sur téléphone ou à la manette ?",
     a:
       "Oui, au doigt sur téléphone, en portrait comme en paysage, et à la manette. Le dernier appareil utilisé prend " +
-      "la main ; l'écran « Commandes » les détaille.",
+      "la main ; l'écran « Commandes » les détaille. Sur téléphone, les panneaux Navigation et Quête se replient d'un " +
+      "toucher pour dégager l'écran.",
+  },
+  {
+    q: "Peut-on installer le jeu ?",
+    a:
+      "Oui : bouton « Installer le jeu » à l'écran titre sur Android et sur ordinateur, ou « Partager › Sur l'écran " +
+      "d'accueil » dans Safari sur iPhone. Lancé depuis son icône, le jeu s'ouvre en plein écran et démarre même " +
+      "sans réseau ; la sauvegarde reste sur l'appareil.",
   },
   {
     q: "Quelles données le jeu envoie-t-il ?",

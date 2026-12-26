@@ -25,8 +25,9 @@ import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
 import type { CloudView } from "../save/sync.ts";
 import { insignia } from "./draw.ts";
-import { drawSystemMap } from "./map.ts";
+import { clampMapView, drawSystemMap, initialMapView, mapRadius, panMap, zoomMapAt, type MapView } from "./map.ts";
 import { Guide, type GuideTab } from "./guide.tsx";
+import { canInstall, install, installed, iosSafari, onInstallChange } from "../pwa/install.ts";
 import type { Store } from "./store.ts";
 
 export interface Actions {
@@ -45,6 +46,7 @@ export interface Actions {
   toggleSound: () => void;
   toggleBloom: () => void;
   toggleStats: () => void;
+  togglePerf: () => void;
   controls: () => void;
   back: () => void;
   /** Opens the guide on a tab, switches tab, closes it. */
@@ -244,6 +246,9 @@ function Settings({ store, a }: { store: Store; a: Actions }) {
       <button class="ghost" onClick={a.toggleStats}>
         Statistiques : {store.settings.stats ? "actives" : "coupées"}
       </button>
+      <button class="ghost" onClick={a.togglePerf}>
+        Mesure des performances : {store.settings.perf ? "affichée" : "masquée"}
+      </button>
     </div>
   );
 }
@@ -284,6 +289,7 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
           </button>
         </div>
       </div>
+      <Install />
       <Settings store={store} a={a} />
       <p class="foot">
         {`Version ${VERSION} · ${CHAPTERS.length} chapitres · solo`}
@@ -293,6 +299,22 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
       </p>
     </div>
   );
+}
+
+/** Install on the home screen: the browser's prompt when it offers one, the Share menu on iOS, nothing once installed. */
+function Install() {
+  const [, redraw] = useState(0);
+  useEffect(() => onInstallChange(() => redraw((n) => n + 1)), []);
+  if (installed()) return null;
+  if (canInstall())
+    return (
+      <button class="ghost install" onClick={() => void install()}>
+        Installer le jeu <small>plein écran, depuis l'écran d'accueil</small>
+      </button>
+    );
+  if (iosSafari())
+    return <p class="mute small install">Pour jouer en plein écran : Partager, puis « Sur l'écran d'accueil ».</p>;
+  return null;
 }
 
 function Controls({ a }: { a: Actions }) {
@@ -372,6 +394,22 @@ function Meter({ v, m, cls }: { v: number; m: number; cls: string }) {
 
 function MapScreen({ a, game }: { a: Actions; game: GameState }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // View and canvas size live outside Preact state: the drawing loop and the gestures read them every frame.
+  const view = useRef<MapView | null>(null);
+  const size = useRef({ w: 1, h: 1 });
+  const radius = () => mapRadius(game.progress);
+  const zoomBy = (f: number) => {
+    const { w, h } = size.current;
+    if (view.current) view.current = zoomMapAt(view.current, f, w / 2, h / 2, w, h, radius());
+  };
+  const onShip = () => {
+    const { w, h } = size.current;
+    view.current = initialMapView(game, w, h);
+  };
+  const whole = () => {
+    const { w, h } = size.current;
+    view.current = clampMapView({ cx: 0, cy: 0, zoom: 1 }, w, h, radius());
+  };
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
@@ -388,12 +426,66 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
         cv.width = w;
         cv.height = hh;
       }
+      size.current = { w: r.width, h: r.height };
+      view.current = view.current
+        ? clampMapView(view.current, r.width, r.height, radius())
+        : initialMapView(game, r.width, r.height);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawSystemMap(c, game, r.width, r.height, (now - t0) / 1000);
+      drawSystemMap(c, game, r.width, r.height, (now - t0) / 1000, view.current);
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    // One finger (or the mouse) drags the map, two fingers pinch it, the wheel zooms under the cursor.
+    const held = new Map<number, { x: number; y: number }>();
+    const at = (e: { clientX: number; clientY: number }) => {
+      const r = cv.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const down = (e: PointerEvent) => {
+      cv.setPointerCapture(e.pointerId);
+      held.set(e.pointerId, at(e));
+    };
+    const move = (e: PointerEvent) => {
+      const prev = held.get(e.pointerId);
+      const v = view.current;
+      if (!prev || !v) return;
+      const p = at(e);
+      const { w, h } = size.current;
+      const other = [...held].find(([id]) => id !== e.pointerId)?.[1];
+      if (!other) {
+        view.current = panMap(v, p.x - prev.x, p.y - prev.y, w, h, radius());
+      } else {
+        const d0 = Math.hypot(prev.x - other.x, prev.y - other.y);
+        const d1 = Math.hypot(p.x - other.x, p.y - other.y);
+        const mx = (p.x + other.x) / 2;
+        const my = (p.y + other.y) / 2;
+        const moved = panMap(v, mx - (prev.x + other.x) / 2, my - (prev.y + other.y) / 2, w, h, radius());
+        view.current = d0 > 4 ? zoomMapAt(moved, d1 / d0, mx, my, w, h, radius()) : moved;
+      }
+      held.set(e.pointerId, p);
+    };
+    const up = (e: PointerEvent) => held.delete(e.pointerId);
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const v = view.current;
+      if (!v) return;
+      const p = at(e);
+      const { w, h } = size.current;
+      view.current = zoomMapAt(v, Math.exp(-e.deltaY * 0.0015), p.x, p.y, w, h, radius());
+    };
+    cv.addEventListener("pointerdown", down);
+    cv.addEventListener("pointermove", move);
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      cancelAnimationFrame(raf);
+      cv.removeEventListener("pointerdown", down);
+      cv.removeEventListener("pointermove", move);
+      cv.removeEventListener("pointerup", up);
+      cv.removeEventListener("pointercancel", up);
+      cv.removeEventListener("wheel", wheel);
+    };
   }, [game]);
   const P = game.player;
   const p = game.progress;
@@ -413,7 +505,19 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
         </button>
       </header>
       <div class="map-body">
-        <canvas ref={ref} />
+        <div class="map-view">
+          <canvas ref={ref} aria-label="Carte du système : glisser pour se déplacer, pincer ou molette pour zoomer" />
+          <div class="map-tools">
+            <button aria-label="Zoomer" onClick={() => zoomBy(1.6)}>
+              +
+            </button>
+            <button aria-label="Dézoomer" onClick={() => zoomBy(1 / 1.6)}>
+              −
+            </button>
+            <button onClick={onShip}>Vaisseau</button>
+            <button onClick={whole}>Système</button>
+          </div>
+        </div>
         <aside class="panel">
           <h3>Mission</h3>
           {q ? (

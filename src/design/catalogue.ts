@@ -120,7 +120,7 @@ export const CATALOGUE: readonly Entry[] = [
     id: "escorte",
     name: "Drone d'escorte",
     family: "pilote",
-    note: "Gagné au grade de capitaine de frégate, un second au grade de commodore : il tourne autour du vaisseau et tire sur la cible verrouillée.",
+    note: "Un orbe gagné au grade de capitaine de frégate, un second au grade de commodore : il tourne autour du vaisseau, son halo en rotation, et tire sur la cible verrouillée.",
     build: (t) => buildEscort(t.flame).root,
     elite: (t) => buildEscort(t.flame, true).root,
     eliteName: "Livrée dorée",

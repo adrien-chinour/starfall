@@ -9,11 +9,13 @@ import type { GameState, OrderType } from "../game/state.ts";
 import { nearestStation, openStations } from "../game/station.ts";
 import { rockRadius, rocksNear } from "../game/world.ts";
 import type { View } from "../render/view.ts";
-import type { UiAction, UiState } from "../ui/hud.ts";
+import type { Fold, UiAction, UiState } from "../ui/hud.ts";
 
 export interface InputHooks {
   pause(): void;
   map(): void;
+  /** Folds or unfolds a HUD panel. */
+  fold(panel: Fold): void;
   click(): void;
   active(): boolean;
 }
@@ -87,6 +89,7 @@ export class Input {
     else if (a.type === "item") this.pending.item = a.id;
     else if (a.type === "probe") this.pending.probe = true;
     else if (a.type === "map") this.hooks.map();
+    else if (a.type === "fold") this.hooks.fold(a.panel);
     else if (a.type === "pause") this.hooks.pause();
     else if (a.type === "boost") return;
     else {

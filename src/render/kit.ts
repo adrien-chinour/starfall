@@ -14,6 +14,7 @@ import {
   Shape,
   SphereGeometry,
   type Texture,
+  TorusGeometry,
   Vector2,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -141,6 +142,15 @@ export class Kit {
   ball(x: number, y: number, z: number, r: number, mat: MatKey, sy = 1): this {
     const g = new SphereGeometry(r, 14, 10);
     g.scale(1, sy, 1);
+    g.translate(x, z, y);
+    this.add(mat, g);
+    return this;
+  }
+
+  /** Horizontal torus around a vertical axis (bands, halos). */
+  ring(x: number, y: number, z: number, R: number, r: number, mat: MatKey, seg = 40): this {
+    const g = new TorusGeometry(R, r, 10, seg);
+    g.rotateX(Math.PI / 2);
     g.translate(x, z, y);
     this.add(mat, g);
     return this;

@@ -1,5 +1,6 @@
 import type { CloudSync } from "../save/sync.ts";
 import type { GuideTab } from "./guide.tsx";
+import type { Fold } from "./hud.ts";
 
 export type Screen = "title" | "play" | "pause" | "station" | "controls" | "map" | "guide";
 
@@ -10,6 +11,10 @@ export interface Settings {
   stats: boolean;
   /** Last version whose changelog the player saw: the title screen points out a newer one. */
   seen?: string;
+  /** On-screen performance meter (frame rate, frame time, draw calls, resolution). */
+  perf: boolean;
+  /** Folded HUD panels: navigation starts folded on a phone. */
+  folded: Fold[];
 }
 
 /** Tiny observable for the Preact screens: the game loop bumps it when screen data changes. */
