@@ -391,7 +391,7 @@ function buildFaucon(flameTex: Texture): ShipModel {
 
 /**
  * Bastion, gunboat: an armoured hull between two round wings welded to its flanks from the stern to past midships,
- * each carried forward by a straight armed mandible, two turrets fore and aft, four engines.
+ * each carried forward by an armed mandible (rounded outside, straight inside), two turrets fore and aft, four engines.
  */
 function buildBastion(flameTex: Texture): ShipModel {
   const mats = playerMats();
@@ -443,30 +443,23 @@ function buildBastion(flameTex: Texture): ShipModel {
     }
     return [...outer, ...inner.reverse()];
   };
+  // Outer edge of the mandible: a gentle curve from the round body down to the tip (quadratic, tangent to both);
+  // its inner edge stays straight along the slot.
+  const curve = (t: number, dy = 0): P2 => {
+    const u = 1 - t;
+    return [u * u * 10 + 2 * u * t * 29.3 + t * t * 49, u * u * 38.1 + 2 * u * t * 26.95 + t * t * 24 - dy];
+  };
   const rim: P2[] = [];
-  for (let d = 45; d <= 165; d += 6) rim.push(at(44, d));
-  k.pair(
-    [...rim, [-54, 10], [6, 11.5], [9, 16.5], [48, 17.5], [50.5, 20.5], [50.5, 25], [48, 27.5], [24, 29]],
-    1.5,
-    4.4,
-    "hull",
-    0.8,
-  );
-  k.pair(ring(39.5, 42.5, 52, 162), 6.5, 0.8, "dark", 0.3);
+  for (let i = 0; i <= 10; i++) rim.push(curve(1 - i / 10));
+  for (let d = 66; d <= 165; d += 6) rim.push(at(44, d));
+  k.pair([...rim, [-54, 10], [6, 11.5], [9, 16.5], [48, 17.5], [50.2, 18.8], [50.8, 21.5]], 1.5, 4.4, "hull", 0.8);
+  k.pair(ring(39.5, 42.5, 62, 162), 6.5, 0.8, "dark", 0.3);
   k.pair(ring(29, 32, 62, 150, 10), 6.3, 0.9, "dark", 0.3);
   // Mandible: armour strip along its outer edge, a darker slot lining on its inner edge.
-  k.pair(
-    [
-      [22, 25.5],
-      [47, 24.5],
-      [47, 26.5],
-      [22, 27.5],
-    ],
-    6.4,
-    0.8,
-    "dark",
-    0.3,
-  );
+  const strip: P2[] = [];
+  for (let i = 0; i <= 8; i++) strip.push(curve(0.25 + (0.7 * i) / 8, 1.6));
+  for (let i = 8; i >= 0; i--) strip.push(curve(0.25 + (0.7 * i) / 8, 3.6));
+  k.pair(strip, 6.4, 0.8, "dark", 0.3);
   k.pair(
     [
       [10, 17],
@@ -511,13 +504,13 @@ function buildBastion(flameTex: Texture): ShipModel {
       k.box(x - 1.4, x + 1.4, s * y, 2.6, 7, 0.5, "glow");
     }
     k.box(-30, 16, s * 11, 2, 12.5, 1, "accent");
-    k.tube(30, 41, s * 22.5, 4.5, 2.6, "dark", 10);
-    k.tube(40, 55, s * 22.5, 4.5, 1.2, "metal", 8);
+    k.tube(30, 41, s * 21.5, 4.5, 2.6, "dark", 10);
+    k.tube(40, 55, s * 21.5, 4.5, 1.2, "metal", 8);
     k.engine(-57, -40, s * 7, 5, 5);
     k.engine(-56, -42, s * 18, 4, 4);
   }
-  k.ball(48, -27, 5.5, 1.4, "red");
-  k.ball(48, 27, 5.5, 1.4, "green");
+  k.ball(46.5, -24.8, 5.5, 1.4, "red");
+  k.ball(46.5, 24.8, 5.5, 1.4, "green");
   k.ball(-48, 0, 13.5, 1.1, "glow");
   const flame = flameMaterial(flameTex, 0x6fd0ff);
   const scale = shipClass("bastion").length / 100;
