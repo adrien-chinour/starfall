@@ -1,7 +1,10 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
+import { ROVERS } from "../data/endgame.ts";
 import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { splitShard } from "./abyss.ts";
 import { contractKill, namedLoot } from "./contracts.ts";
+import { dailyEvent } from "./dailies.ts";
+import { roverLoot } from "./rovers.ts";
 import { gainXp, questEvent } from "./progress.ts";
 import { shipStats } from "./ship.ts";
 import type { Affix, Foe, FoeType, GameState } from "./state.ts";
@@ -17,7 +20,8 @@ export const foeRadius = (f: Foe): number =>
   FOES[f.type].radius *
   (f.elite && !bossClass(f) ? 1.3 : 1) *
   (f.boss && !bossClass(f) ? 1.25 : 1) *
-  (isSplinter(f) ? 0.6 : 1);
+  (isSplinter(f) ? 0.6 : 1) *
+  (f.rover ? ROVERS.scale : 1);
 
 export const hasAffix = (f: Foe, a: Affix): boolean => f.affixes.includes(a);
 
@@ -143,7 +147,11 @@ export function killFoe(s: GameState, f: Foe): void {
   if (f.type === "sentinel") questEvent(s, "sentinel", 1);
   if (f.type === "shard" && f.mode === 0) splitShard(s, f);
   contractKill(s, f);
-  if (f.name && !f.boss) namedLoot(s, f);
+  if (f.rover) roverLoot(s, f);
+  else if (f.name && !f.boss) namedLoot(s, f);
+  if (f.type !== "mine") dailyEvent(s, "hunt");
+  if (f.elite && !f.boss) dailyEvent(s, "elite");
+  if (f.name && !f.boss) dailyEvent(s, "named");
   const size = bossClass(f)
     ? 4
     : f.boss ||
@@ -277,6 +285,7 @@ export function stepLoot(s: GameState, dt: number): void {
       else if (o.kind === "part") s.progress.parts += o.value;
       else {
         s.progress.scrap += o.value;
+        dailyEvent(s, "scrap", o.value);
         questEvent(s, "scrap", o.value);
       }
     }

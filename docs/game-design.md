@@ -249,7 +249,7 @@ Léviathan 2,4 s.
 | Éclat | cristal de l'Abysse, en grappe : tourne à 230 u du joueur et tire des paires de traits ; brisé, il se fend en 2 éclats plus petits (35 % de la coque, plus rapides, un seul trait), qui rapportent 40 % de l'XP et de la ferraille |
 | Spectre | à demi transparent ; dérive à distance, puis toutes les 3,4 s environ se téléporte à 170–250 u du joueur et tire une rafale de 3 traits rapides après 0,45 s ; Abysse |
 | Sentinelle | statique, garde le voile du Puits ; une fois réveillée, ses deux rayons opposés de 520 u s'allument en 1,5 s et balaient le cercle (0,5 rad/s) ; un anneau de 10 traits toutes les 4,5 s ; revient 5 min après sa destruction, jusqu'à la fin de la mission 5.5 |
-| Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin ; certains portent un nom (voir « Contrats, incidents et élites nommés ») |
+| Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin ; certains portent un nom (voir « Contrats, incidents, élites nommés et boss errants ») |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
 Affixes des élites : **blindé** (dégâts subis −40 %), **rapide** (vitesse +35 %, délai de tir −25 %),
@@ -265,26 +265,30 @@ Niveau d'un ennemi = niveau minimal de la zone + part de la distance parcourue d
 
 ## Missions
 
-**Journalières** : trois par jour, renouvelées à minuit, heure locale. Tirées d'un pool selon le niveau du pilote,
-avec une graine dérivée de la date : les mêmes pour un même jour.
+**Journalières** (version 0.7) : trois par jour, renouvelées à minuit, heure locale. Tirées, sans doublon, avec
+une graine dérivée du jour et selon le niveau du pilote au premier tirage du jour : les mêmes toute la journée. Elles
+comptent où que soit le pilote, sans avoir à les accepter, et paient dès qu'elles sont remplies. Elles se lisent dans
+l'onglet « Contrats » de toute station.
 
-| Type | Exemple |
-|---|---|
-| Chasse | Détruire 15 drones dans la Ceinture d'Origine |
-| Récolte | Rapporter 40 unités de minerai |
-| Exploration | Atteindre la balise Kappa-7 |
-| Survie | Tenir 2 minutes dans un nid d'essaims |
-| Élite | Abattre un pillard élite |
+| Journalière | Objectif | Accessible |
+|---|---|---|
+| Chasse | abattre 20 à 30 ennemis (mines exceptées) | dès le niveau 1 |
+| Élites | abattre 2 à 4 élites | niveau 4 |
+| Élite nommé | abattre un élite nommé | niveau 6 |
+| Récupération | vider 4 à 6 épaves au rayon | rayon installé |
+| Incidents | mener à bien 2 incidents en vol | niveau 3 |
+| Contrats | remplir 2 ou 3 contrats | dès le niveau 1 |
+| Voyage | parcourir 15 000 u plus 400 par niveau, au moteur (les sauts ne comptent pas) | dès le niveau 1 |
+| Ferraille | ramasser 60 ferrailles plus 12 par niveau | dès le niveau 1 |
 
-Récompenses : crédits, XP, **insignes** (monnaie de déblocage des vaisseaux, gagnée surtout par ces missions).
-Série : chaque jour consécutif où les trois sont faites ajoute un bonus d'insignes, plafonné à 7 jours.
+Chacune rapporte 2 **insignes**, 25 crédits par niveau et 8 % de l'XP du niveau suivant. Les trois remplies dans la
+journée ajoutent un bonus d'insignes égal à la série de jours d'affilée (1 le premier jour, 7 au plus) ; un jour
+sans les trois remet la série à zéro.
 
-**Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes (à partir du grade Capitaine). Pas encore jouable.
+**Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes. Pas encore jouable ; les boss errants (ci-dessous)
+tiennent ce rôle pour l'instant.
 
-Journalières et hebdomadaire restent à faire ; les contrats de station (ci-dessous) sont les missions répétables
-jouables depuis la version 0.6.
-
-## Contrats, incidents et élites nommés
+## Contrats, incidents, élites nommés et boss errants
 
 Contenu répétable, jouable dès le début et après la fin de la quête (version 0.6). Les récompenses suivent le niveau
 du pilote : l'XP en part de l'XP du niveau suivant, les crédits par niveau.
@@ -326,6 +330,21 @@ compte à rebours.
 | Embuscade | 20 % | 4 ennemis surgissent à 320 u, dont 2 élites, un nommé une fois sur quatre ; 90 s pour les abattre | 50 crédits par niveau |
 
 Semer une embuscade (2 700 u) ou laisser filer le temps y met fin sans récompense.
+
+**Boss errants** (version 0.7) : une fois le chapitre d'une zone terminé, son boss errant y rôde. Toutes les 240 s de
+vol dans la zone, hors zone sûre, sans boss en vue, une chance sur deux qu'il apparaisse à 750–1 000 u, annoncé par
+un message et un repère rouge (écran, minicarte, carte). C'est un élite nommé à trois affixes, 1,6 fois plus grand,
+six fois la coque d'un élite, trois niveaux au-dessus de la zone, escorté de 3 élites légers. Il a sa barre de boss.
+Il ne disparaît qu'à plus de 3 200 u ; abandonné, il reviendra à un autre tirage. À sa mort : des insignes, 120
+crédits par niveau et des pièces (8 plus une tous les 4 niveaux).
+
+| Zone | Boss errant | Type | Insignes |
+|---|---|---|---|
+| Ceinture d'Origine | « Le Rôdeur » | pillard | 2 |
+| Champ de débris | « Croc-de-Fer » | pillard | 3 |
+| Nébuleuse Cendre | « La Veuve de Cendre » | chasseur furtif | 3 |
+| Frontière | « Le Margrave » | lancier | 4 |
+| L'Abysse | « L'Écho noir » | spectre | 5 |
 
 ## Quête principale
 
@@ -459,7 +478,7 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 | Ferraille | ennemis détruits, épaves | vente ; plus tard amélioration d'objets et fabrication |
 | Pièces récupérées | épaves vidées au rayon | vente ; plus tard composants |
 | Minerai | astéroïdes | vente, fabrication |
-| Insignes | missions de quête, primes nommées, élites nommés ; plus tard journalières et hebdo | achat des vaisseaux (dépensés) |
+| Insignes | missions de quête, journalières, primes nommées, élites nommés, boss errants | achat des vaisseaux (dépensés) |
 
 ## Stations
 
@@ -549,7 +568,8 @@ Voyage rapide vers un lieu connu : la station Origine dès le départ, le relais
 500 u. Conditions : destination à plus de 500 u, et pas en combat. **En combat** : des tirs échangés (dégât reçu ou
 infligé) il y a moins de 8 s, ou un ennemi agressif et visible à moins de 1 200 u. Le panneau Navigation remplace
 alors ses lignes de saut par « Saut verrouillé · combat » et le compte à rebours (ou « ennemi »), et la carte grise ses boutons de
-saut. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
+saut. Hors combat, le panneau liste les quatre destinations connues les plus proches (trois sur téléphone) et, s'il
+y en a d'autres, une ligne « Autres sauts · carte » qui ouvre la carte, où elles sont toutes. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
 puis le vaisseau ressort à 140 u/s. Pas de carburant dans la version 0.1 ; la portée dépendra du propulseur
 quantique (composants).
 

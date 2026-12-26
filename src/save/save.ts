@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface SaveData {
   v: number;
@@ -65,6 +65,15 @@ const MIGRATIONS: Migration[] = [
   (raw) => {
     const p = (raw.progress ?? {}) as Record<string, unknown>;
     return { ...raw, v: 5, progress: { ...p, contract: null, boardSeed: 0, contractsDone: 0 } };
+  },
+  // v5 → v6: daily missions and roaming bosses.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    return {
+      ...raw,
+      v: 6,
+      progress: { ...p, dailies: { day: 0, list: [], streak: 0, lastFull: 0 }, rovers: 0 },
+    };
   },
 ];
 

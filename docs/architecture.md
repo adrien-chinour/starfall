@@ -124,6 +124,9 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
   stocké que le contrat en cours), suivi (éliminations, épaves, amarrages, points de relevé), cibles nommées et
   `nameFoe`. `game/incidents.ts` tire et suit les incidents en vol, qui ne sont pas sauvegardés. Les tables vivent dans
   `data/contracts.ts`.
+- `game/dailies.ts` tire les journalières du jour local (`GameState.today`, posé par `main.ts` à chaque image : la
+  simulation ne lit pas l'horloge) et compte leur progression ; `game/rovers.ts` tire et récompense les boss errants.
+  Tables dans `data/endgame.ts`.
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).

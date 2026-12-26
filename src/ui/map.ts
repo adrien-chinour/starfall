@@ -225,6 +225,8 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
     [s.incident, "#ffab40", s.incident ? "Incident" : ""],
     [questTarget(s), COL.gold, ""],
   ];
+  const rv = s.foes.find((f) => f.rover);
+  if (rv) marks.push([rv, "#ff6e6e", `« ${rv.name} »`]);
   for (const [t, col, name] of marks) {
     if (!t) continue;
     c.save();
