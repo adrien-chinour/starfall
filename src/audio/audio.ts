@@ -310,6 +310,35 @@ export class Sound {
           if (this.throttle(e.on ? "cloakOn" : "cloakOff", 0.25))
             this.tone("sine", e.on ? 1600 : 300, e.on ? 300 : 1600, 0.28, 0.05);
           break;
+        case "contractAccept":
+          this.tone("square", 660, 660, 0.05, 0.05);
+          this.tone("square", 990, 990, 0.08, 0.05, 0.07);
+          break;
+        case "contractProgress":
+          if (e.progress < e.goal) this.tone("sine", 1180, 1180, 0.1, 0.06);
+          break;
+        case "contractDone":
+          [784, 988, 1175, 1568].forEach((f, i) => this.tone("triangle", f, f, 0.22, 0.1, i * 0.07));
+          this.burst(0.3, 0.1, 1400, 300, 0.25);
+          break;
+        case "incident":
+          // Distress: a beeping beacon; cache: a soft ping; ambush: an alarm.
+          if (e.kind === "distress")
+            [1100, 880, 1100, 880].forEach((f, i) => this.tone("square", f, f, 0.12, 0.05, i * 0.16));
+          else if (e.kind === "cache") [1500, 2000].forEach((f, i) => this.tone("sine", f, f, 0.3, 0.06, i * 0.2));
+          else {
+            this.tone("sawtooth", 520, 260, 0.5, 0.09);
+            this.tone("sawtooth", 520, 260, 0.5, 0.09, 0.45);
+          }
+          break;
+        case "incidentEnd":
+          if (e.ok) [659, 988, 1318].forEach((f, i) => this.tone("sine", f, f, 0.2, 0.08, i * 0.08));
+          else this.tone("triangle", 330, 165, 0.5, 0.07);
+          break;
+        case "namedKill":
+          [523, 784, 1046, 1568].forEach((f, i) => this.tone("sawtooth", f, f * 1.003, 0.3, 0.05, i * 0.08));
+          this.burst(0.5, 0.15, 2400, 400, 0.2);
+          break;
         case "chapterDone":
           [392, 523, 659, 784, 1046, 1318].forEach((f, i) =>
             this.tone("triangle", f, f * 1.002, 0.5, 0.09, 0.4 + i * 0.13),

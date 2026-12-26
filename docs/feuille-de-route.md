@@ -68,6 +68,12 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Entités : éclats qui se fendent, spectres qui se téléportent, sentinelles à rayons.
 - [x] Chapitre 5, sept missions (failles à sonder, fragments), boss le Veilleur en trois phases ; fin de la quête.
 
+## Contenu répétable (version 0.6)
+
+- [x] Contrats de station : primes, primes nommées, récupération, livraison, relevés ; trois offres par tableau.
+- [x] Élites nommés, avec butin et insignes.
+- [x] Incidents en vol : signal de détresse, cache d'épave (parfois piégée), embuscade.
+
 ## Jalon 4 — Industrie et fret
 
 - Laser minier, raffinage, fabrication en temps réel à partir de plans.

@@ -17,7 +17,14 @@ declare global {
   interface Window {
     starfall: {
       readonly state: GameState;
-      spawn(type: FoeType, x: number, y: number, lv: number, opts?: { elite?: boolean; aggro?: boolean }): Foe;
+      spawn(
+        type: FoeType,
+        x: number,
+        y: number,
+        lv: number,
+        opts?: { elite?: boolean; aggro?: boolean; name?: string },
+      ): Foe;
+      incident(kind: "distress" | "cache" | "ambush"): boolean;
     };
   }
 }
@@ -176,14 +183,18 @@ export async function spawn(
   type: FoeType,
   dx: number,
   dy: number,
-  opts: { lv?: number; elite?: boolean; aggro?: boolean } = {},
+  opts: { lv?: number; elite?: boolean; aggro?: boolean; name?: string } = {},
 ): Promise<void> {
   await s.page.evaluate(
-    ([type, dx, dy, lv, elite, aggro]) => {
+    ([type, dx, dy, lv, elite, aggro, name]) => {
       const p = window.starfall.state.player;
-      window.starfall.spawn(type, p.x + dx, p.y + dy, lv ?? window.starfall.state.progress.level, { elite, aggro });
+      window.starfall.spawn(type, p.x + dx, p.y + dy, lv ?? window.starfall.state.progress.level, {
+        elite,
+        aggro,
+        name: name ?? undefined,
+      });
     },
-    [type, dx, dy, opts.lv ?? null, opts.elite ?? false, opts.aggro ?? true] as const,
+    [type, dx, dy, opts.lv ?? null, opts.elite ?? false, opts.aggro ?? true, opts.name ?? null] as const,
   );
 }
 
