@@ -60,7 +60,8 @@ vers +x) :
 
 Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au zoom de base ; drone 30 u, pillard
 46 u, élites +30 %, « Croc » encore +25 %. Faucon 64 u (chasseur en flèche, tourelle double sur le dos), Bastion
-82 u (canonnière trapue, deux tourelles en tandem) ; chasseur furtif 40 u, frégate de la Rouille 100 u, Varek et
+82 u (canonnière entre deux grandes ailes en flèche, nacelles et moteurs au bout des ailes, envergure 110 u, deux
+tourelles en tandem) ; chasseur furtif 40 u, frégate de la Rouille 100 u, Varek et
 le « Brasier » 130 u. Héron 96 u (croiseur d'escorte effilé, ailes à nacelles, trois tourelles sur l'échine) ;
 lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u. Léviathan 130 u (cuirassé large, nacelles de
 flanc, quatre tourelles, six réacteurs) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
