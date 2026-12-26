@@ -23,6 +23,7 @@ import { formatCode, summary } from "../save/cloud.ts";
 import type { CloudView } from "../save/sync.ts";
 import { insignia } from "./draw.ts";
 import { drawSystemMap } from "./map.ts";
+import { Guide, type GuideTab } from "./guide.tsx";
 import type { Store } from "./store.ts";
 
 export interface Actions {
@@ -41,6 +42,9 @@ export interface Actions {
   toggleStats: () => void;
   controls: () => void;
   back: () => void;
+  /** Opens the guide on a tab, switches tab, closes it. */
+  guide: (tab: GuideTab) => void;
+  closeGuide: () => void;
   closeMap: () => void;
   jump: (dest: DestId) => void;
   cloudEnable: () => void;
@@ -242,6 +246,7 @@ function Settings({ store, a }: { store: Store; a: Actions }) {
 function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
   const [confirm, setConfirm] = useState(false);
   const p = game.progress;
+  const news = store.hasSave && store.settings.seen !== VERSION;
   return (
     <div class="screen title">
       <div class="logo">
@@ -264,13 +269,19 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
           {confirm ? "Confirmer : effacer la partie en cours" : "Nouvelle partie"}
         </button>
         <Recover store={store} a={a} game={game} />
-        <button class="ghost" onClick={a.controls}>
-          Commandes
-        </button>
+        <div class="pair">
+          <button class="ghost" onClick={() => a.guide(news ? "versions" : "about")}>
+            {news ? "Nouveautés" : "Guide"}
+            {news && <small>{`Version ${VERSION}`}</small>}
+          </button>
+          <button class="ghost" onClick={a.controls}>
+            Commandes
+          </button>
+        </div>
       </div>
       <Settings store={store} a={a} />
       <p class="foot">
-        {`Version ${VERSION} · chapitres 1 à 5 · solo`}
+        {`Version ${VERSION} · ${CHAPTERS.length} chapitres · solo`}
         <br />
         Statistiques de jeu anonymes (progression, morts, appareil), sans compte ni donnée personnelle : réglage
         ci-dessus.
@@ -329,6 +340,9 @@ function Pause({ store, a }: { store: Store; a: Actions }) {
         <div class="menu">
           <button class="primary" onClick={a.resume}>
             Reprendre
+          </button>
+          <button class="ghost" onClick={() => a.guide("about")}>
+            Guide
           </button>
           <button class="ghost" onClick={a.controls}>
             Commandes
@@ -913,6 +927,8 @@ export function App({ store, a, game }: { store: Store; a: Actions; game: () => 
       return <Title store={store} a={a} game={g} />;
     case "controls":
       return <Controls a={a} />;
+    case "guide":
+      return <Guide tab={store.guideTab} onTab={a.guide} onClose={a.closeGuide} onControls={a.controls} />;
     case "pause":
       return <Pause store={store} a={a} />;
     case "station":

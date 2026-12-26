@@ -21,7 +21,8 @@ Statut : **en vigueur** depuis la version 0.1 (jalon 1, 2026-12-25).
 ```
 src/
   core/      maths, RNG à graine (mulberry32)
-  data/      contenu typé : zones, grades, quête et destinations, réglages chiffrés (tuning.ts)
+  data/      contenu typé : zones, grades, quête et destinations, réglages chiffrés (tuning.ts), textes du guide
+             (guide.ts), journal des versions lu depuis CHANGELOG.md (changelog.ts)
   game/      simulation : état, monde (graine, grille des rochers), pilotage, ordres, saut, combat, IA, sites
              (tourelles, nids), récupération, cibles de quête, butin, quête, stations
   save/      sauvegarde versionnée et migrations
@@ -115,6 +116,12 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
   près de Lumen, des balises ou de la Forge. La Frontière (`generateFrontier`) et l'Abysse (`generateAbyss`) viennent
   chacune de leur graine, de la même façon. Une grille de cases de 256 u (`buildGrid`, `rocksNear`) limite les
   collisions et les tirs aux rochers proches.
+- Guide : `ui/guide.tsx`, ouvert depuis le titre et la pause, ou par l'adresse (`#guide`, `#contenu`, `#faq`,
+  `#versions`). L'onglet Contenu se construit sur les tables de `data` (chapitres, vaisseaux, équipement, grades,
+  zones, stations) ; `data/guide.ts` garde ce qu'elles ne disent pas (présentation, bestiaire, activités, FAQ).
+  `data/changelog.ts` lit `CHANGELOG.md` (import `?raw`) ; son test exige une entrée pour la version de
+  `data/version.ts` et de `package.json`. Le réglage `seen` retient la dernière version lue : l'écran titre propose
+  « Nouveautés » tant qu'elle diffère.
 - Vaisseaux : `data/ships.ts` décrit les classes et l'équipement, `game/ship.ts` calcule les stats effectives
   (niveau × classe × équipement), `game/shipyard.ts` gère achats et changement de vaisseau à quai.
 - `game/abyss.ts` porte l'Abysse : attraction des failles, dégâts continus regroupés par paliers (`addBurn`,

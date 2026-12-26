@@ -22,6 +22,7 @@ import { CloudSync } from "./save/sync.ts";
 import { randomId, Telemetry, FLUSH_EVERY } from "./telemetry/telemetry.ts";
 import { GameTracker } from "./telemetry/tracker.ts";
 import { Hud, type UiState } from "./ui/hud.ts";
+import { GUIDE_HASH, guideTabOf } from "./ui/guide.tsx";
 import { App, type Actions } from "./ui/screens.tsx";
 import { Store, type Settings } from "./ui/store.ts";
 
@@ -118,6 +119,8 @@ const input = new Input(hudCanvas, view, () => game, ui, {
   pause: () => {
     if (store.screen === "play") store.go("pause");
     else if (store.screen === "pause" || store.screen === "map") store.go("play");
+    else if (store.screen === "guide") actions.closeGuide();
+    else if (store.screen === "controls") actions.back();
   },
   map: () => {
     if (store.screen === "play" && !game.player.docked && game.player.dead <= 0) {
@@ -149,7 +152,8 @@ const cloud = new CloudSync(storage, {
   fetch: (input, init) => fetch(input, init),
   now: () => Date.now(),
   adopt,
-  canAdopt: () => store.screen === "title" || store.screen === "station" || store.screen === "controls",
+  canAdopt: () =>
+    store.screen === "title" || store.screen === "station" || store.screen === "controls" || store.screen === "guide",
   changed: () => {
     if (ready) {
       // The online save turned on (after the first mission, or asked): worth a statistic.
@@ -221,6 +225,9 @@ const actions: Actions = {
     sound.unlock();
     clear(storage);
     cloud.forget();
+    // A new pilot has nothing to catch up on: only later versions count as news.
+    store.settings.seen = VERSION;
+    saveSettings();
     telemetry.track("new_game", { had: store.hasSave });
     tracker.begin(true);
     game = createState();
@@ -380,6 +387,21 @@ const actions: Actions = {
   back: () => {
     store.go(store.back);
   },
+  guide: (tab) => {
+    const opening = store.screen !== "guide";
+    store.guideTab = tab;
+    if (tab === "versions" && store.settings.seen !== VERSION) {
+      store.settings.seen = VERSION;
+      saveSettings();
+    }
+    history.replaceState(null, "", `#${GUIDE_HASH[tab]}`);
+    telemetry.track("guide", { tab, from: opening ? store.screen : "guide" });
+    store.go("guide");
+  },
+  closeGuide: () => {
+    history.replaceState(null, "", location.pathname + location.search);
+    store.go(store.guideBack);
+  },
   cloudEnable: () => void cloud.enable(),
   cloudLink: () => {
     telemetry.track("cloud_link");
@@ -406,6 +428,14 @@ const actions: Actions = {
 };
 
 render(h(App, { store, a: actions, game: () => game }), uiRoot);
+// A link to #guide, #contenu, #faq or #versions opens the guide over the title screen.
+function openLinked(): void {
+  const linked = guideTabOf(location.hash);
+  if (!linked) return;
+  if (store.screen === "title" || (store.screen === "guide" && linked !== store.guideTab)) actions.guide(linked);
+}
+openLinked();
+window.addEventListener("hashchange", openLinked);
 
 // When hosted where storage is refused, the host keeps the run across page reloads instead.
 function restoreHot(data: Record<string, unknown> | undefined): void {

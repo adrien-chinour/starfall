@@ -79,6 +79,12 @@ l'écran, le HUD passe en version compacte, et la surface visible constante gard
 restent à 180 u, la demi-largeur visible en portrait est d'environ 190 u). À terme : application web installable,
 en plein écran.
 
+**Guide** : à l'écran titre et en pause, un guide en quatre onglets présente le jeu, liste le contenu (quête,
+vaisseaux, équipement, grades, ennemis par zone, zones et stations, activités), répond aux questions fréquentes et
+affiche le journal des versions (`CHANGELOG.md`). Tant que le journal de la version en cours n'a pas été ouvert, le
+bouton du titre devient « Nouveautés » et ouvre l'onglet Versions ; une nouvelle partie compte la version comme lue.
+Une adresse en `#guide`, `#contenu`, `#faq` ou `#versions` ouvre le guide sur cet onglet. Échap le ferme.
+
 Priorité de cible : l'ennemi le plus proche ; les équipements pourront la changer (le plus faible, l'élite d'abord).
 
 ## Le monde

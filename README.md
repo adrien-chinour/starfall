@@ -9,7 +9,8 @@ Frontière, Abysse), contrats de station, journalières, élites nommés, boss e
 récupération, drone de récolte hors ligne, cinq stations dont la cité Lumen et la Citadelle avec leur chantier naval
 (Moucheron, Faucon, Bastion, Héron, Léviathan) et leur équipementier, carte du système.
 
-Jouer : <https://starfall.chinour.fr>.
+Jouer : <https://starfall.chinour.fr>. Guide et journal des versions : <https://starfall.chinour.fr/#guide>, ou
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Lancer
 
