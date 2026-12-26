@@ -21,6 +21,7 @@ import { activeMission, currentChapter, missionDone, questOver } from "../game/p
 import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
+import { contractTarget, contractText, contractTitle } from "../game/contracts.ts";
 import { questTarget } from "../game/targets.ts";
 import { rockRadius } from "../game/world.ts";
 import type { View } from "../render/view.ts";
@@ -92,9 +93,14 @@ const FOE_NAMES: Record<Foe["type"], string> = {
   watcher: "Veilleur",
 };
 
-/** Label over a foe: boss name, elite affixes, or kind and level. */
+const CONTRACT_COL = "#c39bff";
+const INCIDENT_COL = "#ffab40";
+const INCIDENT_NAMES = { distress: "Signal de détresse", cache: "Cache d'épave", ambush: "Embuscade" } as const;
+
+/** Label over a foe: boss name, named elite, elite affixes, or kind and level. */
 export function foeLabel(f: Foe): string {
   if (f.boss) return `« ${f.name} » · niv. ${f.lv}`;
+  if (f.name) return `« ${f.name} » · ${FOE_NAMES[f.type]} élite · niv. ${f.lv}`;
   if (f.elite) return `Élite ${affixNames(f)} · niv. ${f.lv}`;
   return `${FOE_NAMES[f.type]} · niv. ${f.lv}`;
 }
@@ -112,6 +118,8 @@ export class Hud {
   private floaters: Floater[] = [];
   private banners: Banner[] = [];
   private toast = { text: "", life: 0 };
+  /** Bottom of the quest, contract and incident panels: toasts stay under them on a phone. */
+  private sideBottom = 0;
   private time = 0;
   /** Touch screen: draws the held boost button. */
   touch = false;
@@ -344,7 +352,26 @@ export class Hud {
     }
     this.drawSalvage(c, s, view);
     const qt = questTarget(s);
-    if (qt) {
+    if (qt) this.drawPointer(c, view, W, H, qt, Math.hypot(qt.x - P.x, qt.y - P.y), COL.gold);
+    const ct = contractTarget(s);
+    if (ct) this.drawPointer(c, view, W, H, ct, Math.hypot(ct.x - P.x, ct.y - P.y), CONTRACT_COL);
+    const inc = s.incident;
+    if (inc && inc.kind !== "ambush")
+      this.drawPointer(c, view, W, H, inc, Math.hypot(inc.x - P.x, inc.y - P.y), INCIDENT_COL);
+    void ui;
+  }
+
+  /** A diamond over a target, or an arrow at the screen edge toward it, with its distance. */
+  private drawPointer(
+    c: CanvasRenderingContext2D,
+    view: View,
+    W: number,
+    H: number,
+    qt: { x: number; y: number },
+    dist: number,
+    color: string,
+  ): void {
+    {
       const p = view.project(qt.x, qt.y);
       const m = 50;
       const on = p.on && p.x > m && p.x < W - m && p.y > m + 20 && p.y < H - m;
@@ -358,7 +385,7 @@ export class Hud {
         c.save();
         c.translate(px, py);
         c.rotate(a);
-        c.fillStyle = COL.gold;
+        c.fillStyle = color;
         c.beginPath();
         c.moveTo(24, 0);
         c.lineTo(15, -6);
@@ -372,16 +399,15 @@ export class Hud {
       c.rotate(Math.PI / 4);
       c.fillStyle = "rgba(6,11,19,.85)";
       c.fillRect(-8, -8, 16, 16);
-      c.strokeStyle = COL.gold;
+      c.strokeStyle = color;
       c.lineWidth = 2;
       c.strokeRect(-8, -8, 16, 16);
       c.restore();
-      c.fillStyle = COL.gold;
+      c.fillStyle = color;
       font(c, 12);
       c.textAlign = "center";
-      c.fillText(fmtDist(Math.hypot(qt.x - P.x, qt.y - P.y)), px, py + 25);
+      c.fillText(fmtDist(dist), px, py + 25);
     }
-    void ui;
   }
 
   /** Beam progress over the wreck being emptied; a hint on the nearest full wreck. */
@@ -637,11 +663,18 @@ export class Hud {
       c.fillRect(ox + PHARE.x * sc - 2, oy + PHARE.y * sc - 2, 4, 4);
     }
     const qt = questTarget(s);
-    if (qt) {
+    const ct = contractTarget(s);
+    const inc = s.incident;
+    for (const [t, col] of [
+      [qt, COL.gold],
+      [ct, CONTRACT_COL],
+      [inc, INCIDENT_COL],
+    ] as const) {
+      if (!t) continue;
       c.save();
-      c.translate(ox + qt.x * sc, oy + qt.y * sc);
+      c.translate(ox + t.x * sc, oy + t.y * sc);
       c.rotate(Math.PI / 4);
-      c.fillStyle = COL.gold;
+      c.fillStyle = col;
       c.fillRect(-3, -3, 6, 6);
       c.restore();
     }
@@ -718,8 +751,52 @@ export class Hud {
       c.fillStyle = COL.ink;
       fitText(c, `Chapitre ${currentChapter(pr)} terminé`, lx, fy + 42, mw, 16, 700);
       c.fillStyle = COL.mute;
-      fitText(c, questOver(pr) ? "Quête terminée · l'espace est à vous" : "", lx, fy + 63, mw, 13);
+      fitText(c, questOver(pr) ? "Quête terminée · contrats en station" : "", lx, fy + 63, mw, 13);
     }
+    // Contract, then in-flight incident, under the quest.
+    let y = fy + 84;
+    // On a phone, a single panel: the incident, which runs against the clock, before the contract.
+    const ctr = compact && s.incident ? null : pr.contract;
+    if (ctr) {
+      frame(c, W - fw - 12, y, fw, 50);
+      c.textAlign = "left";
+      c.fillStyle = COL.mute;
+      font(c, 11);
+      c.fillText(`CONTRAT · ${contractTitle(ctr).toUpperCase()}`, lx, y + 18);
+      c.fillStyle = CONTRACT_COL;
+      const ct = contractTarget(s);
+      const tail =
+        ctr.goal > 1
+          ? ` · ${ctr.progress} / ${ctr.goal}`
+          : ct
+            ? ` · ${fmtDist(Math.hypot(ct.x - P.x, ct.y - P.y))}`
+            : "";
+      fitText(c, contractText(ctr) + tail, lx, y + 39, mw, compact ? 12 : 13);
+      y += 58;
+    }
+    const ev = s.incident;
+    if (ev) {
+      frame(c, W - fw - 12, y, fw, 50);
+      c.textAlign = "left";
+      c.fillStyle = INCIDENT_COL;
+      font(c, 11);
+      c.fillText(INCIDENT_NAMES[ev.kind].toUpperCase(), lx, y + 18);
+      c.textAlign = "right";
+      c.fillText(`${Math.ceil(ev.time)} s`, W - 24, y + 18);
+      c.textAlign = "left";
+      c.fillStyle = COL.ink;
+      const left = s.foes.filter((f) => f.incident).length;
+      const d = fmtDist(Math.hypot(ev.x - P.x, ev.y - P.y));
+      const text =
+        ev.kind === "distress"
+          ? `Abattre les assaillants · ${left} restant${left > 1 ? "s" : ""} · ${d}`
+          : ev.kind === "cache"
+            ? `Passer sur la cache · ${d}`
+            : `Repousser les assaillants · ${left} restant${left > 1 ? "s" : ""}`;
+      fitText(c, text, lx, y + 39, mw, compact ? 12 : 13);
+      y += 58;
+    }
+    this.sideBottom = y;
   }
 
   private drawMenu(c: CanvasRenderingContext2D, s: GameState, view: View, ui: UiState, dt: number): void {
@@ -946,7 +1023,11 @@ export class Hud {
       c.textAlign = "center";
       font(c, 18);
       const tw = Math.min(W - 24, c.measureText(this.toast.text).width + 36);
-      const ty = this.banners.length ? H * 0.18 + 136 : W < 600 ? Math.max(H * 0.26, 268) : H * 0.26;
+      const ty = this.banners.length
+        ? H * 0.18 + 136
+        : W < 600
+          ? Math.max(H * 0.26, 268, this.sideBottom + 30)
+          : H * 0.26;
       frame(c, W / 2 - tw / 2, ty - 26, tw, 38);
       c.fillStyle = COL.gold;
       fitText(c, this.toast.text, W / 2, ty, tw - 20, 18, 700);

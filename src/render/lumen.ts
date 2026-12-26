@@ -335,6 +335,11 @@ function trafficModel(kind: Hull, mats: ShipMaterials, flame: Material): Group {
   return k.build(mats, flame, length / 100);
 }
 
+/** A lone city freighter, for the ship in distress of an in-flight incident. */
+export function buildFreighter(flameTex: Texture): Group {
+  return trafficModel("freighter", lumenMats(311), flameMaterial(flameTex, 0x5ff2d6));
+}
+
 interface Lane {
   kind: Hull;
   /** Position and heading at time t. */

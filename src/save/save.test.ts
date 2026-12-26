@@ -70,6 +70,20 @@ describe("save", () => {
     expect(m.progress.droneSince).toBe(0);
   });
 
+  it("migrates a version 4 save: no contract yet, the boards at their first offers", () => {
+    const v4 = { v: 4, hullRatio: 1, savedAt: 9, progress: { ...newProgress(), level: 22, credits: 900 } };
+    const raw = JSON.parse(JSON.stringify(v4)) as { progress: Record<string, unknown> };
+    delete raw.progress.contract;
+    delete raw.progress.boardSeed;
+    delete raw.progress.contractsDone;
+    const m = migrate(raw as unknown as Record<string, unknown>);
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.level).toBe(22);
+    expect(m.progress.contract).toBeNull();
+    expect(m.progress.boardSeed).toBe(0);
+    expect(m.progress.contractsDone).toBe(0);
+  });
+
   it("migrates a chapter 2 save to chapter 3: Moucheron, gear Mk I, Lumen and the Forge unknown", () => {
     const { ship: _s, ships: _ss, gear: _g, ...rest } = newProgress();
     const v2 = { v: 2, hullRatio: 1, savedAt: 9, progress: { ...rest, level: 11, questIndex: 11, insignes: 26 } };

@@ -46,6 +46,7 @@ import type { ShipId } from "../data/ships.ts";
 import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
 import { beamsOf } from "../game/abyss.ts";
+import { IncidentProps } from "./incidents.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
@@ -180,6 +181,7 @@ export class View {
   private rifts: Rift[];
   private fragments: Fragment[];
   private well: Well;
+  private incidents: IncidentProps;
   private beams = new Beams();
   private ash: AshClouds | null = null;
   private nebulaBase = new Color(0x6e7a90);
@@ -335,6 +337,8 @@ export class View {
     for (const f of this.fragments) this.scene.add(f.group);
     this.well = buildWell(abyssCrystal());
     this.scene.add(this.well.group);
+    this.incidents = new IncidentProps(this.glow, flame);
+    this.scene.add(this.incidents.group);
     this.scene.add(this.beams.group);
     this.dust = debrisDust(900, 2400, 15);
     this.scene.add(this.dust);
@@ -1247,6 +1251,7 @@ export class View {
     this.syncLoot(s);
     this.syncMarkers(s);
     this.syncScenery(s, dt);
+    this.incidents.sync(s, this.time);
     this.bolts.set(s.bolts);
     this.particles.update(dt);
     this.bursts.update(dt);

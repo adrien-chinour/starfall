@@ -3,8 +3,10 @@ import { STATIONS } from "../data/quest.ts";
 import { AFFIXES, ASH, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
+import { NAMED } from "../data/contracts.ts";
 import { sentinelAi, shardAi, spawnAbyss, watcherAi, wraithAi } from "./abyss.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
+import { nameFoe } from "./contracts.ts";
 import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
@@ -44,6 +46,17 @@ const weight = (f: Foe): number =>
 
 /** Keeps a few roaming foes around the player, more in outer rings, none near a station. */
 export function spawnFoes(s: GameState): void {
+  const before = s.foes.length;
+  spawnRoaming(s);
+  // Now and then, a roaming elite carries a name, and better loot.
+  const f = s.foes.slice(before).find((o) => o.elite && o.type !== "swarm");
+  if (f && s.rng() < NAMED.chance) {
+    const names = NAMED.names[zoneIndexAt(Math.hypot(f.x, f.y))];
+    nameFoe(s, f, names[Math.floor(s.rng() * names.length)]);
+  }
+}
+
+function spawnRoaming(s: GameState): void {
   const pl = s.player;
   const d0 = Math.hypot(pl.x, pl.y);
   const zone = zoneIndexAt(d0);
@@ -836,7 +849,7 @@ export function stepFoes(s: GameState, dt: number): void {
     const d = Math.hypot(dx, dy) || 1;
     f.hitT = Math.max(0, f.hitT - dt);
     f.calm += dt;
-    if (f.site < 0 && !f.boss && (d > WORLD.despawn || (hidden && d > 900))) {
+    if (f.site < 0 && !f.boss && !f.incident && (d > WORLD.despawn || (hidden && d > 900))) {
       s.foes.splice(i, 1);
       continue;
     }

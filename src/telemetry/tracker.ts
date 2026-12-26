@@ -171,6 +171,32 @@ export class GameTracker {
       case "fragment":
         t.track("fragment", { index: e.index, level: p.level, play: round(this.play) });
         break;
+      case "contractAccept": {
+        const c = p.contract;
+        t.track("contract_accept", { kind: e.kind, station: s.port, zone: c?.zone ?? 0, level: p.level });
+        break;
+      }
+      case "contractDone":
+        t.track("contract_done", {
+          kind: e.kind,
+          credits: e.credits,
+          insignes: e.insignes,
+          level: p.level,
+          done: p.contractsDone,
+        });
+        break;
+      case "contractAbandon":
+        t.track("contract_abandon", { kind: e.kind, level: p.level });
+        break;
+      case "incident":
+        t.track("incident", { kind: e.kind, zone: zoneName(e.x, e.y), level: p.level });
+        break;
+      case "incidentEnd":
+        t.track("incident_end", { kind: e.kind, ok: e.ok, credits: e.credits, level: p.level });
+        break;
+      case "namedKill":
+        t.track("named_kill", { name: e.name, credits: e.credits, insigne: e.insigne, level: p.level });
+        break;
       default:
         break;
     }

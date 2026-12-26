@@ -249,7 +249,7 @@ Léviathan 2,4 s.
 | Éclat | cristal de l'Abysse, en grappe : tourne à 230 u du joueur et tire des paires de traits ; brisé, il se fend en 2 éclats plus petits (35 % de la coque, plus rapides, un seul trait), qui rapportent 40 % de l'XP et de la ferraille |
 | Spectre | à demi transparent ; dérive à distance, puis toutes les 3,4 s environ se téléporte à 170–250 u du joueur et tire une rafale de 3 traits rapides après 0,45 s ; Abysse |
 | Sentinelle | statique, garde le voile du Puits ; une fois réveillée, ses deux rayons opposés de 520 u s'allument en 1,5 s et balaient le cercle (0,5 rad/s) ; un anneau de 10 traits toutes les 4,5 s ; revient 5 min après sa destruction, jusqu'à la fin de la mission 5.5 |
-| Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin |
+| Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin ; certains portent un nom (voir « Contrats, incidents et élites nommés ») |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
 Affixes des élites : **blindé** (dégâts subis −40 %), **rapide** (vitesse +35 %, délai de tir −25 %),
@@ -280,6 +280,52 @@ Récompenses : crédits, XP, **insignes** (monnaie de déblocage des vaisseaux, 
 Série : chaque jour consécutif où les trois sont faites ajoute un bonus d'insignes, plafonné à 7 jours.
 
 **Hebdomadaire** : un boss de zone à vaincre, gros lot d'insignes (à partir du grade Capitaine). Pas encore jouable.
+
+Journalières et hebdomadaire restent à faire ; les contrats de station (ci-dessous) sont les missions répétables
+jouables depuis la version 0.6.
+
+## Contrats, incidents et élites nommés
+
+Contenu répétable, jouable dès le début et après la fin de la quête (version 0.6). Les récompenses suivent le niveau
+du pilote : l'XP en part de l'XP du niveau suivant, les crédits par niveau.
+
+**Contrats** : chaque station a un tableau de trois offres, onglet « Contrats » de l'écran de station. Les offres
+viennent de la station et d'une graine du tableau : elles restent les mêmes jusqu'à ce qu'un contrat soit accepté,
+rempli ou abandonné, ou qu'on paie de nouvelles offres (15 crédits par niveau) ; alors tous les tableaux changent.
+Un contrat à la fois ; il se remplit où que soit le pilote et paie dès qu'il est rempli, sans retour en station. Un
+tableau tire des genres différents ; les primes complètent s'il en manque.
+
+| Contrat | Objectif | XP | Crédits | Autre |
+|---|---|---|---|---|
+| Prime | abattre N ennemis d'un type de la zone (6 à 10 drones, 2 à 3 frégates…) | 14 % | 30 par niveau | — |
+| Prime nommée | abattre un élite nommé dans son repaire, marqué sur la carte | 22 % | 55 par niveau | 1 insigne, 3 pièces et plus |
+| Récupération | vider 3 à 5 épaves au rayon dans une zone d'épaves (rayon installé) | 12 % | 35 par niveau | 2 pièces et plus |
+| Livraison | s'amarrer à une autre station connue, à 1 500 u au moins | 10 % | 20 par niveau, plus 0,25 par unité de distance | — |
+| Relevé | passer à moins de 150 u de 3 points, dans l'ordre | 12 % | 30 par niveau | 1 pièce et plus |
+
+Zone d'un contrat : celle du niveau du pilote (la précédente trois fois sur dix), jamais plus près que la zone de la
+station ni plus loin que la limite de vol. Les repaires et les points de relevé sont tirés dans la zone, du côté de
+la station, hors des zones sûres. Le HUD suit le contrat sous la quête (violet), avec un repère vers la cible.
+
+**Élites nommés** : 12 % des élites itinérants (essaims exceptés) portent un nom tiré de leur zone (« Grinche »,
+« Kessa la Rouge », « Fêlure »…). Un élite nommé a deux affixes et 1,8 fois la coque d'un élite. À sa mort, en plus
+du butin d'élite : 30 crédits par niveau, des pièces (2 plus une tous les 5 niveaux), et un insigne une fois sur trois
+environ. La cible d'une prime nommée apparaît, niveau de la zone + 1, quand le pilote passe à moins de 900 u de son
+repaire ; s'il s'éloigne, elle y retourne.
+
+**Incidents en vol** : toutes les 150 s de vol hors zone sûre (sans saut ni boss en cours), trois chances sur quatre
+qu'il se passe quelque chose, à 650–900 u du vaisseau. Un seul à la fois ; la mort ou l'amarrage y met fin, et
+s'éloigner de plus de 1 800 u l'abandonne. Les assaillants sont des ennemis légers de la zone (ni essaims, ni
+frégates, ni bombardiers), et ne disparaissent pas tant que l'incident dure. Le HUD l'affiche en orange avec son
+compte à rebours.
+
+| Incident | Part | Déroulé | Récompense |
+|---|---|---|---|
+| Signal de détresse | 45 % | un cargo attaqué par 3 à 5 assaillants, qui se tournent vers le pilote quand il arrive à moins de 700 u ; 100 s pour tous les abattre | 40 crédits par niveau, 2 pièces et plus |
+| Cache d'épave | 35 % | passer à moins de 60 u de la cache en 120 s ; une fois sur trois, elle est piégée : 3 assaillants surgissent et c'est une embuscade | 25 crédits par niveau, ferraille et pièces |
+| Embuscade | 20 % | 4 ennemis surgissent à 320 u, dont 2 élites, un nommé une fois sur quatre ; 90 s pour les abattre | 50 crédits par niveau |
+
+Semer une embuscade (2 700 u) ou laisser filer le temps y met fin sans récompense.
 
 ## Quête principale
 
@@ -394,7 +440,7 @@ ses rayons de 720 u brûlent ce qu'ils touchent. Phase 1 : deux rayons, un annea
 60 % de sa coque : trois rayons plus rapides, il attire le vaisseau vers lui (jusqu'à 75 u/s² à moins de 1 200 u),
 un anneau de 14 traits toutes les 5 s, et il appelle 2 éclats toutes les 10 s (4 au plus). Sous 25 % : quatre
 rayons, des spirales de traits, et une téléportation toutes les 5 s à 420 u du joueur, sans quitter le Puits
-(900 u). Sa chute termine la quête : « l'espace est à vous ».
+(900 u). Sa chute termine la quête : « l'espace est à vous ». Le suivi de quête renvoie alors aux contrats de station.
 
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
@@ -409,11 +455,11 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations, vaisseaux, équipement, drone de récolte ; plus tard composants |
+| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats ; plus tard composants |
 | Ferraille | ennemis détruits, épaves | vente ; plus tard amélioration d'objets et fabrication |
 | Pièces récupérées | épaves vidées au rayon | vente ; plus tard composants |
 | Minerai | astéroïdes | vente, fabrication |
-| Insignes | missions de quête ; plus tard journalières et hebdo | achat des vaisseaux (dépensés) |
+| Insignes | missions de quête, primes nommées, élites nommés ; plus tard journalières et hebdo | achat des vaisseaux (dépensés) |
 
 ## Stations
 
@@ -433,9 +479,9 @@ tours du marché, anneau d'habitat, huit bras d'amarrage, voiles solaires, et un
 qui mène au quai, au sud. Trente-six vaisseaux amicaux l'animent : un vaisseau à quai au bout de chaque bras, une
 navette qui va et vient depuis chaque bras, des cargos sur six routes (dont deux vers Kappa), des navettes entre la
 flèche et l'anneau d'habitat et le long de l'anneau d'amarrage, deux patrouilles en formation. Ce trafic est
-décoratif, sans collision. À quai, l'écran de la cité a trois onglets : **Quai** (les services
-de toute station), **Chantier naval** (achat et changement de vaisseau) et **Équipementier** (amélioration des quatre
-emplacements). Le dernier quai devient le port d'attache :
+décoratif, sans collision. À quai, l'écran de toute station a deux onglets, **Quai** (ses services) et **Contrats**
+(le tableau des contrats) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et
+**Équipementier** (amélioration des quatre emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
 amarrage dans un rayon de 260 u du centre, 300 u pour le Phare, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
 

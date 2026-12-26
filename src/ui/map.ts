@@ -19,6 +19,7 @@ import { ZONES } from "../data/zones.ts";
 import { beaconsLit, currentChapter, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
+import { contractTarget, contractTitle } from "../game/contracts.ts";
 import { questTarget } from "../game/targets.ts";
 import { COL, font, TAU } from "./draw.ts";
 
@@ -207,16 +208,33 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
     c.stroke();
     label(HIVE.x, HIVE.y, "Nid de la Reine", "#b8ff3a");
   }
-  const qt = questTarget(s);
-  if (qt) {
-    const pulse = 1 + Math.sin(time * 4) * 0.15;
+  // Contract: the survey's points still to log, or its target; then the incident, then the quest.
+  const ctr = s.progress.contract;
+  if (ctr?.kind === "survey" && ctr.points) {
+    c.fillStyle = "#c39bff";
+    ctr.points.forEach((q, i) => {
+      if (i < ctr.progress) return;
+      c.beginPath();
+      c.arc(X(q.x), Y(q.y), 3, 0, TAU);
+      c.fill();
+    });
+  }
+  const pulse = 1 + Math.sin(time * 4) * 0.15;
+  const marks: [ReturnType<typeof questTarget>, string, string][] = [
+    [contractTarget(s), "#c39bff", ctr ? contractTitle(ctr) : ""],
+    [s.incident, "#ffab40", s.incident ? "Incident" : ""],
+    [questTarget(s), COL.gold, ""],
+  ];
+  for (const [t, col, name] of marks) {
+    if (!t) continue;
     c.save();
-    c.translate(X(qt.x), Y(qt.y));
+    c.translate(X(t.x), Y(t.y));
     c.rotate(Math.PI / 4);
-    c.strokeStyle = COL.gold;
+    c.strokeStyle = col;
     c.lineWidth = 2;
     c.strokeRect(-6 * pulse, -6 * pulse, 12 * pulse, 12 * pulse);
     c.restore();
+    if (name) label(t.x, t.y, name, col);
   }
   c.save();
   c.translate(X(P.x), Y(P.y));
