@@ -11,8 +11,11 @@ import { droneHaul, droneNext, droneRate, droneTier, fmtHours } from "../game/dr
 import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
 import { contractText, contractTitle, offers, rerollCost } from "../game/contracts.ts";
 import { dailyReward, dailyText } from "../game/dailies.ts";
+import { openSites, sitesOf } from "../game/exploration.ts";
+import { EXPLORE } from "../data/exploration.ts";
 import { roverOpen } from "../game/rovers.ts";
 import { DAILY, ROVERS } from "../data/endgame.ts";
+import { ARCHIVES } from "../data/exploration.ts";
 import type { Contract, GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
@@ -408,6 +411,19 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
           ) : (
             <p class="mute">Quête terminée pour ce jalon.</p>
           )}
+          {p.level >= EXPLORE.level && game.today > 0 && (
+            <>
+              <h3>Sites cachés</h3>
+              <p class="small">
+                {`${sitesOf(game.today, p).length - openSites(game).length} sur ${sitesOf(game.today, p).length} décodés aujourd'hui · sondes ${game.probeStock} / ${EXPLORE.probes}`}
+                <br />
+                <span class="mute">
+                  Lancez des sondes (bouton du panneau Navigation, F, gâchette gauche) : à trois, elles donnent
+                  l'endroit exact.
+                </span>
+              </p>
+            </>
+          )}
           <h3>Saut quantique</h3>
           {inCombat(game) && (
             <p class="warn small">
@@ -649,6 +665,20 @@ function DailiesPanel({ game }: { game: GameState }) {
         </div>
       ))}
       <p class="mute small">{`Abattus : ${p.rovers}. Un boss errant rôde parfois, escorté, dans une zone dont le chapitre est fini.`}</p>
+      {p.level >= EXPLORE.level && (
+        <>
+          <h3>Exploration</h3>
+          <div class="stat">
+            <span>Sites cachés décodés</span>
+            <b>{p.sites}</b>
+          </div>
+          <div class="stat">
+            <span>Archives de la Chute lues</span>
+            <b>{`${p.archives} / ${ARCHIVES.length}`}</b>
+          </div>
+          <p class="mute small">{`Chaque jour, ${EXPLORE.perZone} sites cachés par zone : reliques, caches de contrebande, archives.`}</p>
+        </>
+      )}
     </section>
   );
 }

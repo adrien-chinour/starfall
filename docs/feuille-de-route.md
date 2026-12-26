@@ -85,9 +85,11 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - Laser minier, raffinage, fabrication en temps réel à partir de plans.
 - Contrats de transport entre stations.
 
-## Jalon 5 — Exploration
+## Jalon 5 — Exploration (version 0.8)
 
-- Sondes, sites cachés tirés chaque jour.
+- [x] Sondes, sites cachés tirés chaque jour : reliques, caches de contrebande, archives de la Chute.
+- [x] Embuscades au décodage, journalière « Exploration », douze pages d'archives.
+- Épaves, nids et anomalies à sonder.
 
 ## Ensuite
 

@@ -335,6 +335,19 @@ export class Sound {
           if (e.ok) [659, 988, 1318].forEach((f, i) => this.tone("sine", f, f, 0.2, 0.08, i * 0.08));
           else this.tone("triangle", 330, 165, 0.5, 0.07);
           break;
+        case "probe":
+          this.tone("sine", 1600, 1600, 0.08, 0.06);
+          this.tone("sine", 800, 400, 0.9, 0.05, 0.08);
+          break;
+        case "siteSignal":
+          [2200, 2200].forEach((f, i) => this.tone("sine", f, f, 0.06, 0.04, i * 0.25));
+          break;
+        case "siteDecode":
+          this.tone("triangle", 220, 440, 1.2, 0.05);
+          break;
+        case "siteDone":
+          [587, 880, 1175, 1760].forEach((f, i) => this.tone("sine", f, f * 1.003, 0.6, 0.08, i * 0.1));
+          break;
         case "dailyDone":
           [880, 1175, 1568].forEach((f, i) => this.tone("triangle", f, f, 0.25, 0.1, i * 0.08));
           break;

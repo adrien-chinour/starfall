@@ -154,6 +154,12 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Incidents : le cargo en détresse est un cargo de Lumen à la dérive, balise rouge clignotante ; la cache, une caisse
   grise à bande orange lumineuse, qui tourne, cerclée d'un anneau orange ; le point de relevé, un anneau violet de
   150 u et une colonne de lumière.
+- Exploration en turquoise (#5ff2d6) : cercles d'incertitude en pointillés qui tournent, repère marqué « ? » tant que
+  l'endroit n'est pas sûr, barre de décodage en bas de l'écran. Sonde : petit cône argenté, feu turquoise qui
+  clignote, onde au sol. Relique : trois blocs de pierre sombre penchés autour d'un cristal turquoise qui tourne ;
+  cache de contrebande : caisses brunes sanglées, lampe rouge qui clignote ; archive de la Chute : anneau de métal
+  brisé dressé sur un socle, lumière blanche en son cœur. Un anneau turquoise de 140 u marque la zone de décodage.
+- Le fond de nébuleuse suit la caméra à 60 % de sa vitesse : son bord ne se voit plus aux confins du système.
 
 ## À valider
 
