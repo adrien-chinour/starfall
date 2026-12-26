@@ -38,9 +38,9 @@ part au push. Le déploiement part de la publication d'une release `vX.Y.Z` (wor
    vient du jeton (`COOLIFY_TOKEN`, environnement `production`) ou de la liste d'IP autorisées de l'API Coolify. Un
    build raté : `coolify app deployments list thjubtxkndmd68pfif9kc64m --format json`, puis
    `coolify app deployments logs thjubtxkndmd68pfif9kc64m <déploiement> -n 0`. Reproduire le build réel : extraire
-   `git archive origin/main` dans un dossier vide, puis `DOCKER_BUILDKIT=1 docker build <dossier>`. Sans BuildKit,
-   le `docker build` de la machine n'applique pas `.dockerignore` et l'échec ne se reproduit pas (0.9.0). Le job
-   `Docker image` de la CI fait ce build sur chaque PR.
+   `git archive origin/main` dans un dossier vide, puis `docker build <dossier>`. Une archive passée sur l'entrée
+   standard (`git archive origin/main | docker build -`) n'applique pas `.dockerignore` : l'échec ne se reproduit
+   pas (0.9.0). Le job `Docker image` de la CI fait ce build sur chaque PR.
    Secours, si Actions ou le jeton manquent et que le mainteneur le demande :
    `coolify deploy uuid thjubtxkndmd68pfif9kc64m`, puis suivre `coolify app deployments list` jusqu'au statut
    `finished` ou `failed`.
