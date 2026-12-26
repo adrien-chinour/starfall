@@ -821,7 +821,10 @@ function Workshop({ game, a }: { game: GameState; a: Actions }) {
         <h3>Soute</h3>
         {ORES.map((o) => (
           <div class="stat" key={o.kind}>
-            <span>{o.name}</span>
+            <span class="ore">
+              <OreGem color={o.color} />
+              {o.name}
+            </span>
             <b>{p.ore[o.kind]}</b>
           </div>
         ))}
@@ -1043,6 +1046,25 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
         </section>
       </div>
     </div>
+  );
+}
+
+/** Ore crystal of the hold lists, the same gem as the HUD's. */
+function OreGem({ color }: { color: string }) {
+  return (
+    <svg class="gem" viewBox="-10 -11 22 21" aria-hidden="true">
+      <g transform="translate(5 3) rotate(28) scale(.55)">
+        <path d="M0-10 5-3.5 4.2 6.5 0 9-4.2 6.5-5-3.5Z" fill={color} />
+        <path d="M0-10-5-3.5-4.2 6.5 0 9 0-1Z" fill="rgba(255,255,255,.28)" />
+        <path d="M0-10 5-3.5 4.2 6.5 0 9 0-1Z" fill="rgba(0,0,0,.22)" />
+      </g>
+      <g transform="translate(-1 0) rotate(-7)">
+        <path d="M0-10 5-3.5 4.2 6.5 0 9-4.2 6.5-5-3.5Z" fill={color} />
+        <path d="M0-10-5-3.5-4.2 6.5 0 9 0-1Z" fill="rgba(255,255,255,.28)" />
+        <path d="M0-10 5-3.5 4.2 6.5 0 9 0-1Z" fill="rgba(0,0,0,.22)" />
+        <path d="M0-10 5-3.5 4.2 6.5 0 9-4.2 6.5-5-3.5Z" fill="none" stroke="rgba(4,8,14,.55)" stroke-width="1.1" />
+      </g>
+    </svg>
   );
 }
 

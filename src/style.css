@@ -1096,3 +1096,14 @@ details.faq p {
   background: var(--cy);
   padding: 2px 7px;
 }
+
+.ore {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gem {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}

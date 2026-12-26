@@ -143,6 +143,9 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - HUD de vol : cadres translucides avec coins cyan, minicarte circulaire ; galons du grade à gauche de la barre d'XP.
   Au-delà d'un écran de 1 280 × 760, les panneaux grandissent avec l'écran (×1,4 en 1080p, ×2 au plus) ; les
   repères posés sur le monde (pointeurs, menu tactique, chiffres de dégâts) gardent leur taille.
+- Soute : sur ordinateur, une rangée « Soute x / y » au-dessus des consommables, puis un cristal facetté à la couleur
+  de chaque minerai à bord (ferrite gris acier, cendrite orange, iridium bleu pâle, abyssite turquoise) et sa
+  quantité ; les mêmes cristaux devant les minerais de la soute à l'Atelier.
 - Drones d'escorte : petite pointe de flèche de 18 u aux couleurs du vaisseau, cœur lumineux, ailettes en flèche,
   un réacteur ; ils tournent autour du vaisseau et se tournent vers la cible. Leur tir fait un éclair plus petit et
   un son plus aigu et plus bas que la tourelle.

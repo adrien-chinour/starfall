@@ -1,4 +1,4 @@
-import { ITEMS, ORES, type ItemId, type OreKind } from "../data/industry.ts";
+import { ITEMS, MINING, ORES, type ItemId, type OreKind } from "../data/industry.ts";
 import { nearAction } from "../game/actions.ts";
 import { holdMax, holdUsed, rockOre } from "../game/industry.ts";
 import { gradeAt, GRADES, ZONE_GRADES } from "../data/grades.ts";
@@ -113,6 +113,42 @@ const ITEM_COL: Record<ItemId, string> = {
   emp: "#c39bff",
 };
 const ORE_COL = Object.fromEntries(ORES.map((o) => [o.kind, o.color])) as Record<OreKind, string>;
+
+/** Ore crystal: a faceted gem lit from the left, a smaller one leaning at its foot. */
+export function oreIcon(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  const gem = (cx: number, cy: number, g: number, tilt: number) => {
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(tilt);
+    const top: [number, number] = [0, -g];
+    const lt: [number, number] = [-0.5 * g, -0.35 * g];
+    const lb: [number, number] = [-0.42 * g, 0.65 * g];
+    const bot: [number, number] = [0, 0.9 * g];
+    const rb: [number, number] = [0.42 * g, 0.65 * g];
+    const rt: [number, number] = [0.5 * g, -0.35 * g];
+    const poly = (pts: [number, number][], fill: string) => {
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (const p of pts.slice(1)) c.lineTo(p[0], p[1]);
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+    };
+    poly([top, rt, rb, bot, lb, lt], color);
+    poly([top, lt, lb, bot, [0, -0.1 * g]], "rgba(255,255,255,.28)");
+    poly([top, rt, rb, bot, [0, -0.1 * g]], "rgba(0,0,0,.22)");
+    c.strokeStyle = "rgba(4,8,14,.55)";
+    c.lineWidth = Math.max(1, g * 0.12);
+    c.beginPath();
+    c.moveTo(top[0], top[1]);
+    for (const p of [rt, rb, bot, lb, lt]) c.lineTo(p[0], p[1]);
+    c.closePath();
+    c.stroke();
+    c.restore();
+  };
+  gem(x + r * 0.55, y + r * 0.3, r * 0.55, 0.5);
+  gem(x - r * 0.12, y, r, -0.12);
+}
 
 /** Small vector icon of a consumable. */
 function itemIcon(c: CanvasRenderingContext2D, id: ItemId, x: number, y: number, r: number, color: string): void {
@@ -1161,6 +1197,34 @@ export class Hud {
     return (this.itemsOn(s).length ? H - 82 - 8 - 34 - 10 : H - 82) - 14 - 30;
   }
 
+  /** Ore hold, over the consumables: fill, then a crystal and a count per ore aboard. */
+  private drawHold(c: CanvasRenderingContext2D, s: GameState, x: number, base: number): void {
+    const p = s.progress;
+    const used = holdUsed(p);
+    const max = holdMax(p);
+    c.textAlign = "left";
+    c.fillStyle = used >= max ? COL.gold : COL.mute;
+    font(c, 11, 700);
+    const label = `Soute ${used} / ${max}`;
+    c.fillText(label, x, base);
+    let cx = x + c.measureText(label).width + 12;
+    if (!used) {
+      c.fillStyle = COL.mute;
+      font(c, 11);
+      c.fillText("vide", cx, base);
+      return;
+    }
+    for (const o of ORES) {
+      const n = p.ore[o.kind];
+      if (!n) continue;
+      oreIcon(c, cx + 6, base - 4, 7, o.color);
+      c.fillStyle = COL.ink;
+      font(c, 12, 700);
+      c.fillText(String(n), cx + 16, base);
+      cx += 16 + c.measureText(String(n)).width + 10;
+    }
+  }
+
   /** Consumable buttons: keys 5 to 8 (d-pad on a gamepad). Returns the right edge of the row. */
   private drawItems(c: CanvasRenderingContext2D, s: GameState, ui: UiState, H: number, compact: boolean): number {
     const list = this.itemsOn(s);
@@ -1199,12 +1263,7 @@ export class Hud {
       }
       if (n) ui.buttons.push({ x, y, w: size, h: size, action: { type: "item", id: it.id } });
     });
-    if (!touch) {
-      c.textAlign = "left";
-      c.fillStyle = COL.mute;
-      font(c, 10);
-      c.fillText(`SOUTE ${holdUsed(s.progress)} / ${holdMax(s.progress)}`, x0, y - 6);
-    }
+    if (!touch && s.progress.level >= MINING.level) this.drawHold(c, s, x0, y - 8);
     return x0 + list.length * (size + gap);
   }
 
