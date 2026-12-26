@@ -1,6 +1,7 @@
 import { CONTRACTS, INCIDENTS, NAMED } from "./contracts.ts";
 import { DAILY } from "./endgame.ts";
 import { ARCHIVES, EXPLORE } from "./exploration.ts";
+import { MINING, PLAN_LEVEL } from "./industry.ts";
 import { COMBAT, DRONE, FOES, JUMP, SALVAGE, STATION_RULES } from "./tuning.ts";
 
 /** The guide shown from the title screen and the pause menu: text that the tables of `src/data` cannot give. */
@@ -92,6 +93,13 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
       `(${STATION_RULES.scrapPrice} et ${SALVAGE.partPrice} crédits pièce).`,
   },
   {
+    name: "Minage et Atelier",
+    when: `Dès le niveau ${MINING.level}`,
+    text:
+      "Le laser minier extrait ferrite, cendrite, iridium ou abyssite des rochers. L'Atelier de toute station en fait " +
+      `des consommables de combat et, sur plan (dès le niveau ${PLAN_LEVEL}), l'équipement Mk V.`,
+  },
+  {
     name: "Élites nommés",
     when: "Partout",
     text:
@@ -167,6 +175,13 @@ export const FAQ: readonly { q: string; a: string }[] = [
       "Les crédits viennent des missions, des contrats, des incidents, des élites nommés et de la vente au quai. Les " +
       "insignes, qui paient les vaisseaux, viennent de la quête, des journalières et de leur série, des primes " +
       "nommées, des élites nommés, des boss errants et des reliques.",
+  },
+  {
+    q: "À quoi servent le minerai et l'Atelier ?",
+    a:
+      `Le minerai, extrait des rochers dès le niveau ${MINING.level} (touche R ou bouton d'action), se vend au quai ou ` +
+      "paie les commandes de l'Atelier : consommables de combat (touches 5 à 8) et, sur plan, équipement Mk V. Une " +
+      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez.",
   },
   {
     q: "Comment changer de vaisseau ?",

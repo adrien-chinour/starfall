@@ -4,12 +4,30 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
 section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
 
-## À venir
+## 0.9.0 · 2026-12-26 · Industrie
 
-- Guide du jeu, à l'écran titre et en pause : présentation, contenu (quête, vaisseaux, équipement, grades, ennemis,
-  zones, activités), questions fréquentes et ce journal des versions. Le bouton « Nouveautés » signale une version
-  pas encore lue.
-- Échap ferme le guide et l'écran des commandes.
+- Minage dès le niveau 3 : le rayon de récupération sert de laser minier sur les rochers. Quatre minerais selon la
+  zone (ferrite, cendrite, iridium, abyssite), dans une soute propre à chaque vaisseau ; le HUD montre chaque minerai
+  à bord en cristal, à sa couleur.
+- L'Atelier, dans toute station : une commande à la fois, qui avance en temps réel même jeu fermé et se livre où que
+  soit le pilote.
+- Quatre consommables de combat (touches 5 à 8, croix de la manette) : nanites de réparation, cellule de bouclier,
+  surcharge de canons et charge IEM.
+- Équipement Mk V, fabriqué sur plan par-dessus le Mk IV ; les plans tombent dès le niveau 20 (boss errants, reliques,
+  élites nommés).
+- Bouton d'action (touche R, bouton rond sur téléphone) : amarrer, vider une épave ou miner le rocher à portée. Le
+  rayon s'accroche dès 150 u.
+- Navigation en bas à droite sur ordinateur ; ventes séparées au quai (ferraille, pièces, minerai) ; journalières
+  Minage et Fabrication.
+- Les grades tiennent leurs promesses : la promotion et le hangar annoncent ce que le grade ouvre vraiment. Un drone
+  d'escorte rejoint le pilote au grade de Capitaine de frégate, un second au grade de Commodore ; l'Amiral reçoit la
+  livrée dorée. La surcharge de canons s'obtient au niveau 16.
+- Écrans de station plus compacts : Décoller dans l'en-tête, onglets sur une rangée, colonnes équilibrées. Sur grand
+  écran, le HUD et les écrans grandissent ; la carte tient dans l'écran.
+- Guide du jeu, à l'écran titre et en pause : présentation, contenu, questions fréquentes et journal des versions.
+  Échap ferme le guide et l'écran des commandes.
+- Le Bastion prend deux ailes rondes soudées à sa coque, prolongées vers l'avant par des mandibules armées.
+- Les pointeurs hors écran indiquent la bonne direction, y compris vers le sud.
 
 ## 0.8.0 · 2026-12-26 · Exploration
 

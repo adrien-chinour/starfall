@@ -2,6 +2,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { RELEASES, releaseDate, type Release } from "../data/changelog.ts";
 import { ACTIVITIES, BESTIARY, FAQ, LOOP, PITCH } from "../data/guide.ts";
 import { GRADES } from "../data/grades.ts";
+import { gradeUnlocks } from "../data/unlocks.ts";
 import { CHAPTERS, QUEST, STATIONS } from "../data/quest.ts";
 import { GEAR, GEAR_TIERS, SHIPS } from "../data/ships.ts";
 import { VERSION } from "../data/version.ts";
@@ -205,23 +206,17 @@ function Content() {
               <tr>
                 <th>Grade</th>
                 <th>Niveau</th>
-                <th>Ouvre l'achat de</th>
+                <th>Débloque</th>
               </tr>
             </thead>
             <tbody>
-              {GRADES.map((g, i) => {
-                const opens = [
-                  ...SHIPS.filter((c) => c.grade === i && (c.insignes || c.credits)).map((c) => c.name),
-                  ...GEAR_TIERS.filter((t) => t.grade === i && t.credits).map((t) => `équipement ${t.name}`),
-                ];
-                return (
-                  <tr key={g.name}>
-                    <th>{g.name}</th>
-                    <td>{g.level}</td>
-                    <td>{opens.join(", ") || "—"}</td>
-                  </tr>
-                );
-              })}
+              {GRADES.map((g, i) => (
+                <tr key={g.name}>
+                  <th>{g.name}</th>
+                  <td>{g.level}</td>
+                  <td>{gradeUnlocks(i).join(", ") || "—"}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
