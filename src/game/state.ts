@@ -1,6 +1,7 @@
 import type { Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import type { ContractKind, IncidentKind } from "../data/contracts.ts";
+import type { DailyKind } from "../data/endgame.ts";
 import type { DestId, StationId } from "../data/quest.ts";
 import type { GearSlot, ShipId } from "../data/ships.ts";
 import { PLAYER, WORLD } from "../data/tuning.ts";
@@ -97,6 +98,26 @@ export interface Foe {
   shots: number;
   /** Sent by an in-flight incident (distress, ambush): its fall counts for the incident. */
   incident?: boolean;
+  /** A roaming boss (endgame): bigger, tougher, rich loot. */
+  rover?: boolean;
+}
+
+/** A daily mission. */
+export interface Daily {
+  kind: DailyKind;
+  goal: number;
+  progress: number;
+  done: boolean;
+}
+
+/** The day's three missions and the streak of days with all three done. */
+export interface Dailies {
+  /** Local day number the list was drawn for; 0 before the first draw. */
+  day: number;
+  list: Daily[];
+  streak: number;
+  /** Last day with all three done. */
+  lastFull: number;
 }
 
 /** A contract taken at a station board. */
@@ -221,6 +242,9 @@ export interface Progress {
   contract: Contract | null;
   boardSeed: number;
   contractsDone: number;
+  dailies: Dailies;
+  /** Roaming bosses brought down. */
+  rovers: number;
 }
 
 export type GameEvent =
@@ -244,6 +268,10 @@ export type GameEvent =
   | { type: "incident"; kind: IncidentKind; x: number; y: number }
   | { type: "incidentEnd"; kind: IncidentKind; ok: boolean; credits: number }
   | { type: "namedKill"; name: string; credits: number; insigne: boolean }
+  | { type: "dailyDone"; kind: DailyKind; index: number }
+  | { type: "dailyAll"; streak: number; insignes: number }
+  | { type: "roverSpawn"; id: number; name: string; zone: number }
+  | { type: "roverKill"; name: string; zone: number; insignes: number; credits: number }
   | { type: "explode"; x: number; y: number; size: number; kind: "foe" | "player" | "drone" }
   | { type: "aggro"; id: number }
   | { type: "pickup"; kind: LootKind; value: number }
@@ -305,6 +333,11 @@ export interface GameState {
   /** In-flight incident under way, and flight time since the last roll. */
   incident: Incident | null;
   incidentT: number;
+  /** Local day number, given by the presentation layer (0 when unknown): the sim never reads the clock. */
+  today: number;
+  /** Flight time toward the next roaming boss roll, and distance flown not yet counted for the dailies. */
+  roverT: number;
+  travel: number;
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -353,6 +386,8 @@ export const newProgress = (): Progress => ({
   contract: null,
   boardSeed: 0,
   contractsDone: 0,
+  dailies: { day: 0, list: [], streak: 0, lastFull: 0 },
+  rovers: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -404,6 +439,9 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     burnBy: null,
     incident: null,
     incidentT: 0,
+    today: 0,
+    roverT: 0,
+    travel: 0,
     dockOnArrival: null,
     port: progress.home,
     order: null,

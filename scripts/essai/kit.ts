@@ -25,6 +25,7 @@ declare global {
         opts?: { elite?: boolean; aggro?: boolean; name?: string },
       ): Foe;
       incident(kind: "distress" | "cache" | "ambush"): boolean;
+      rover(zone: number): Foe;
     };
   }
 }

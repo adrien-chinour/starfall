@@ -57,6 +57,9 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `contract_abandon`, `contract_reroll` | contrat abandonné ; nouvelles offres payées | `kind`, `level` ; `credits`, `level` |
 | `incident` | incident en vol déclenché | `kind` (`distress`, `cache`, `ambush`), `zone`, `level` |
 | `incident_end` | incident terminé | `kind`, `ok` (réussi), `credits`, `level` |
+| `daily_done` | journalière remplie | `kind` (`hunt`, `elite`, `named`, `salvage`, `incident`, `contract`, `travel`, `scrap`), `index` (0 à 2), `level` |
+| `daily_all` | les trois journalières du jour remplies | `streak` (jours d'affilée), `insignes` (bonus), `level` |
+| `rover_spawn`, `rover_kill` | boss errant apparu ; abattu | `name`, `zone` (0 à 4), `level` ; et `insignes` |
 | `named_kill` | élite nommé abattu | `name`, `credits`, `insigne` (un insigne tombé), `level` |
 
 Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans la même PR.

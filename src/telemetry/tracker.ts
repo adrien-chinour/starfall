@@ -194,6 +194,18 @@ export class GameTracker {
       case "incidentEnd":
         t.track("incident_end", { kind: e.kind, ok: e.ok, credits: e.credits, level: p.level });
         break;
+      case "dailyDone":
+        t.track("daily_done", { kind: e.kind, index: e.index, level: p.level });
+        break;
+      case "dailyAll":
+        t.track("daily_all", { streak: e.streak, insignes: e.insignes, level: p.level });
+        break;
+      case "roverSpawn":
+        t.track("rover_spawn", { name: e.name, zone: e.zone, level: p.level });
+        break;
+      case "roverKill":
+        t.track("rover_kill", { name: e.name, zone: e.zone, insignes: e.insignes, level: p.level });
+        break;
       case "namedKill":
         t.track("named_kill", { name: e.name, credits: e.credits, insigne: e.insigne, level: p.level });
         break;

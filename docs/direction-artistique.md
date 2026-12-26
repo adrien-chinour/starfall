@@ -147,6 +147,8 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
   grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats (et chantier, équipementier dans une
   cité).
+- Boss errants en rouge (#ff6e6e) : repère, marque de carte ; le modèle d'élite agrandi 1,6 fois, avec la barre de
+  boss en haut de l'écran.
 - Contrats en violet (#c39bff), incidents en orange (#ffab40), quête en or : chacun a son panneau sous la quête (un
   seul sur téléphone, l'incident d'abord), son repère à l'écran et sur la carte.
 - Incidents : le cargo en détresse est un cargo de Lumen à la dérive, balise rouge clignotante ; la cache, une caisse

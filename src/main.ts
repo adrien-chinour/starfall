@@ -11,6 +11,7 @@ import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.t
 import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
 import { abandonContract, acceptContract, nameFoe, rerollBoard, rerollCost } from "./game/contracts.ts";
 import { startIncident } from "./game/incidents.ts";
+import { spawnRover } from "./game/rovers.ts";
 import type { IncidentKind } from "./data/contracts.ts";
 import { collectDrone, upgradeDrone, wakeDrone } from "./game/drone.ts";
 import { shipClass } from "./data/ships.ts";
@@ -472,6 +473,9 @@ function tick(now: number): void {
   if (store.screen === "station" && input.padConfirm()) actions.undock();
   if (store.screen === "map" && input.padMap()) actions.closeMap();
   if (running) {
+    // The sim never reads the clock: it gets the local day for the daily missions.
+    const now = new Date();
+    game.today = Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
     // One step per displayed frame (split when the frame is long): a fixed 1/60 s step judders on 90 and 120 Hz
     // screens, where some frames would advance nothing.
     const n = Math.max(1, Math.ceil(dt / STEP - 0.05));
@@ -551,6 +555,7 @@ declare global {
         opts?: { elite?: boolean; aggro?: boolean; name?: string },
       ): Foe;
       incident(kind: IncidentKind): boolean;
+      rover(zone: number): Foe;
     };
   }
 }
@@ -572,4 +577,6 @@ window.starfall = {
   },
   /** Starts an in-flight incident around the ship. */
   incident: (kind) => startIncident(game, kind),
+  /** Raises a zone's roaming boss 500 u ahead of the ship. */
+  rover: (zone) => spawnRover(game, zone, game.player.x + 500, game.player.y),
 };
