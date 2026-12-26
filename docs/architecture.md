@@ -59,7 +59,9 @@ haut à la cité Lumen). Pendant un combat de boss, elle recule de 30 % et se ce
 
 Rendu : environnement de reflets construit au chargement (PMREM), soleil directionnel, matériaux métalliques avec
 textures de tôles peintes par le code (`render/textures.ts`), parties lumineuses en couleurs HDR captées par le
-bloom (`UnrealBloomPass`). Les vaisseaux sont assemblés en unités de vaisseau (longueur 100, nez vers +x) par
+bloom (`UnrealBloomPass`, seuil 1,1 : seules les lumières HDR font un halo, pas les coques au soleil). Les plaques des
+coques sont assez mates (rugosité 0,66 à 0,72) : une plaque plate a une seule normale, et un reflet trop concentré
+l'allumait d'un bloc quand le vaisseau s'inclinait en virage. Les vaisseaux sont assemblés en unités de vaisseau (longueur 100, nez vers +x) par
 `render/kit.ts` : plaques extrudées biseautées, tubes, sphères, fusionnées par matériau. Astéroïdes et épaves en
 `InstancedMesh`, étoiles en points qui se répètent autour de la caméra, particules simulées sur le processeur.
 
