@@ -20,6 +20,7 @@ import { beaconsLit, currentChapter, fragmentsTaken, missionDone, relaysHeld, ri
 import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
 import { contractTarget, contractTitle } from "../game/contracts.ts";
+import { openSites, siteFuzz, siteGuess, siteSpec } from "../game/exploration.ts";
 import { questTarget } from "../game/targets.ts";
 import { COL, font, TAU } from "./draw.ts";
 
@@ -227,6 +228,22 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
   ];
   const rv = s.foes.find((f) => f.rover);
   if (rv) marks.push([rv, "#ff6e6e", `« ${rv.name} »`]);
+  // Hidden sites the probes found: a circle as wide as the doubt, or the spot.
+  for (const site of openSites(s)) {
+    const fz = siteFuzz(s, site);
+    if (fz === null) continue;
+    const g = siteGuess(site, fz);
+    c.strokeStyle = "#5ff2d6";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(X(g.x), Y(g.y), Math.max(4, fz * sc), 0, TAU);
+    c.stroke();
+    label(g.x, g.y, fz ? "Signal" : siteSpec(site).name, "#5ff2d6", true);
+  }
+  for (const q of s.probes) {
+    c.fillStyle = "#5ff2d6";
+    c.fillRect(X(q.x) - 2, Y(q.y) - 2, 4, 4);
+  }
   for (const [t, col, name] of marks) {
     if (!t) continue;
     c.save();

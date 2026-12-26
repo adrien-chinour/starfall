@@ -50,6 +50,7 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 | Amarrer à la station | clic sur la station, panneau Navigation, `E` | toucher la station ou le panneau | Y près de la station |
 | Saut quantique | panneau Navigation, carte, `1` à `4` | panneau Navigation, carte | Y loin de la station |
 | Récupérer une épave | clic sur l'épave, `R`, panneau Navigation | toucher l'épave | A quand aucun ennemi n'est proche |
+| Lancer une sonde (niveau 5) | `F`, panneau Navigation | panneau Navigation | LT |
 | Carte du système | `M` ou `Tab`, bouton carte, clic sur la minicarte | bouton carte, minicarte | Select |
 | Ramasser le butin | automatique à moins de 150 u | automatique | automatique |
 | Pause | Échap, `P`, bouton pause | bouton pause | Start |
@@ -280,6 +281,7 @@ l'onglet « Contrats » de toute station.
 | Contrats | remplir 2 ou 3 contrats | dès le niveau 1 |
 | Voyage | parcourir 15 000 u plus 400 par niveau, au moteur (les sauts ne comptent pas) | dès le niveau 1 |
 | Ferraille | ramasser 60 ferrailles plus 12 par niveau | dès le niveau 1 |
+| Exploration | décoder 2 sites cachés | niveau 5 |
 
 Chacune rapporte 2 **insignes**, 25 crédits par niveau et 8 % de l'XP du niveau suivant. Les trois remplies dans la
 journée ajoutent un bonus d'insignes égal à la série de jours d'affilée (1 le premier jour, 7 au plus) ; un jour
@@ -602,10 +604,27 @@ la ferraille selon sa taille et le niveau de la zone, 5 XP par niveau, et parfoi
 Laser minier sur les astéroïdes, raffinage du minerai à la station, fabrication en temps réel de composants et de
 munitions à partir de plans. Jalon 4.
 
-### Exploration par sondes (EVE Online)
+### Exploration par sondes (EVE Online) · jouable
 
-Jusqu'à quatre sondes lancées dans un rayon de 1 500 u ; leur recoupement révèle des sites cachés (épave, relique,
-nid, anomalie), tirés chaque jour d'une graine. Jalon 5.
+Version 0.8, dès le niveau 5. Chaque jour, minuit heure locale, chaque zone à portée de vol cache **2 sites**, tirés
+d'une graine du jour : mêmes places toute la journée, hors des zones sûres. Un site décodé ne revient que le
+lendemain.
+
+- **Signal faible** : à moins de 2 600 u d'un site, un message le signale, une fois par site et par jour.
+- **Sondes** : 4 en réserve, une de plus toutes les 25 s. Une sonde se lance où est le vaisseau, couvre 1 500 u et
+  dure 150 s ; au plus 4 en vol, la plus ancienne disparaît. Le site apparaît dans un cercle d'incertitude, décalé
+  par rapport au site : 700 u de rayon s'il est sous une sonde, 300 u sous deux, l'endroit exact sous trois. À
+  moins de 320 u, le vaisseau le voit sans sonde. Cercles et repères sur l'écran, la minicarte et la carte.
+- **Décodage** : rester 6 s à moins de 140 u du site ; s'éloigner à plus de 280 u le remet à zéro. Au début du
+  décodage, 40 % de chances d'une embuscade : 3 ennemis légers de la zone, dont un élite, arrivent à 380 u.
+
+| Site | Part | Récompense |
+|---|---|---|
+| Relique | 30 % | 18 % de l'XP du niveau suivant, 20 crédits par niveau, 2 pièces, 1 insigne |
+| Cache de contrebande | 40 % | 6 % de l'XP, 70 crédits par niveau, 4 pièces |
+| Archive de la Chute | 30 % | 25 % de l'XP, 15 crédits par niveau, 1 pièce, et une page de l'histoire de la Chute (12, dans l'ordre) |
+
+Chaque site ajoute une pièce par tranche de 10 niveaux. Les épaves, nids et anomalies restent pour plus tard.
 
 ## Hors périmètre, pour plus tard
 
