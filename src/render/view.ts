@@ -43,6 +43,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { clamp, type Vec } from "../core/math.ts";
 import { HIVE, KAPPA, RELAY, stationDef, VIGILANT } from "../data/quest.ts";
 import type { ShipId } from "../data/ships.ts";
+import { gradeAt, LIVERY_GRADE } from "../data/grades.ts";
 import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
 import { beamsOf } from "../game/abyss.ts";
@@ -52,6 +53,8 @@ import { ROVERS } from "../data/endgame.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
+import { rockOre } from "../game/industry.ts";
+import { EFFECTS, oreDef } from "../data/industry.ts";
 import type { Foe, GameEvent, GameState } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
 import { rockRadius } from "../game/world.ts";
@@ -72,7 +75,14 @@ import {
   type Rift,
   type Well,
 } from "./abyss.ts";
-import { buildFoeTemplates, buildPlayer, chitinTextures, type FoeModelKey, type ShipModel } from "./ships.ts";
+import {
+  buildEscort,
+  buildFoeTemplates,
+  buildPlayer,
+  chitinTextures,
+  type FoeModelKey,
+  type ShipModel,
+} from "./ships.ts";
 import {
   abyssCrystal,
   buildHive,
@@ -148,6 +158,8 @@ export class View {
   private glow: Texture;
   private player: ShipModel;
   private playerShip: ShipId = "moucheron";
+  private playerGold = false;
+  private escorts: { model: ShipModel; flames: Mesh[] }[] = [];
   private flameTex: Texture;
   private playerRoot = new Group();
   private playerFlames: Mesh[];
@@ -538,15 +550,39 @@ export class View {
     this.scene.add(this.ash.group);
   }
 
-  /** Swaps the player's model when the pilot changes ship. */
-  private setShip(id: ShipId): void {
+  /** Swaps the player's model when the pilot changes ship or earns the gold livery. */
+  private setShip(id: ShipId, gold: boolean): void {
     this.playerRoot.remove(this.player.root);
-    this.player = buildPlayer(this.flameTex, id);
+    this.player = buildPlayer(this.flameTex, id, gold);
     this.playerRoot.add(this.player.root);
     this.playerFlames = flamesIn(this.player.root);
     const [l, h, w] = this.player.shield ?? [34, 14, 30];
     this.shield.scale.set(l, h, w);
     this.playerShip = id;
+    this.playerGold = gold;
+    for (const e of this.escorts) this.scene.remove(e.model.root);
+    this.escorts = [];
+  }
+
+  /** Escort drones around the ship: one model per drone of the state, banking toward their heading. */
+  private syncEscorts(s: GameState, visible: boolean): void {
+    while (this.escorts.length < s.escorts.length) {
+      const model = buildEscort(this.flameTex, this.playerGold);
+      this.scene.add(model.root);
+      this.escorts.push({ model, flames: flamesIn(model.root) });
+    }
+    while (this.escorts.length > s.escorts.length) {
+      const e = this.escorts.pop();
+      if (e) this.scene.remove(e.model.root);
+    }
+    this.escorts.forEach((e, i) => {
+      const d = s.escorts[i];
+      e.model.root.visible = visible;
+      if (!visible) return;
+      e.model.root.position.set(d.x, 8 + Math.sin(this.time * 2.4 + i * 2) * 1.2, d.y);
+      e.model.root.rotation.y = -d.a;
+      this.flames(e.flames, 0.6);
+    });
   }
 
   setQuality(q: Quality): void {
@@ -618,7 +654,7 @@ export class View {
     for (const e of evs) {
       switch (e.type) {
         case "fire":
-          this.bursts.flash(e.x, 6, e.y, 16, 0x7fd8ff, 0.08);
+          this.bursts.flash(e.x, 6, e.y, e.escort ? 9 : 16, this.playerGold ? 0xffd27a : 0x7fd8ff, 0.08);
           break;
         case "foeFire":
           this.bursts.flash(e.x + Math.cos(e.a) * 20, 6, e.y + Math.sin(e.a) * 20, 18, 0xff6a2a, 0.1);
@@ -696,6 +732,29 @@ export class View {
           }
           break;
         }
+        case "mineDone": {
+          const hue = new Color(oreDef(e.ore).color).getHex();
+          this.bursts.wave(e.x, e.y, 100, hue, 0.6);
+          this.sparks(e.x, e.y, 22, hue, 150);
+          break;
+        }
+        case "itemUse":
+          if (e.id === "nanites") {
+            this.bursts.wave(e.x, e.y, 90, 0x6dffb0, 0.8);
+            this.sparks(e.x, e.y, 24, 0x9dffc8, 90);
+          } else if (e.id === "cell") {
+            this.bursts.flash(e.x, 8, e.y, 120, 0x4fc3f7, 0.45);
+            this.bursts.wave(e.x, e.y, 110, 0x4fc3f7, 0.6);
+          } else if (e.id === "overcharge") {
+            this.bursts.flash(e.x, 8, e.y, 90, 0xffab40, 0.4);
+            this.sparks(e.x, e.y, 20, 0xffc070, 140);
+          } else {
+            this.bursts.wave(e.x, e.y, EFFECTS.emp.radius, 0xc39bff, 0.6);
+            this.bursts.flash(e.x, 10, e.y, 130, 0xc39bff, 0.3, 1.6);
+            this.bursts.light(e.x, e.y, 0xc39bff, 3000, 0.5);
+            this.shake(6);
+          }
+          break;
         case "salvageDone":
           this.bursts.wave(e.x, e.y, 120, 0x6dffb0, 0.7);
           this.sparks(e.x, e.y, 26, 0x9adfb4, 160);
@@ -994,8 +1053,10 @@ export class View {
 
   private syncPlayer(s: GameState, dt: number): void {
     const P = s.player;
-    if (s.progress.ship !== this.playerShip) this.setShip(s.progress.ship);
+    const gold = gradeAt(s.progress.level) >= LIVERY_GRADE;
+    if (s.progress.ship !== this.playerShip || gold !== this.playerGold) this.setShip(s.progress.ship, gold);
     const visible = P.dead <= 0 && !P.docked;
+    this.syncEscorts(s, visible);
     this.playerRoot.visible = visible;
     if (!visible) return;
     const av = (P.a - this.playerPrevA) / Math.max(dt, 1e-4);
@@ -1099,6 +1160,10 @@ export class View {
       this.beamRing.position.set(wreck.x, 2, wreck.y);
       this.beamRing.scale.setScalar(rr * (1 + Math.sin(this.time * 4) * 0.03));
       (this.beamRing.material as MeshBasicMaterial).opacity = sv.active ? 0.35 + 0.5 * k : 0.25;
+      // The mining laser takes the color of the ore; the salvage beam stays green.
+      const hue = sv.mine ? new Color(oreDef(rockOre(wreck)).color).getHex() : 0x6dffb0;
+      (this.beamRing.material as MeshBasicMaterial).color.copy(C(hue, 2.2));
+      (this.beam.material as ShaderMaterial).uniforms.uColor.value.copy(C(hue, 2.6));
       if (sv.active) {
         const dx = wreck.x - P.x;
         const dy = wreck.y - P.y;
@@ -1121,7 +1186,11 @@ export class View {
             (-dy / len) * sp,
             Math.min(1.2, len / sp),
             2 + Math.random() * 1.5,
-            Math.random() < 0.6 ? C(0x6dffb0, 2) : C(0xffd27a, 1.8),
+            sv.mine
+              ? C(new Color(oreDef(rockOre(wreck)).color).getHex(), 2)
+              : Math.random() < 0.6
+                ? C(0x6dffb0, 2)
+                : C(0xffd27a, 1.8),
             0,
             1,
           );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { gradeAt, GRADES } from "../data/grades.ts";
+import { gradeUnlocks } from "../data/unlocks.ts";
 import { CHAPTERS, DESTINATIONS, QUEST, stationDef, type DestId } from "../data/quest.ts";
 import { GEAR, GEAR_TIERS, SHIPS, shipClass, type GearSlot, type ShipClass, type ShipId } from "../data/ships.ts";
 import { SALVAGE, xpNeeded } from "../data/tuning.ts";
@@ -16,6 +17,8 @@ import { EXPLORE } from "../data/exploration.ts";
 import { roverOpen } from "../game/rovers.ts";
 import { DAILY, ROVERS } from "../data/endgame.ts";
 import { ARCHIVES } from "../data/exploration.ts";
+import { ITEMS, MINING, MK5, ORES, PLAN_LEVEL, WORKSHOP, type Cost, type ItemId } from "../data/industry.ts";
+import { canCraftGear, canCraftItem, craftName, holdMax, holdUsed, oreValue } from "../game/industry.ts";
 import type { Contract, GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
@@ -34,7 +37,9 @@ export interface Actions {
   undock: () => void;
   repair: () => void;
   emergency: () => void;
-  sell: () => void;
+  sell: (what: "scrap" | "parts" | "ore") => void;
+  craftItem: (id: ItemId, n: number) => void;
+  craftGear: (slot: GearSlot) => void;
   collectDrone: () => void;
   upgradeDrone: () => void;
   toggleSound: () => void;
@@ -542,7 +547,7 @@ function Shipyard({ game, a }: { game: GameState; a: Actions }) {
 function Outfitter({ game, a }: { game: GameState; a: Actions }) {
   const p = game.progress;
   return (
-    <div class="cols">
+    <div class="cols four">
       {GEAR.map((g) => {
         const lv = p.gear[g.id] ?? 0;
         const n = nextGear(p, g.id);
@@ -703,69 +708,181 @@ function Contracts({ game, a }: { game: GameState; a: Actions }) {
   const list = offers(p, game.port);
   const cost = rerollCost(p);
   return (
-    <div class="cols">
-      <DailiesPanel game={game} />
-      <section class="panel">
-        <h3>Contrat en cours</h3>
-        {cur ? (
-          <>
-            <p class="ship">
-              {contractTitle(cur)} <small>{stationDef(cur.from).name}</small>
+    <div class="cols split">
+      <div class="stack">
+        <section class="panel">
+          <h3>Contrat en cours</h3>
+          {cur ? (
+            <>
+              <p class="ship">
+                {contractTitle(cur)} <small>{stationDef(cur.from).name}</small>
+              </p>
+              <p class="small">{contractText(cur)}</p>
+              <div class="stat">
+                <span>Avancement</span>
+                <b>
+                  {cur.progress} / {cur.goal}
+                </b>
+              </div>
+              <Meter v={cur.progress} m={cur.goal} cls="drone" />
+              <div class="stat">
+                <span>Prime</span>
+                <b class="gold">{rewardLine(cur)}</b>
+              </div>
+              <div class="menu">
+                <button class="ghost" onClick={a.abandonContract}>
+                  Abandonner le contrat
+                </button>
+              </div>
+            </>
+          ) : (
+            <p class="mute small">
+              Aucun contrat. Choisissez une offre : primes, récupération, livraison, relevés. Un contrat se remplit où
+              que vous soyez, et paie dès qu'il est rempli.
             </p>
-            <p class="small">{contractText(cur)}</p>
-            <div class="stat">
-              <span>Avancement</span>
-              <b>
-                {cur.progress} / {cur.goal}
-              </b>
-            </div>
-            <Meter v={cur.progress} m={cur.goal} cls="drone" />
-            <div class="stat">
-              <span>Prime</span>
-              <b class="gold">{rewardLine(cur)}</b>
-            </div>
-            <div class="menu">
-              <button class="ghost" onClick={a.abandonContract}>
-                Abandonner le contrat
-              </button>
-            </div>
-          </>
-        ) : (
-          <p class="mute small">
-            Aucun contrat. Choisissez une offre : primes, récupération, livraison, relevés. Un contrat se remplit où que
-            vous soyez, et paie dès qu'il est rempli.
-          </p>
-        )}
-        <div class="stat">
-          <span>Contrats remplis</span>
-          <b>{p.contractsDone}</b>
-        </div>
-        <div class="menu">
-          <button disabled={p.credits < cost} onClick={a.rerollBoard}>
-            {`Nouvelles offres · ${num(cost)} cr`}
-          </button>
-        </div>
-      </section>
-      {list.map((c, i) => (
-        <section key={`${p.boardSeed}-${i}`} class="panel">
-          <h3>{contractTitle(c)}</h3>
-          <p class="small">{contractText(c)}</p>
+          )}
           <div class="stat">
-            <span>Prime</span>
-            <b class="gold">{rewardLine(c)}</b>
+            <span>Contrats remplis</span>
+            <b>{p.contractsDone}</b>
           </div>
           <div class="menu">
-            <button class="primary" disabled={!!cur} onClick={() => a.acceptContract(i)}>
-              {cur ? "Un contrat à la fois" : "Accepter"}
+            <button disabled={p.credits < cost} onClick={a.rerollBoard}>
+              {`Nouvelles offres · ${num(cost)} cr`}
             </button>
           </div>
         </section>
-      ))}
+        {list.map((c, i) => (
+          <section key={`${p.boardSeed}-${i}`} class="panel">
+            <h3>{contractTitle(c)}</h3>
+            <p class="small">{contractText(c)}</p>
+            <div class="stat">
+              <span>Prime</span>
+              <b class="gold">{rewardLine(c)}</b>
+            </div>
+            <div class="menu">
+              <button class="primary" disabled={!!cur} onClick={() => a.acceptContract(i)}>
+                {cur ? "Un contrat à la fois" : "Accepter"}
+              </button>
+            </div>
+          </section>
+        ))}
+      </div>
+      <div class="stack">
+        <DailiesPanel game={game} />
+      </div>
     </div>
   );
 }
 
-type StationTab = "port" | "contracts" | "shipyard" | "outfitter";
+/** What a recipe costs, on one line. */
+function costLine(c: Cost, n = 1): string {
+  const parts: string[] = [];
+  if (c.credits) parts.push(`${num(c.credits * n)} cr`);
+  if (c.scrap) parts.push(`${c.scrap * n} ferraille`);
+  if (c.parts) parts.push(plural(c.parts * n, "pièce"));
+  for (const o of ORES) if (c.ore?.[o.kind]) parts.push(`${(c.ore[o.kind] ?? 0) * n} ${o.name.toLowerCase()}`);
+  return parts.join(" · ");
+}
+
+const mmss = (ms: number) => {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  return t >= 60 ? `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, "0")} s` : `${t} s`;
+};
+
+/** Station workshop: the order under way, consumables, Mk V gear from plans. */
+function Workshop({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const now = Date.now();
+  const c = p.craft;
+  return (
+    <div class="cols workshop">
+      <section class="panel">
+        <h3>Atelier</h3>
+        {c ? (
+          <>
+            <p>
+              <b>{`${c.n > 1 ? `${c.n} × ` : ""}${craftName(c.kind, c.id)}`}</b>
+            </p>
+            <Meter v={Math.min(c.end - c.start, now - c.start)} m={c.end - c.start} cls="xp" />
+            <p class="mute small">
+              {now >= c.end
+                ? "Prêt : la navette de l'Atelier livre dans l'instant."
+                : `Prêt dans ${mmss(c.end - now)}, même hors ligne ; livré où que vous soyez.`}
+            </p>
+          </>
+        ) : (
+          <p class="mute small">Libre. Une commande à la fois ; elle avance en temps réel, jeu ouvert ou fermé.</p>
+        )}
+        <h3>Soute</h3>
+        {ORES.map((o) => (
+          <div class="stat" key={o.kind}>
+            <span class="ore">
+              <OreGem color={o.color} />
+              {o.name}
+            </span>
+            <b>{p.ore[o.kind]}</b>
+          </div>
+        ))}
+        <div class="stat">
+          <span>Ferraille · pièces</span>
+          <b>{`${p.scrap} · ${p.parts}`}</b>
+        </div>
+        <p class="mute small">{`Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}. Minerai extrait au laser sur les rochers (dès le niveau ${MINING.level}).`}</p>
+      </section>
+      <section class="panel wide-row">
+        <h3>Consommables</h3>
+        <div class="recipes">
+          {ITEMS.map((it) => (
+            <div key={it.id} class="recipe">
+              <div class="stat">
+                <span>
+                  <b>{it.name}</b> <small class="mute">{`touche ${ITEMS.indexOf(it) + 5}`}</small>
+                </span>
+                <b>{`${p.items[it.id]} / ${it.max}`}</b>
+              </div>
+              <p class="mute small">{`${it.effect[0].toUpperCase()}${it.effect.slice(1)}. ${costLine(it.cost)} · ${mmss(it.time * 1000)}`}</p>
+              <div class="menu row">
+                {WORKSHOP.batches.map((n) => {
+                  const ck = canCraftItem(game, it.id, n);
+                  return (
+                    <button key={n} disabled={!ck.ok} onClick={() => a.craftItem(it.id, n)}>
+                      {ck.ok ? `Fabriquer × ${n}` : n === 1 ? ck.why : `× ${n}`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section class="panel">
+        <h3>Équipement Mk V</h3>
+        <p class="mute small">{`Sur plan, une fois le Mk IV installé. ${costLine(MK5.cost)} · ${mmss(MK5.time * 1000)}. Plans : boss errants, reliques, élites nommés, dès le niveau ${PLAN_LEVEL}.`}</p>
+        {GEAR.map((g) => {
+          const ck = canCraftGear(game, g.id);
+          const done = (p.gear[g.id] ?? 0) >= GEAR_TIERS.length - 1;
+          return (
+            <div key={g.id} class="stat">
+              <span>
+                {g.name} <small class="mute">{done ? "Mk V" : p.plans.includes(g.id) ? "plan" : "sans plan"}</small>
+              </span>
+              <button class="small-btn" disabled={!ck.ok} onClick={() => a.craftGear(g.id)}>
+                {ck.ok ? "Fabriquer" : ck.why}
+              </button>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+type StationTab = "port" | "contracts" | "workshop" | "shipyard" | "outfitter";
 
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
   const [tab, setTab] = useState<StationTab>("port");
@@ -780,17 +897,21 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
   const st = stationDef(game.port);
   const chapter = currentChapter(p);
   const ch = CHAPTERS[chapter - 1];
-  const sale = scrapValue(game) + partsValue(game);
   return (
     <div class="screen station">
       <header>
         <div>
           <h1>{st.name}</h1>
-          <p class="mute">{st.subtitle}</p>
+          <p class="mute sub">{st.subtitle}</p>
         </div>
-        <div class="wallet">
-          <span class="gold">{p.credits} crédits</span>
-          <span>{p.insignes} insignes</span>
+        <div class="st-side">
+          <div class="wallet">
+            <span class="gold">{num(p.credits)} cr</span>
+            <span>{p.insignes} insignes</span>
+          </div>
+          <button class="primary launch" onClick={a.undock}>
+            Décoller
+          </button>
         </div>
       </header>
       {store.towed && (
@@ -801,6 +922,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
           [
             ["port", "Quai"],
             ["contracts", "Contrats"],
+            ["workshop", "Atelier"],
             ...(st.city
               ? ([
                   ["shipyard", "Chantier naval"],
@@ -815,6 +937,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
         ))}
       </nav>
       {tab === "contracts" && <Contracts game={game} a={a} />}
+      {tab === "workshop" && <Workshop game={game} a={a} />}
       {st.city && tab === "shipyard" && <Shipyard game={game} a={a} />}
       {st.city && tab === "outfitter" && <Outfitter game={game} a={a} />}
       <div class="cols" hidden={tab !== "port"}>
@@ -865,10 +988,23 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
               <b class="ok">Installé · {p.salvages} épaves</b>
             </div>
           )}
+          <div class="stat">
+            <span>Minerai</span>
+            <b>
+              {holdUsed(p)} / {holdMax(p)} <small class="mute">· {oreValue(p)} cr</small>
+            </b>
+          </div>
           <div class="menu">
-            <button disabled={sale === 0} onClick={a.sell}>
-              {sale ? `Tout vendre · +${sale} cr` : "Soute vide"}
+            <button disabled={p.scrap === 0} onClick={() => a.sell("scrap")}>
+              {p.scrap ? `Vendre la ferraille · +${scrapValue(game)} cr` : "Pas de ferraille"}
             </button>
+            <button disabled={p.parts === 0} onClick={() => a.sell("parts")}>
+              {p.parts ? `Vendre les pièces · +${partsValue(game)} cr` : "Pas de pièces"}
+            </button>
+            <button disabled={holdUsed(p) === 0} onClick={() => a.sell("ore")}>
+              {holdUsed(p) ? `Vendre le minerai · +${oreValue(p)} cr` : "Pas de minerai"}
+            </button>
+            <p class="mute small">L'Atelier fabrique avec la ferraille, les pièces et le minerai : gardez-en.</p>
           </div>
           <DronePanel game={game} a={a} />
           <h3>Grade</h3>
@@ -880,6 +1016,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
                 Niveau {p.level} · {Math.floor(p.xp)} / {xpNeeded(p.level)} XP
               </span>
               {next && <span class="mute">{`Prochain : ${next.name} au niveau ${next.level}`}</span>}
+              {next && <span class="mute small">{`Débloque : ${gradeUnlocks(gi + 1).join(", ")}`}</span>}
             </div>
           </div>
         </section>
@@ -908,12 +1045,26 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
           <p class="mute small">{ch.pitch}</p>
         </section>
       </div>
-      <footer>
-        <button class="primary big" onClick={a.undock}>
-          Décoller
-        </button>
-      </footer>
     </div>
+  );
+}
+
+/** Ore crystal of the hold lists, the same gem as the HUD's. */
+function OreGem({ color }: { color: string }) {
+  return (
+    <svg class="gem" viewBox="-10 -11 22 21" aria-hidden="true">
+      <g transform="translate(5 3) rotate(28) scale(.55)">
+        <path d="M0-10 5-3.5 4.2 6.5 0 9-4.2 6.5-5-3.5Z" fill={color} />
+        <path d="M0-10-5-3.5-4.2 6.5 0 9 0-1Z" fill="rgba(255,255,255,.28)" />
+        <path d="M0-10 5-3.5 4.2 6.5 0 9 0-1Z" fill="rgba(0,0,0,.22)" />
+      </g>
+      <g transform="translate(-1 0) rotate(-7)">
+        <path d="M0-10 5-3.5 4.2 6.5 0 9-4.2 6.5-5-3.5Z" fill={color} />
+        <path d="M0-10-5-3.5-4.2 6.5 0 9 0-1Z" fill="rgba(255,255,255,.28)" />
+        <path d="M0-10 5-3.5 4.2 6.5 0 9 0-1Z" fill="rgba(0,0,0,.22)" />
+        <path d="M0-10 5-3.5 4.2 6.5 0 9-4.2 6.5-5-3.5Z" fill="none" stroke="rgba(4,8,14,.55)" stroke-width="1.1" />
+      </g>
+    </svg>
   );
 }
 

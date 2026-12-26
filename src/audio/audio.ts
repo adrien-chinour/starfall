@@ -190,7 +190,9 @@ export class Sound {
     for (const e of evs) {
       switch (e.type) {
         case "fire":
-          if (this.throttle("fire", 0.05)) this.tone("square", 1400, 420, 0.09, 0.05);
+          if (e.escort) {
+            if (this.throttle("escort", 0.12)) this.tone("square", 2100, 900, 0.05, 0.02);
+          } else if (this.throttle("fire", 0.05)) this.tone("square", 1400, 420, 0.09, 0.05);
           break;
         case "foeFire":
           if (this.throttle("foeFire", 0.08)) this.tone("sawtooth", 520, 160, 0.16, 0.05);
@@ -269,6 +271,25 @@ export class Sound {
           this.tone("sawtooth", 90, 40, 1.4, 0.22);
           this.tone("square", 140, 70, 1, 0.08, 0.1);
           this.burst(1, 0.25, 1600, 80);
+          break;
+        case "mineDone":
+          [660, 880].forEach((f, i) => this.tone("triangle", f, f, 0.14, 0.07, i * 0.07));
+          this.burst(0.2, 0.1, 900, 300);
+          break;
+        case "itemUse":
+          if (e.id === "nanites") [523, 659, 784].forEach((f, i) => this.tone("sine", f, f, 0.2, 0.07, i * 0.07));
+          else if (e.id === "cell") this.tone("sine", 300, 1200, 0.35, 0.09);
+          else if (e.id === "overcharge") this.tone("sawtooth", 160, 520, 0.4, 0.06);
+          else {
+            this.burst(0.6, 0.3, 2400, 120);
+            this.tone("sine", 900, 90, 0.7, 0.1);
+          }
+          break;
+        case "craftDone":
+          [784, 988, 1175].forEach((f, i) => this.tone("sine", f, f, 0.25, 0.07, i * 0.09));
+          break;
+        case "plan":
+          [523, 659, 784, 1046].forEach((f, i) => this.tone("triangle", f, f, 0.4, 0.09, i * 0.11));
           break;
         case "salvageDone":
           [988, 1318, 1760].forEach((f, i) => this.tone("sine", f, f, 0.16, 0.08, i * 0.06));

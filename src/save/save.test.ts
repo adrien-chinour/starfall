@@ -70,6 +70,19 @@ describe("save", () => {
     expect(m.progress.droneSince).toBe(0);
   });
 
+  it("migrates a version 7 save: empty hold, no workshop order", () => {
+    const v7 = { v: 7, hullRatio: 1, savedAt: 9, progress: { ...newProgress(), level: 30, sites: 4 } };
+    const raw = JSON.parse(JSON.stringify(v7)) as { progress: Record<string, unknown> };
+    for (const k of ["ore", "items", "plans", "craft", "mined", "crafted"]) delete raw.progress[k];
+    const m = migrate(raw as unknown as Record<string, unknown>);
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.sites).toBe(4);
+    expect(m.progress.ore).toEqual({ ferrite: 0, cendrite: 0, iridium: 0, abyssite: 0 });
+    expect(m.progress.items).toEqual({ nanites: 0, cell: 0, overcharge: 0, emp: 0 });
+    expect(m.progress.plans).toEqual([]);
+    expect(m.progress.craft).toBeNull();
+  });
+
   it("migrates a version 6 save: nothing explored yet", () => {
     const v6 = { v: 6, hullRatio: 1, savedAt: 9, progress: { ...newProgress(), level: 30, rovers: 3 } };
     const raw = JSON.parse(JSON.stringify(v6)) as { progress: Record<string, unknown> };

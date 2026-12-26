@@ -1,3 +1,4 @@
+import type { ItemId, OreKind } from "../data/industry.ts";
 import type { Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import type { ContractKind, IncidentKind } from "../data/contracts.ts";
@@ -177,6 +178,16 @@ export interface Incident {
   trapped: boolean;
 }
 
+/** Escort drone, granted by grade: placed around the ship each step, it fires on the pilot's target. */
+export interface Escort {
+  x: number;
+  y: number;
+  /** Heading, rad. */
+  a: number;
+  /** Seconds before its next shot. */
+  cd: number;
+}
+
 export interface Bolt {
   x: number;
   y: number;
@@ -214,6 +225,17 @@ export interface Salvage {
   rock: number;
   t: number;
   active: boolean;
+  /** Mining a rock rather than emptying a wreck. */
+  mine?: boolean;
+}
+
+/** Workshop order: a batch of one item, or a Mk V piece of gear; times are wall-clock ms. */
+export interface Craft {
+  kind: "item" | "gear";
+  id: ItemId | GearSlot;
+  n: number;
+  start: number;
+  end: number;
 }
 
 export interface SiteState {
@@ -268,10 +290,17 @@ export interface Progress {
   explored: { day: number; done: number[] };
   sites: number;
   archives: number;
+  /** Ore in the hold, consumables carried, Mk V plans found, workshop order; rocks mined and items made in all. */
+  ore: Record<OreKind, number>;
+  items: Record<ItemId, number>;
+  plans: GearSlot[];
+  craft: Craft | null;
+  mined: number;
+  crafted: number;
 }
 
 export type GameEvent =
-  | { type: "fire"; x: number; y: number; a: number }
+  | { type: "fire"; x: number; y: number; a: number; escort?: boolean }
   | { type: "foeFire"; x: number; y: number; a: number }
   | { type: "hit"; x: number; y: number; amount: number; crit: boolean; onPlayer: boolean; shield: boolean }
   | { type: "rockHit"; x: number; y: number }
@@ -322,6 +351,10 @@ export type GameEvent =
   | { type: "bossPhase"; id: number; phase: number }
   | { type: "brood"; x: number; y: number }
   | { type: "salvageDone"; x: number; y: number; scrap: number; parts: number; blackbox: boolean }
+  | { type: "mineDone"; x: number; y: number; ore: OreKind; n: number }
+  | { type: "itemUse"; id: ItemId; x: number; y: number }
+  | { type: "craftDone"; kind: "item" | "gear"; id: ItemId | GearSlot; n: number }
+  | { type: "plan"; slot: GearSlot; from: "rover" | "relic" | "named" }
   | { type: "unlock"; what: "beam" | "forge" }
   | { type: "beacon"; index: number; x: number; y: number }
   | { type: "cloak"; id: number; on: boolean };
@@ -333,6 +366,7 @@ export interface GameState {
   player: Player;
   foes: Foe[];
   bolts: Bolt[];
+  escorts: Escort[];
   loot: Loot[];
   rocks: Rock[];
   grid: RockGrid;
@@ -371,6 +405,12 @@ export interface GameState {
   probeT: number;
   decode: { index: number; t: number; ambush: boolean } | null;
   heard: number[];
+  /** Wall-clock ms, given by the presentation layer (0 when unknown), for the workshop. */
+  clock: number;
+  /** Seconds left of the nanites' repair and of the guns' overcharge; item cooldowns; shared cooldown. */
+  buffs: { nanites: number; overcharge: number };
+  itemCd: Record<ItemId, number>;
+  itemT: number;
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -424,6 +464,12 @@ export const newProgress = (): Progress => ({
   explored: { day: 0, done: [] },
   sites: 0,
   archives: 0,
+  ore: { ferrite: 0, cendrite: 0, iridium: 0, abyssite: 0 },
+  items: { nanites: 0, cell: 0, overcharge: 0, emp: 0 },
+  plans: [],
+  craft: null,
+  mined: 0,
+  crafted: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -456,6 +502,7 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     },
     foes: [],
     bolts: [],
+    escorts: [],
     loot: [],
     rocks,
     grid: buildGrid(rocks),
@@ -483,6 +530,10 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     probeT: 0,
     decode: null,
     heard: [],
+    clock: 0,
+    buffs: { nanites: 0, overcharge: 0 },
+    itemCd: { nanites: 0, cell: 0, overcharge: 0, emp: 0 },
+    itemT: 0,
     dockOnArrival: null,
     port: progress.home,
     order: null,

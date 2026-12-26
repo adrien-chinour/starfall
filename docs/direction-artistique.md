@@ -141,14 +141,37 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Panneaux : dégradé sombre, bordure fine, en-tête marqué d'un trait cyan lumineux à gauche.
 - Jauges : fond très sombre, remplissage en dégradé, halo pour le bouclier.
 - HUD de vol : cadres translucides avec coins cyan, minicarte circulaire ; galons du grade à gauche de la barre d'XP.
+  Au-delà d'un écran de 1 280 × 760, les panneaux grandissent avec l'écran (×1,4 en 1080p, ×2 au plus) ; les
+  repères posés sur le monde (pointeurs, menu tactique, chiffres de dégâts) gardent leur taille.
+- Soute : sur ordinateur, une rangée « Soute x / y » au-dessus des consommables, puis un cristal facetté à la couleur
+  de chaque minerai à bord (ferrite gris acier, cendrite orange, iridium bleu pâle, abyssite turquoise) et sa
+  quantité ; les mêmes cristaux devant les minerais de la soute à l'Atelier.
+- Drones d'escorte : petite pointe de flèche de 18 u aux couleurs du vaisseau, cœur lumineux, ailettes en flèche,
+  un réacteur ; ils tournent autour du vaisseau et se tournent vers la cible. Leur tir fait un éclair plus petit et
+  un son plus aigu et plus bas que la tourelle.
+- Livrée dorée (Amiral) : liserés bronze doré (#8a6a2e), lumières et réacteurs or (#ffc45a), verrière ambrée, sur le
+  vaisseau et les drones, coque teintée champagne (#f2d79c), lignes lumineuses et flammes or, éclairs de tir dorés ;
+  les traits restent cyan, pour ne jamais les confondre avec les tirs ennemis orange.
 - Galons de grade : écusson sombre en pointe, chevrons d'argent (Cadet à Lieutenant), galons d'or (Capitaine à
   Capitaine de vaisseau), étoiles d'or sur fond pourpre sombre pour l'état-major, lauriers pour l'Amiral.
 - Promotion : bannière centrale dorée, galons en grand, nom du grade et ce qu'il débloque.
 - Menu tactique : trois boutons ronds autour de la cible (icônes orbite, approche, distance), qui s'ouvrent en éventail.
-- Navigation : panneau en bas (à droite sur téléphone), lignes « Amarrer » en or et « Saut » en cyan avec la distance.
+- Navigation : panneau en bas à droite, lignes « Saut » en cyan avec la distance.
+- Bouton d'action : sur ordinateur, un cadre en bas au centre, touche `R` en pastille, libellé et distance ; sur
+  téléphone, un bouton rond au-dessus de BOOST. Or pour l'amarrage, vert pour une épave, couleur du minerai pour un
+  rocher ; la cible porte un anneau en pointillés de la même couleur.
+- Consommables : carrés à droite de la coque (au-dessus sur téléphone), icône vectorielle et nombre ; nanites vert
+  (#6dffb0), cellule cyan, surcharge orange (#ffab40), IEM violet (#c39bff). La recharge assombrit le carré, un effet
+  en cours l'éclaire.
+- Minerais : ferrite gris acier, cendrite orangée (#ff9a5c), iridium bleu pâle (#9fd0ff), abyssite turquoise ; le
+  laser minier, ses étincelles et le « +N » prennent la couleur du minerai.
 - Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
-  grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats (et chantier, équipementier dans une
-  cité).
+  grade, quête). En-tête sur une ligne : nom de la station, crédits et insignes, bouton « Décoller » (sur téléphone,
+  le porte-monnaie passe sous le nom) ; onglets Quai, Contrats, Atelier (et chantier, équipementier dans une cité)
+  sur une seule rangée, qui défile de côté sur téléphone. Contrats : le tableau d'un côté, les journalières de
+  l'autre ; Atelier : commande et Mk V en haut, les quatre consommables en cartes sur une rangée ; Équipementier :
+  les quatre emplacements sur une rangée. Sur un écran d'au moins 1 600 × 880, les écrans s'agrandissent (×1,25,
+  ×1,6 à partir de 2 200 × 1 250).
 - Boss errants en rouge (#ff6e6e) : repère, marque de carte ; le modèle d'élite agrandi 1,6 fois, avec la barre de
   boss en haut de l'écran.
 - Contrats en violet (#c39bff), incidents en orange (#ffab40), quête en or : chacun a son panneau sous la quête (un

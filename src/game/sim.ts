@@ -10,9 +10,13 @@ import { rollDailies, stepTravel } from "./dailies.ts";
 import { stepRovers } from "./rovers.ts";
 import { launchProbe, stepExplore } from "./exploration.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
+import { stepEscorts } from "./escort.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
-import { nearestWreck, startSalvage, stepSalvage } from "./salvage.ts";
+import { startSalvage, stepSalvage } from "./salvage.ts";
+import { nearAction } from "./actions.ts";
+import { stepIndustry, useItem } from "./industry.ts";
+import type { ItemId } from "../data/industry.ts";
 import { stepSites } from "./sites.ts";
 import type { GameState, OrderType } from "./state.ts";
 import { requestDock, respawn, undock } from "./station.ts";
@@ -27,22 +31,25 @@ export interface Command {
   jump?: DestId;
   dock?: boolean;
   undock?: boolean;
-  /** Gamepad: orbit the nearest foe, or salvage the nearest wreck when no foe is near. */
+  /** Gamepad: orbit the nearest foe, or take the shortcut action when no foe is near. */
   lockNearest?: boolean;
   /** Index of a wreck to salvage. */
   salvage?: number;
-  /** Salvage the nearest wreck within reach. */
-  salvageNearest?: boolean;
+  /** The shortcut: dock, empty the nearest wreck or mine the nearest rock (see actions.ts). */
+  act?: boolean;
   /** Afterburner, held. */
   boost?: boolean;
   /** Launch a probe where the ship is. */
   probe?: boolean;
+  /** Use a consumable. */
+  item?: ItemId;
 }
 
 export const STEP = 1 / 60;
 
 function applyCommand(s: GameState, cmd: Command): void {
   if (cmd.probe) launchProbe(s);
+  if (cmd.item) useItem(s, cmd.item);
   if (s.jump) {
     if (cmd.dest === null && s.jump.phase === "charge") {
       s.jump = null;
@@ -73,12 +80,13 @@ function applyCommand(s: GameState, cmd: Command): void {
       }
     }
     if (id !== null) setOrder(s, "orbit", id);
-    else cmd.salvageNearest = true;
+    else cmd.act = true;
   }
   if (cmd.salvage !== undefined) startSalvage(s, cmd.salvage);
-  if (cmd.salvageNearest) {
-    const w = nearestWreck(s, 320);
-    if (w !== null) startSalvage(s, w);
+  if (cmd.act) {
+    const a = nearAction(s);
+    if (a?.kind === "dock") requestDock(s);
+    else if (a) startSalvage(s, a.rock);
   }
   if (cmd.jump) startJump(s, cmd.jump);
   if (cmd.dock) requestDock(s);
@@ -190,6 +198,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   } else {
     applyCommand(s, cmd);
     stepPlayer(s, dt);
+    stepEscorts(s, dt);
     stepRifts(s, dt);
     stepSalvage(s, dt);
     checkWorld(s, dt);
@@ -198,6 +207,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   }
   rollDailies(s);
   stepExplore(s, dt);
+  stepIndustry(s, dt);
   stepIncidents(s, dt);
   stepRovers(s, dt);
   const active = pl.dead <= 0 && !pl.docked;

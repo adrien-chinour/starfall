@@ -1,3 +1,5 @@
+import { mineable } from "../game/industry.ts";
+import { ITEMS } from "../data/industry.ts";
 import { clamp, type Vec } from "../core/math.ts";
 import { DESTINATIONS } from "../data/quest.ts";
 import { foeRadius } from "../game/combat.ts";
@@ -81,7 +83,8 @@ export class Input {
     this.hooks.click();
     if (a.type === "jump") this.pending.jump = a.dest;
     else if (a.type === "dock") this.pending.dock = true;
-    else if (a.type === "salvage") this.pending.salvageNearest = true;
+    else if (a.type === "act") this.pending.act = true;
+    else if (a.type === "item") this.pending.item = a.id;
     else if (a.type === "probe") this.pending.probe = true;
     else if (a.type === "map") this.hooks.map();
     else if (a.type === "pause") this.hooks.pause();
@@ -161,13 +164,14 @@ export class Input {
         return;
       }
     }
-    // A tap on a wreck that still holds something sends the beam, once it is installed.
-    if (s.progress.beam) {
+    // A tap on a wreck that still holds something sends the beam; on a rock near the ship, the mining laser.
+    {
       const w = this.view.pick(p.x, p.y);
       let hit: number | null = null;
       if (w)
         rocksNear(s.grid, s.rocks, w.x, w.y, 140, (r, i) => {
-          if (hit === null && isWreck(r) && salvageable(s, i) && Math.hypot(r.x - w.x, r.y - w.y) < rockRadius(r) + 14)
+          if (hit !== null || Math.hypot(r.x - w.x, r.y - w.y) >= rockRadius(r) + 14) return;
+          if (isWreck(r) ? salvageable(s, i) : mineable(s, i) && Math.hypot(r.x - s.player.x, r.y - s.player.y) < 700)
             hit = i;
         });
       if (hit !== null) {
@@ -226,7 +230,9 @@ export class Input {
     if (down) {
       if (e.code === "Space") this.pending.lockNearest = true;
       if (e.code === "KeyE") this.pending.dock = true;
-      if (e.code === "KeyR") this.pending.salvageNearest = true;
+      if (e.code === "KeyR") this.pending.act = true;
+      const it = ["Digit5", "Digit6", "Digit7", "Digit8"].indexOf(e.code);
+      if (it >= 0) this.pending.item = ITEMS[it].id;
       if (e.code === "KeyF") this.pending.probe = true;
       if (e.code === "Equal" || e.code === "NumpadAdd") this.zoomBy(1.12);
       if (e.code === "Minus" || e.code === "NumpadSubtract") this.zoomBy(1 / 1.12);
@@ -323,6 +329,10 @@ export class Input {
       if (pad.b[5]) this.zoomBy(1 + dt * 1.2);
       if (edge(9)) this.hooks.pause();
       if (edge(6)) cmd.probe = true;
+      // D-pad: the consumables, up, right, down, left.
+      [12, 15, 13, 14].forEach((b, i) => {
+        if (edge(b)) cmd.item = ITEMS[i].id;
+      });
       if (edge(8)) this.hooks.map();
       this.padPrev = pad.b;
     }

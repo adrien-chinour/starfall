@@ -46,8 +46,15 @@ export function shipMaterials(o: {
   hot: number;
   glass: number;
   tint?: number;
+  /** Multiplies the emissive texture: white keeps its colours, (4, 0.7, 0.12) turns cyan lines gold. */
+  lines?: Color;
 }): ShipMaterials {
-  const base = { map: o.map, emissiveMap: o.emissive, emissive: new Color(0xffffff), emissiveIntensity: 1.7 };
+  const base = {
+    map: o.map,
+    emissiveMap: o.emissive,
+    emissive: o.lines ?? new Color(0xffffff),
+    emissiveIntensity: 1.7,
+  };
   return {
     hull: new MeshStandardMaterial({ ...base, color: o.tint ?? 0xffffff, metalness: 0.55, roughness: 0.72 }),
     dark: new MeshStandardMaterial({ ...base, color: 0x5a636f, metalness: 0.7, roughness: 0.66 }),

@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface SaveData {
   v: number;
@@ -79,6 +79,23 @@ const MIGRATIONS: Migration[] = [
   (raw) => {
     const p = (raw.progress ?? {}) as Record<string, unknown>;
     return { ...raw, v: 7, progress: { ...p, explored: { day: 0, done: [] }, sites: 0, archives: 0 } };
+  },
+  // v7 → v8: industry.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    return {
+      ...raw,
+      v: 8,
+      progress: {
+        ...p,
+        ore: { ferrite: 0, cendrite: 0, iridium: 0, abyssite: 0 },
+        items: { nanites: 0, cell: 0, overcharge: 0, emp: 0 },
+        plans: [],
+        craft: null,
+        mined: 0,
+        crafted: 0,
+      },
+    };
   },
 ];
 

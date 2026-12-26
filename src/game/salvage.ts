@@ -1,7 +1,9 @@
+import { MINING } from "../data/industry.ts";
 import { SALVAGE } from "../data/tuning.ts";
 import { levelAt } from "../data/zones.ts";
 import { contractSalvage } from "./contracts.ts";
 import { activeMission, questEvent } from "./progress.ts";
+import { finishMining, holdMax, holdUsed, isMineable, mineable, mineTime } from "./industry.ts";
 import type { GameState } from "./state.ts";
 import { rockRadius, type Rock } from "./world.ts";
 
@@ -14,7 +16,29 @@ export const salvageable = (s: GameState, i: number): boolean => {
 };
 
 export const salvageTime = (r: Rock): number =>
-  r.kind === "vigilant" ? SALVAGE.vigilantTime : SALVAGE.baseTime + r.r * SALVAGE.timePerRadius;
+  isMineable(r)
+    ? mineTime(r)
+    : r.kind === "vigilant"
+      ? SALVAGE.vigilantTime
+      : SALVAGE.baseTime + r.r * SALVAGE.timePerRadius;
+
+/** Whether the beam can work on a rock: a full wreck, or a rock with ore. */
+export const workable = (s: GameState, i: number): boolean => salvageable(s, i) || mineable(s, i);
+
+/** Nearest rock or wreck the beam can work on, within `range` of the ship; rocks to mine only when `ore`. */
+export function nearestWork(s: GameState, range: number, ore = true): number | null {
+  const pl = s.player;
+  let best: number | null = null;
+  let bd = range;
+  s.rocks.forEach((r, i) => {
+    const d = Math.hypot(r.x - pl.x, r.y - pl.y) - rockRadius(r);
+    if (d < bd && (ore ? workable(s, i) : salvageable(s, i))) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+}
 
 /** Nearest wreck the beam can work on, within `range` of the ship. */
 export function nearestWreck(s: GameState, range: number): number | null {
@@ -37,11 +61,24 @@ export function startSalvage(s: GameState, i: number): void {
   const pl = s.player;
   const r = s.rocks[i];
   if (!r || pl.docked || pl.dead > 0 || s.jump) return;
-  if (!s.progress.beam) {
+  const mine = isMineable(r);
+  if (mine) {
+    if (!mineable(s, i)) {
+      s.events.push({
+        type: "toast",
+        text: s.progress.level < MINING.level ? `Laser minier : niveau ${MINING.level}` : "Rocher déjà exploité",
+      });
+      return;
+    }
+    if (holdUsed(s.progress) >= holdMax(s.progress)) {
+      s.events.push({ type: "toast", text: "Soute à minerai pleine : vendez ou fabriquez en station" });
+      return;
+    }
+  } else if (!s.progress.beam) {
     s.events.push({ type: "toast", text: "Rayon de récupération : installé à l'avant-poste Kappa (mission 2.1)" });
     return;
   }
-  if (!salvageable(s, i)) {
+  if (!mine && !salvageable(s, i)) {
     s.events.push({ type: "toast", text: "Épave déjà vidée" });
     return;
   }
@@ -53,7 +90,7 @@ export function startSalvage(s: GameState, i: number): void {
   s.dockOnArrival = null;
   s.steering = false;
   s.dest = d > stand + SALVAGE.reach * 0.4 ? { x: r.x + (dx / d) * stand, y: r.y + (dy / d) * stand } : null;
-  s.salvage = { rock: i, t: 0, active: false };
+  s.salvage = { rock: i, t: 0, active: false, mine };
 }
 
 export function stepSalvage(s: GameState, dt: number): void {
@@ -72,12 +109,16 @@ export function stepSalvage(s: GameState, dt: number): void {
   }
   if (d > SALVAGE.reach + 50) {
     s.salvage = null;
-    s.events.push({ type: "toast", text: "Récupération interrompue : trop loin de l'épave" });
+    s.events.push({
+      type: "toast",
+      text: sv.mine ? "Minage interrompu : trop loin du rocher" : "Récupération interrompue : trop loin de l'épave",
+    });
     return;
   }
   sv.t += dt;
   if (sv.t < salvageTime(r)) return;
-  finishSalvage(s, sv.rock);
+  if (sv.mine) finishMining(s, sv.rock);
+  else finishSalvage(s, sv.rock);
   s.salvage = null;
 }
 

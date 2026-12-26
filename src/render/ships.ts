@@ -1,7 +1,7 @@
-import { Group, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
+import { Color, Group, type Material, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import type { Rng } from "../core/rng.ts";
 import { shipClass, type ShipId } from "../data/ships.ts";
-import { FOES } from "../data/tuning.ts";
+import { ESCORT, FOES } from "../data/tuning.ts";
 import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2 } from "./kit.ts";
 import { buildSentinel, buildShard, buildWatcher, buildWraith } from "./abyss.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "./legion.ts";
@@ -128,9 +128,22 @@ function playerTextures(): { map: Texture; emissive: Texture } {
 
 let playerTex: { map: Texture; emissive: Texture } | null = null;
 
-const playerMats = () => {
+const GOLD_LINES = new Color(4, 0.7, 0.12);
+
+/** The pilot's materials: steel blue and cyan, or the gold livery of an Amiral. */
+const playerMats = (gold = false) => {
   playerTex ??= playerTextures();
-  return shipMaterials({ ...playerTex, accent: 0x3c5875, glow: 0x4fc3f7, hot: 0x7fd8ff, glass: 0x1a6a9a });
+  return gold
+    ? shipMaterials({
+        ...playerTex,
+        tint: 0xf2d79c,
+        accent: 0x8a6a2e,
+        glow: 0xffc45a,
+        hot: 0xffdc8a,
+        glass: 0x7a5414,
+        lines: GOLD_LINES,
+      })
+    : shipMaterials({ ...playerTex, accent: 0x3c5875, glow: 0x4fc3f7, hot: 0x7fd8ff, glass: 0x1a6a9a });
 };
 
 /** Twin-barrel turret of the player's ships, barrels along +x, in ship units. */
@@ -145,16 +158,63 @@ function playerTurret(mats: ReturnType<typeof shipMaterials>, flame: Material, s
 }
 
 /** The ship the pilot flies. */
-export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron"): ShipModel {
-  if (ship === "faucon") return buildFaucon(flameTex);
-  if (ship === "bastion") return buildBastion(flameTex);
-  if (ship === "heron") return buildHeron(flameTex);
-  if (ship === "leviathan") return buildLeviathan(flameTex);
-  return buildMoucheron(flameTex);
+export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron", gold = false): ShipModel {
+  if (ship === "faucon") return buildFaucon(flameTex, gold);
+  if (ship === "bastion") return buildBastion(flameTex, gold);
+  if (ship === "heron") return buildHeron(flameTex, gold);
+  if (ship === "leviathan") return buildLeviathan(flameTex, gold);
+  return buildMoucheron(flameTex, gold);
 }
 
-function buildMoucheron(flameTex: Texture): ShipModel {
-  const mats = playerMats();
+/** Escort drone of the pilot: a small arrowhead with a glowing core, swept fins and one engine. */
+export function buildEscort(flameTex: Texture, gold = false): ShipModel {
+  const mats = playerMats(gold);
+  const k = new Kit();
+  k.slab(
+    sym([
+      [50, 0],
+      [18, 9],
+      [-22, 30],
+      [-40, 32],
+      [-30, 12],
+      [-38, 0],
+    ]),
+    0,
+    7,
+    "hull",
+  );
+  k.slab(
+    sym([
+      [36, 0],
+      [10, 6],
+      [-26, 7],
+      [-26, 0],
+    ]),
+    7,
+    4,
+    "dark",
+  );
+  k.pair(
+    [
+      [-14, 22],
+      [-34, 30],
+      [-36, 26],
+      [-18, 18],
+    ],
+    7,
+    1,
+    "accent",
+    0.3,
+  );
+  k.ball(6, 0, 12, 7, "glow", 0.7);
+  for (const s of [-1, 1]) k.ball(-36, s * 29, 5, 3, "glow");
+  k.engine(-34, -20, 0, 6, 6);
+  const root = k.build(mats, flameMaterial(flameTex, gold ? 0xffc45a : 0x7fd8ff), ESCORT.length / 100);
+  return { root };
+}
+
+function buildMoucheron(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
   const k = new Kit();
   k.slab(
     sym([
@@ -271,7 +331,7 @@ function buildMoucheron(flameTex: Texture): ShipModel {
   k.ball(-31, -40, 3.5, 1.3, "red");
   k.ball(-31, 40, 3.5, 1.3, "green");
   k.ball(-44, 0, 10.6, 0.9, "glow");
-  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
   const root = k.build(mats, flame, shipClass("moucheron").length / 100);
   const turret = playerTurret(mats, flame, 1);
   turret.position.set(-8, 10.8, 0);
@@ -280,8 +340,8 @@ function buildMoucheron(flameTex: Texture): ShipModel {
 }
 
 /** Faucon, heavy fighter: broad arrowhead, forward canards, a heavy twin turret on the nose, three engines. */
-function buildFaucon(flameTex: Texture): ShipModel {
-  const mats = playerMats();
+function buildFaucon(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
   const k = new Kit();
   k.slab(
     sym([
@@ -381,7 +441,7 @@ function buildFaucon(flameTex: Texture): ShipModel {
   k.ball(-36, -47, 3.8, 1.4, "red");
   k.ball(-36, 47, 3.8, 1.4, "green");
   k.ball(-46, 0, 12.5, 1, "glow");
-  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
   const root = k.build(mats, flame, shipClass("faucon").length / 100);
   const turret = playerTurret(mats, flame, 1.25);
   turret.position.set(8, 11.2, 0);
@@ -393,8 +453,8 @@ function buildFaucon(flameTex: Texture): ShipModel {
  * Bastion, gunboat: an armoured hull between two round wings welded to its flanks from the stern to past midships,
  * each carried forward by an armed mandible (rounded outside, straight inside), two turrets fore and aft, four engines.
  */
-function buildBastion(flameTex: Texture): ShipModel {
-  const mats = playerMats();
+function buildBastion(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
   const k = new Kit();
   // Hull: narrower than the wings, a raised armoured deck on top.
   k.slab(
@@ -512,7 +572,7 @@ function buildBastion(flameTex: Texture): ShipModel {
   k.ball(46.5, -24.8, 5.5, 1.4, "red");
   k.ball(46.5, 24.8, 5.5, 1.4, "green");
   k.ball(-48, 0, 13.5, 1.1, "glow");
-  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
   const scale = shipClass("bastion").length / 100;
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("bastion").guns.map((g) => {
@@ -525,8 +585,8 @@ function buildBastion(flameTex: Texture): ShipModel {
 }
 
 /** Héron: a long escort cruiser, a narrow prow, swept wings with sponsons, three turrets on the spine. */
-function buildHeron(flameTex: Texture): ShipModel {
-  const mats = playerMats();
+function buildHeron(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
   const k = new Kit();
   k.slab(
     sym([
@@ -599,7 +659,7 @@ function buildHeron(flameTex: Texture): ShipModel {
   }
   k.ball(-30, -38, 4, 1.4, "red");
   k.ball(-30, 38, 4, 1.4, "green");
-  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
   const scale = shipClass("heron").length / 100;
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("heron").guns.map((g) => {
@@ -612,8 +672,8 @@ function buildHeron(flameTex: Texture): ShipModel {
 }
 
 /** Léviathan: a battleship, a broad armoured hull with flank sponsons, four turrets along the spine, six engines. */
-function buildLeviathan(flameTex: Texture): ShipModel {
-  const mats = playerMats();
+function buildLeviathan(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
   const k = new Kit();
   k.slab(
     sym([
@@ -675,7 +735,7 @@ function buildLeviathan(flameTex: Texture): ShipModel {
   );
   k.ball(-38, -27, 4, 1.6, "red");
   k.ball(-38, 27, 4, 1.6, "green");
-  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
   const scale = shipClass("leviathan").length / 100;
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("leviathan").guns.map((g) => {

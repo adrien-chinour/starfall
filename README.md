@@ -4,8 +4,8 @@ Action-RPG spatial solo dans le navigateur : on pilote un vaisseau en vue de des
 station de départ, contre des ennemis de plus en plus dangereux. Rendu en 3D vue de haut (Three.js), jouable à la
 souris, au doigt ou à la manette.
 
-État : **version 0.8**. La quête complète en cinq chapitres (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre,
-Frontière, Abysse), contrats de station, journalières, élites nommés, boss errants, incidents en vol, exploration par sondes et sites cachés du jour, grades de Cadet à Contre-amiral, commandes tactiques, boost, saut quantique, rayon de
+État : **version 0.9**. La quête complète en cinq chapitres (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre,
+Frontière, Abysse), contrats de station, journalières, élites nommés, boss errants, incidents en vol, exploration par sondes et sites cachés du jour, minage, Atelier et consommables de combat, grades de Cadet à Contre-amiral, commandes tactiques, boost, saut quantique, rayon de
 récupération, drone de récolte hors ligne, cinq stations dont la cité Lumen et la Citadelle avec leur chantier naval
 (Moucheron, Faucon, Bastion, Héron, Léviathan) et leur équipementier, carte du système.
 

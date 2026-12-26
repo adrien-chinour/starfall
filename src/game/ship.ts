@@ -73,6 +73,7 @@ export function nextGear(p: Progress, slot: GearSlot): { level: number; credits:
 export function canBuyGear(p: Progress, slot: GearSlot): BuyCheck {
   const n = nextGear(p, slot);
   if (!n) return { ok: false, why: "Niveau maximal" };
+  if (GEAR_TIERS[n.level].craft) return { ok: false, why: "Mk V : à fabriquer à l'Atelier, sur plan" };
   if (gradeAt(p.level) < n.grade) return { ok: false, why: "Grade insuffisant" };
   if (p.credits < n.credits) return { ok: false, why: "Crédits insuffisants" };
   return { ok: true };

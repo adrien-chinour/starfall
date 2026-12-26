@@ -1,5 +1,6 @@
+import { damageBoost } from "./industry.ts";
 import { angDiff, clamp, type Vec } from "../core/math.ts";
-import { GRADES } from "../data/grades.ts";
+import { GRADES, ZONE_GRADES } from "../data/grades.ts";
 import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
 import { ASH, BOOST, COMBAT, FOES, JUMP, PLAYER } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
@@ -19,8 +20,8 @@ export const destination = (id: DestId) => DESTINATIONS.find((d) => d.id === id)
  */
 export function flightLimit(p: Progress): { radius: number; text: string } {
   const level = p.level;
-  const lieutenant = GRADES[2];
-  const commandant = GRADES[4];
+  const lieutenant = GRADES[ZONE_GRADES[1]];
+  const commandant = GRADES[ZONE_GRADES[2]];
   if (level < lieutenant.level)
     return {
       radius: ZONES[0].outer - 40,
@@ -242,7 +243,7 @@ function aimAndFire(s: GameState, st: ShipStats, dt: number): void {
         vx: ux * PLAYER.boltSpeed + pl.vx,
         vy: uy * PLAYER.boltSpeed + pl.vy,
         life: PLAYER.boltLife,
-        dmg: st.damage,
+        dmg: st.damage * damageBoost(s),
         hostile: false,
       });
     }

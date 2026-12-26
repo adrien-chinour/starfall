@@ -37,6 +37,8 @@ const CHROME = process.env.CHROME ?? "/usr/bin/google-chrome";
 export const VIEWPORTS = {
   bureau: { viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
   mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  large: { viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
+  paysage: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 } as const;
 
 /** The mission that makes each destination known: a save past it knows the destination. */

@@ -80,10 +80,12 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Un boss errant par zone, une fois son chapitre fini.
 - [x] Liste de sauts du HUD limitée aux plus proches.
 
-## Jalon 4 — Industrie et fret
+## Jalon 4 — Industrie et fret (version 0.9)
 
-- Laser minier, raffinage, fabrication en temps réel à partir de plans.
-- Contrats de transport entre stations.
+- [x] Laser minier, quatre minerais selon la zone, soute par vaisseau.
+- [x] Atelier : fabrication en temps réel, quatre consommables de combat, Mk V sur plan.
+- [x] Bouton d'action contextuelle, navigation en bas à droite sur ordinateur.
+- Raffinage, contrats de transport entre stations.
 
 ## Jalon 5 — Exploration (version 0.8)
 

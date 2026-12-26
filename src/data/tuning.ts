@@ -245,8 +245,8 @@ export const AFFIXES = {
 } as const;
 
 export const SALVAGE = {
-  /** Reach from the wreck's edge where the beam holds. */
-  reach: 75,
+  /** Reach from the wreck's edge where the beam holds: within it, the beam locks on at once. */
+  reach: 150,
   baseTime: 3,
   /** Extra seconds per unit of wreck radius. */
   timePerRadius: 1 / 40,
@@ -309,6 +309,22 @@ export const BOOST = {
 } as const;
 
 /** Harvest drone: gathers scrap and parts in real time, game open or closed, and unloads at a station. */
+/** Escort drones: granted by grade, they orbit the pilot's ship and fire on its target. */
+export const ESCORT = {
+  /** Grades (index in GRADES) from which the first and the second drone fly. */
+  grades: [5, 7],
+  /** Orbit: gap past the ship's hit radius, u, and angular speed, rad/s. */
+  gap: 20,
+  spin: 1.2,
+  /** Fire range from the drone, u, and seconds between two shots. */
+  range: 340,
+  cooldown: 0.8,
+  /** Each drone adds this share of the ship's damage per second. */
+  share: 0.12,
+  /** Length of the model, u. */
+  length: 18,
+} as const;
+
 export const DRONE = {
   /** Credits worth per hour at Mk I: base + perLevel × pilot level. */
   base: 30,

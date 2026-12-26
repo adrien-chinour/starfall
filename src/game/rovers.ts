@@ -1,3 +1,4 @@
+import { dropPlan } from "./industry.ts";
 import { TAU } from "../core/math.ts";
 import { ROSTER } from "../data/contracts.ts";
 import { ROVERS } from "../data/endgame.ts";
@@ -91,5 +92,6 @@ export function roverLoot(s: GameState, f: Foe): void {
     value: ROVERS.parts + Math.floor(f.lv / 4),
   });
   s.events.push({ type: "roverKill", name: f.name, zone, insignes, credits });
+  dropPlan(s, "rover");
   s.events.push({ type: "toast", text: `« ${f.name} » abattu : +${insignes} insignes, +${credits} crédits` });
 }
