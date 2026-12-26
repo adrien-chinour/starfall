@@ -31,6 +31,7 @@ import {
 } from "../render/scenery.ts";
 import {
   buildDrone,
+  buildEscort,
   buildNest,
   buildPlayer,
   buildQueen,
@@ -48,7 +49,11 @@ export interface Tex {
 export type Family = "pilote" | "essaim" | "rouille" | "escadre" | "abysse" | "structures" | "decor";
 
 export const FAMILIES: readonly { id: Family; name: string; note: string }[] = [
-  { id: "pilote", name: "Vaisseaux du pilote", note: "Livrée acier canon, liserés cyan, bandes or." },
+  {
+    id: "pilote",
+    name: "Vaisseaux du pilote",
+    note: "Livrée acier canon, liserés cyan, bandes or ; livrée dorée au grade d'amiral.",
+  },
   { id: "essaim", name: "Pirates et essaim", note: "Chapitres 1 et 2 : rouille et rouge, chitine et vert acide." },
   {
     id: "rouille",
@@ -83,6 +88,8 @@ const ship = (id: ShipId): Entry => {
     family: "pilote",
     note: `${s.role}. ${s.pitch}`,
     build: (t) => buildPlayer(t.flame, id).root,
+    elite: (t) => buildPlayer(t.flame, id, true).root,
+    eliteName: "Livrée dorée",
   };
 };
 
@@ -109,6 +116,15 @@ export const CATALOGUE: readonly Entry[] = [
   ship("bastion"),
   ship("heron"),
   ship("leviathan"),
+  {
+    id: "escorte",
+    name: "Drone d'escorte",
+    family: "pilote",
+    note: "Gagné au grade de capitaine de frégate, un second au grade de commodore : il tourne autour du vaisseau et tire sur la cible verrouillée.",
+    build: (t) => buildEscort(t.flame).root,
+    elite: (t) => buildEscort(t.flame, true).root,
+    eliteName: "Livrée dorée",
+  },
 
   {
     id: "drone",
