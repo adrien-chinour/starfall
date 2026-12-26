@@ -1,0 +1,99 @@
+name: deploy
+
+# Deploys production when a GitHub release is published.
+# Coolify builds the head of main and knows nothing of tags: a release is deployed only when its commit is the head
+# of main and its tag is the game version (vX.Y.Z = src/data/version.ts = package.json). A prerelease is not deployed.
+# A release created by a workflow with github.token triggers nothing: publish it by hand
+# (gh release create vX.Y.Z --target main).
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  validate:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # On a release event the default checkout is the tagged commit: check out main to compare.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check the release commit is the head of main
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          if [ "$GITHUB_SHA" != "$head" ]; then
+            echo "::error::Release refusée : son commit $GITHUB_SHA n'est pas la tête de main ($head), or Coolify déploie la tête de main. Rien n'est déployé. Supprimer la release et son tag, puis publier une release sur main (gh release create vX.Y.Z --target main)."
+            exit 1
+          fi
+      - name: Check the tag is the game version
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          game=$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' src/data/version.ts)
+          package=$(node -p 'require("./package.json").version')
+          if [ "$TAG" != "v$game" ] || [ "$package" != "$game" ]; then
+            echo "::error::Release refusée : tag '$TAG', version du jeu '$game', package.json '$package'. Attendu : tag v<version>, les trois identiques. Rien n'est déployé."
+            exit 1
+          fi
+          echo "version=$game" >> "$GITHUB_OUTPUT"
+
+  production:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Secrets COOLIFY_URL and COOLIFY_TOKEN (deploy-only API token) live in this environment, open to v* tags only.
+    environment:
+      name: production
+      url: https://starfall.chinour.fr
+    # One deployment at a time, never cancel the one in flight.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions: {}
+    env:
+      SITE: https://starfall.chinour.fr
+      VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Start the Coolify deployment
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP: thjubtxkndmd68pfif9kc64m
+        run: |
+          set -euo pipefail
+          curl -fsS --get "$COOLIFY_URL/api/v1/deploy" --data-urlencode "uuid=$APP" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" | jq -r '.deployments[] | "\(.message) Déploiement \(.deployment_uuid)."'
+      # The image takes a few minutes to build. A failed build leaves the previous version in service: the wait
+      # times out, and the build log is in Coolify.
+      - name: Wait for the site to serve the version
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 80); do
+            bundle=$(curl -fsS "$SITE/" | grep -o 'assets/index-[^"]*\.js' | head -n 1 || true)
+            if [ -n "$bundle" ] && curl -fsS "$SITE/$bundle" | grep -qE "[\"'\`]${VERSION//./\\.}[\"'\`]"; then
+              echo "Version $VERSION servie ($bundle)."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Le site ne sert pas la version $VERSION après 20 minutes : build raté ou encore en cours, voir le déploiement dans Coolify. L'ancienne version reste en service."
+          exit 1
+      - name: Check the site
+        run: |
+          set -euo pipefail
+          test "$(curl -fsS "$SITE/api/health")" = '{"ok":true}'
+          curl -fsS "$SITE/design/" | grep -q "système de design"
+          # The statistics API answers and refuses an empty batch.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SITE/api/events" -H 'content-type: text/plain' --data '{}')" = 400
+          echo "Santé, système de design et API de statistiques : OK."

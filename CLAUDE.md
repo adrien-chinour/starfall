@@ -30,7 +30,8 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 Dans `.claude/skills/` :
 
 - `essai-jeu` : build local, Chrome piloté par Playwright (`scripts/essai/kit.ts`), captures pour la PR.
-- `deployer-prod` : déploiement Coolify après une fusion, vérifications du site, notes.
+- `deployer-prod` : déploiement par release (workflow `deploy`) ou à la main par le CLI Coolify, vérifications du
+  site, notes.
 - `ajouter-contenu` : liste de contrôle pour un ennemi, une mission, un chapitre, un vaisseau, une station ou un
   changement de sauvegarde.
 
@@ -41,4 +42,5 @@ Dans `.claude/skills/` :
   changement de rendu ou de gameplay.
 - **Modèles** : `.github/pull_request_template.md`.
 - **Branches** : `issue/<n>-<slug>` sur `main`, worktree dans `~/code/.worktrees/starfall/<branche>`.
+- **CI** : workflow `ci` (jobs `QA and builds`, `Docker image`, `Lint Dockerfile and workflows`).
 - **Fusion** : le mainteneur.

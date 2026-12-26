@@ -32,6 +32,21 @@ Serveur (jeu et sauvegarde en ligne) : `vp build` puis `vp run serve`, sur <http
 dans `data/`. Image de production : `docker build -t starfall .` puis
 `docker run -p 3000:3000 -v starfall-data:/data starfall`.
 
+## Livrer
+
+- Chaque PR et chaque push sur `main` passent le workflow `ci` : `vp run qa`, `vp build`, `vp run design`, build de
+  l'image Docker de production, lint du Dockerfile et des workflows.
+- La production se déploie à la publication d'une release GitHub (workflow `deploy`) : le tag doit être la version
+  du jeu (`v0.9.1` pour `src/data/version.ts` à `0.9.1`) et son commit la tête de `main`. Le workflow lance le
+  déploiement Coolify, attend que le site serve la version, puis vérifie santé, `/design/` et statistiques :
+
+  ```sh
+  gh release create v0.9.1 --target main --title "0.9.1 · <titre>" --notes "<lignes du journal des versions>"
+  ```
+
+- Secrets de l'environnement GitHub `production` (ouvert aux seuls tags `v*`) : `COOLIFY_URL` et `COOLIFY_TOKEN`,
+  jeton d'API Coolify limité au déploiement. Détail et secours à la main : `.claude/skills/deployer-prod/SKILL.md`.
+
 Statistiques de jeu anonymes (désactivables à l'écran titre) : `node server/stats.ts data/events.db`, détail dans
 [docs/statistiques.md](docs/statistiques.md).
 
