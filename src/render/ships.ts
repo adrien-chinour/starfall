@@ -390,8 +390,8 @@ function buildFaucon(flameTex: Texture): ShipModel {
 }
 
 /**
- * Bastion, gunboat: an armoured hull between two broad swept wings, engine pods on the wingtips, two turrets fore
- * and aft, four engines.
+ * Bastion, gunboat: an armoured hull clasped by two crescent wings rooted on its rear flanks only, armed claws
+ * forward, two turrets fore and aft, four engines.
  */
 function buildBastion(flameTex: Texture): ShipModel {
   const mats = playerMats();
