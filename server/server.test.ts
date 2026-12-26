@@ -89,6 +89,9 @@ describe("HTTP API", () => {
     mkdirSync(join(dir, "assets"));
     writeFileSync(join(dir, "index.html"), "<title>Starfall</title>");
     writeFileSync(join(dir, "assets", "app-1.js"), "console.log(1)");
+    mkdirSync(join(dir, "design", "assets"), { recursive: true });
+    writeFileSync(join(dir, "design", "index.html"), "<title>Starfall, système de design</title>");
+    writeFileSync(join(dir, "design", "assets", "board-1.js"), "console.log(2)");
     server = createServer(createApp({ store: s, staticDir: dir, now: () => t }));
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -163,6 +166,18 @@ describe("HTTP API", () => {
     expect((await fetch(`${base}/%2e%2e/%2e%2e/etc/passwd`)).status).toBe(404);
     expect((await fetch(`${base}/missing.js`)).status).toBe(404);
     expect((await fetch(`${base}/%E0%A4%A`)).status).toBe(404);
+  });
+
+  it("serves the design board under /design/, with the trailing slash its relative links need", async () => {
+    const bare = await fetch(`${base}/design`, { redirect: "manual" });
+    expect(bare.status).toBe(301);
+    expect(bare.headers.get("location")).toBe("/design/");
+    const page = await fetch(`${base}/design/`);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("système de design");
+    const asset = await fetch(`${base}/design/assets/board-1.js`);
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("cache-control")).toContain("immutable");
   });
 
   it("copies the database to a backup file", () => {

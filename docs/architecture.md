@@ -86,7 +86,8 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 ### Sauvegarde en ligne
 
 - **Serveur** (`server/`) : Node 24 sans dépendance, TypeScript exécuté tel quel (`node server/main.ts`). Il sert le
-  jeu (`dist/`) et l'API sous `/api`. Stockage SQLite intégré à Node (`node:sqlite`), fichier `DB_PATH`
+  jeu (`dist/`), le système de design (`dist/design/`, sous `/design/` ; un dossier sans barre finale est redirigé
+  vers `/dossier/`) et l'API sous `/api`. Stockage SQLite intégré à Node (`node:sqlite`), fichier `DB_PATH`
   (`/data/starfall.db` en production) ; une copie par jour dans `BACKUP_DIR` (`VACUUM INTO`), 14 gardées.
 - **Tables** : `saves` (document JSON opaque, révision, empreinte du code de secours), `tokens` (un jeton par
   appareil, stocké haché), `revisions` (20 dernières par sauvegarde), `links` (codes de transfert hachés, 10 min).

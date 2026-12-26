@@ -1,9 +1,10 @@
 # Starfall — direction artistique
 
-Statut : **proposition à valider** (jalon 0, révisée le 2026-12-26). Le système de design est en artefact privé :
-<https://claude.ai/artifact/CmD9ntUVqsP9jFwfXNfHHL>. Source : `design/index.html` et `src/design/`, construits par
-`vp run design` avec le code de rendu du jeu (mêmes constructeurs, mêmes lumières, même bloom) ; la planche 2D du
-jalon 0 reste à côté (`design/fondations.html`).
+Statut : **proposition à valider** (jalon 0, révisée le 2026-12-26). Le système de design est en ligne sur
+<https://starfall.chinour.fr/design/> et en artefact privé : <https://claude.ai/artifact/CmD9ntUVqsP9jFwfXNfHHL>.
+Source : `design/index.html` et `src/design/`, construits avec le code de rendu du jeu (mêmes constructeurs, mêmes
+lumières, même bloom) par `vp run design` pour le site (polices du jeu) et `vp run design:artefact` pour l'artefact
+(polices de Google Fonts, planche 2D du jalon 0 à côté, `design/fondations.html`).
 
 ## Système de design
 

@@ -37,6 +37,8 @@ Docker du dépôt, volume `/data` (sauvegardes, statistiques, copies). Pas de d�
      version et un texte propre au changement ;
    - `curl -s -o /dev/null -w "%{http_code}" -X POST https://starfall.chinour.fr/api/events -H 'content-type: text/plain' --data '{}'`
      répond `400` : l'API de statistiques répond et refuse un lot vide.
+   - `curl -s https://starfall.chinour.fr/design/ | grep -c "système de design"` répond `1` : le système de design
+     est servi.
 6. Consigner, selon le standard des notes du workspace : une entrée de journal (portée `code/starfall`, avec
    l'identifiant du déploiement) et la fiche `knowledge/projets/starfall.md` (version en production, date). Lancer
    `scripts/check-knowledge.sh` et ne commiter que ses propres fichiers : d'autres sessions modifient le workspace

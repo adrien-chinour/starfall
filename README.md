@@ -19,6 +19,7 @@ vp install
 vp dev          # serveur de développement
 vp run qa       # format, lint, types, tests
 vp build        # version statique dans dist/
+vp run design   # système de design dans dist/design/, servi sous /design/
 ```
 
 Pour déboguer, `window.starfall` expose l'état de la partie, la vue, les actions des écrans et `spawn` (fait
@@ -42,7 +43,8 @@ Statistiques de jeu anonymes (désactivables à l'écran titre) : `node server/s
 - [Feuille de route](docs/feuille-de-route.md) : jalons jouables.
 - Système de design (`design/index.html`, code dans `src/design/`) : visionneuse 3D et catalogue de tous les modèles
   du jeu, rendus par son propre code, avec la palette, les livrées, la typographie, les composants et les galons.
-  `vp run design` le construit dans `dist-design/`.
+  En ligne sur <https://starfall.chinour.fr/design/> ; `vp run design:artefact` en fait la version de l'artefact
+  (`dist-design/`, polices chargées depuis Google Fonts).
 - `design/fondations.html` : planche de design du jalon 0, avec le prototype de vol en 2D.
 
 ## Licences des ressources
