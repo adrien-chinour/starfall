@@ -187,8 +187,12 @@ function Content() {
           </tbody>
         </table>
         <p class="mute small">
-          {GEAR_TIERS.map((t) =>
-            t.credits ? `${t.name} : ${n(t.credits)} cr, grade ${GRADES[t.grade].name}` : `${t.name} : d'origine`,
+          {GEAR_TIERS.map((t, i) =>
+            i === 0
+              ? `${t.name} : d'origine`
+              : t.credits
+                ? `${t.name} : ${n(t.credits)} cr, grade ${GRADES[t.grade].name}`
+                : `${t.name} : fabriqué sur plan à l'Atelier`,
           ).join(" · ")}
           . Équipementier : cité Lumen et Citadelle.
         </p>
