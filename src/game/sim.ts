@@ -4,6 +4,8 @@ import { HOLD, JUMP, WORLD } from "../data/tuning.ts";
 import { levelAt, ZONES } from "../data/zones.ts";
 import { flushBurn, probeRift, stepRifts, takeFragment } from "./abyss.ts";
 import { makeFoe, stepBolts, stepLoot } from "./combat.ts";
+import { stepContract } from "./contracts.ts";
+import { stepIncidents } from "./incidents.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
@@ -185,7 +187,9 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
     stepRifts(s, dt);
     stepSalvage(s, dt);
     checkWorld(s, dt);
+    stepContract(s);
   }
+  stepIncidents(s, dt);
   const active = pl.dead <= 0 && !pl.docked;
   if (active) spawnBoss(s);
   stepSites(s);

@@ -9,6 +9,9 @@ import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
 import { createState, maxHull, type Foe, type GameState } from "./game/state.ts";
 import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.ts";
 import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
+import { abandonContract, acceptContract, nameFoe, rerollBoard, rerollCost } from "./game/contracts.ts";
+import { startIncident } from "./game/incidents.ts";
+import type { IncidentKind } from "./data/contracts.ts";
 import { collectDrone, upgradeDrone, wakeDrone } from "./game/drone.ts";
 import { shipClass } from "./data/ships.ts";
 import { Input } from "./input/input.ts";
@@ -314,6 +317,26 @@ const actions: Actions = {
     persist(true);
     store.bump();
   },
+  acceptContract: (index) => {
+    if (!acceptContract(game, index)) return;
+    sound.click();
+    persist(true);
+    store.bump();
+  },
+  abandonContract: () => {
+    if (!abandonContract(game)) return;
+    sound.click();
+    persist(true);
+    store.bump();
+  },
+  rerollBoard: () => {
+    const cost = rerollCost(game.progress);
+    if (!rerollBoard(game)) return;
+    telemetry.track("contract_reroll", { credits: cost, level: game.progress.level });
+    sound.purchase();
+    persist(true);
+    store.bump();
+  },
   buyGear: (slot) => {
     const credits = game.progress.credits;
     const level = buyGear(game, slot);
@@ -520,7 +543,14 @@ declare global {
       store: Store;
       actions: Actions;
       telemetry: Telemetry;
-      spawn(type: Foe["type"], x: number, y: number, lv: number, opts?: { elite?: boolean; aggro?: boolean }): Foe;
+      spawn(
+        type: Foe["type"],
+        x: number,
+        y: number,
+        lv: number,
+        opts?: { elite?: boolean; aggro?: boolean; name?: string },
+      ): Foe;
+      incident(kind: IncidentKind): boolean;
     };
   }
 }
@@ -536,7 +566,10 @@ window.starfall = {
   spawn(type, x, y, lv, opts = {}) {
     const f = makeFoe(game, type, x, y, lv, opts.elite ?? false);
     if (opts.aggro) f.aggro = true;
+    if (opts.name) nameFoe(game, f, opts.name);
     game.foes.push(f);
     return f;
   },
+  /** Starts an in-flight incident around the ship. */
+  incident: (kind) => startIncident(game, kind),
 };

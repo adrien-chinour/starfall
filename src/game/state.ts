@@ -1,5 +1,6 @@
 import type { Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
+import type { ContractKind, IncidentKind } from "../data/contracts.ts";
 import type { DestId, StationId } from "../data/quest.ts";
 import type { GearSlot, ShipId } from "../data/ships.ts";
 import { PLAYER, WORLD } from "../data/tuning.ts";
@@ -94,6 +95,46 @@ export interface Foe {
   cloaked: boolean;
   /** Shots left in the current burst. */
   shots: number;
+  /** Sent by an in-flight incident (distress, ambush): its fall counts for the incident. */
+  incident?: boolean;
+}
+
+/** A contract taken at a station board. */
+export interface Contract {
+  kind: ContractKind;
+  /** Foe to hunt (bounty, named). */
+  foe?: FoeType;
+  goal: number;
+  progress: number;
+  /** Station whose board offered it. */
+  from: StationId;
+  /** Delivery: station to dock at. */
+  to?: StationId;
+  /** Named target. */
+  name?: string;
+  /** Named target's lair, or the survey's points in order. */
+  points?: Vec[];
+  /** Level the contract was drawn for, and the zone it sends to. */
+  level: number;
+  zone: number;
+  xp: number;
+  credits: number;
+  insignes: number;
+  parts: number;
+}
+
+/** An in-flight event: a ship in distress, a derelict cache, an ambush. Not saved. */
+export interface Incident {
+  kind: IncidentKind;
+  x: number;
+  y: number;
+  /** Seconds left. */
+  time: number;
+  level: number;
+  /** The ship came close enough for it to count. */
+  armed: boolean;
+  /** Cache: guarded by an ambush. */
+  trapped: boolean;
 }
 
 export interface Bolt {
@@ -176,6 +217,10 @@ export interface Progress {
   drone: number;
   /** Wall-clock time (ms) of the drone's last unload; 0 until the game first sees the save. */
   droneSince: number;
+  /** Contract in progress, the seed of the station boards, and contracts completed. */
+  contract: Contract | null;
+  boardSeed: number;
+  contractsDone: number;
 }
 
 export type GameEvent =
@@ -192,6 +237,13 @@ export type GameEvent =
   | { type: "blink"; id: number; x0: number; y0: number; x1: number; y1: number }
   | { type: "riftProbe"; index: number; x: number; y: number }
   | { type: "fragment"; index: number; x: number; y: number }
+  | { type: "contractAccept"; kind: ContractKind }
+  | { type: "contractProgress"; kind: ContractKind; progress: number; goal: number }
+  | { type: "contractDone"; kind: ContractKind; credits: number; xp: number; insignes: number }
+  | { type: "contractAbandon"; kind: ContractKind }
+  | { type: "incident"; kind: IncidentKind; x: number; y: number }
+  | { type: "incidentEnd"; kind: IncidentKind; ok: boolean; credits: number }
+  | { type: "namedKill"; name: string; credits: number; insigne: boolean }
   | { type: "explode"; x: number; y: number; size: number; kind: "foe" | "player" | "drone" }
   | { type: "aggro"; id: number }
   | { type: "pickup"; kind: LootKind; value: number }
@@ -250,6 +302,9 @@ export interface GameState {
   burn: number;
   burnT: number;
   burnBy: FoeType | null;
+  /** In-flight incident under way, and flight time since the last roll. */
+  incident: Incident | null;
+  incidentT: number;
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -295,6 +350,9 @@ export const newProgress = (): Progress => ({
   gear: { weapon: 0, shield: 0, engine: 0, armor: 0 },
   drone: 0,
   droneSince: 0,
+  contract: null,
+  boardSeed: 0,
+  contractsDone: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -344,6 +402,8 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     burn: 0,
     burnT: 0,
     burnBy: null,
+    incident: null,
+    incidentT: 0,
     dockOnArrival: null,
     port: progress.home,
     order: null,

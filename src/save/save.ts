@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveData {
   v: number;
@@ -60,6 +60,11 @@ const MIGRATIONS: Migration[] = [
     const drone = typeof p.drone === "number" ? p.drone : 0;
     const droneSince = typeof p.droneSince === "number" ? p.droneSince : 0;
     return { ...raw, v: 4, progress: { ...p, drone, droneSince } };
+  },
+  // v4 → v5: station contracts.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    return { ...raw, v: 5, progress: { ...p, contract: null, boardSeed: 0, contractsDone: 0 } };
   },
 ];
 

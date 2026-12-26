@@ -4,6 +4,7 @@ import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/q
 import { ASH, BOOST, COMBAT, FOES, JUMP, PLAYER } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { visible } from "./combat.ts";
+import { contractDock } from "./contracts.ts";
 import { activeMission, missionDone, questEvent } from "./progress.ts";
 import { shipStats, type ShipStats } from "./ship.ts";
 import type { GameState, OrderType, Progress } from "./state.ts";
@@ -376,4 +377,5 @@ export function dockNow(s: GameState, id: StationId = s.port): void {
   s.events.push({ type: "docked" });
   const m = activeMission(s.progress);
   if (m?.kind === "dock" && m.station === id) questEvent(s, "dock", 1);
+  contractDock(s, id);
 }
