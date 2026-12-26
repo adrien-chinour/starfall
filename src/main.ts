@@ -1,4 +1,5 @@
 import { h, render } from "preact";
+import "./fonts.css";
 import "./style.css";
 import { Sound } from "./audio/audio.ts";
 import { VERSION } from "./data/version.ts";
