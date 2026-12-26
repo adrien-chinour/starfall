@@ -45,7 +45,8 @@ import { HIVE, KAPPA, RELAY, stationDef, VIGILANT } from "../data/quest.ts";
 import type { ShipId } from "../data/ships.ts";
 import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
-import { activeMission, beaconsLit, missionDone, relaysHeld } from "../game/progress.ts";
+import { beamsOf } from "../game/abyss.ts";
+import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
 import type { Foe, GameEvent, GameState } from "../game/state.ts";
@@ -56,8 +57,21 @@ import { shipMaterials } from "./kit.ts";
 import { buildCity, Traffic, type City } from "./lumen.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
+import {
+  animateRift,
+  Beams,
+  buildFragments,
+  buildPhare,
+  buildRifts,
+  buildWell,
+  type Fragment,
+  type Phare,
+  type Rift,
+  type Well,
+} from "./abyss.ts";
 import { buildFoeTemplates, buildPlayer, chitinTextures, type FoeModelKey, type ShipModel } from "./ships.ts";
 import {
+  abyssCrystal,
   buildHive,
   buildOutpost,
   buildPlanet,
@@ -161,6 +175,12 @@ export class View {
   private citadel: Citadel;
   private relays: LineRelay[];
   private nebulaFrontier = new Color(0x7a6a9a);
+  private nebulaAbyss = new Color(0x3e7280);
+  private phare: Phare;
+  private rifts: Rift[];
+  private fragments: Fragment[];
+  private well: Well;
+  private beams = new Beams();
   private ash: AshClouds | null = null;
   private nebulaBase = new Color(0x6e7a90);
   private nebulaAsh = new Color(0x9a7462);
@@ -307,6 +327,15 @@ export class View {
     this.scene.add(this.citadel.group);
     this.relays = buildLineRelays(this.glow, flame);
     for (const r of this.relays) this.scene.add(r.group);
+    this.phare = buildPhare(this.glow, flame);
+    this.scene.add(this.phare.group);
+    this.rifts = buildRifts(this.glow);
+    for (const r of this.rifts) this.scene.add(r.group);
+    this.fragments = buildFragments(this.glow);
+    for (const f of this.fragments) this.scene.add(f.group);
+    this.well = buildWell(abyssCrystal());
+    this.scene.add(this.well.group);
+    this.scene.add(this.beams.group);
     this.dust = debrisDust(900, 2400, 15);
     this.scene.add(this.dust);
 
@@ -623,8 +652,15 @@ export class View {
         case "bossPhase": {
           const q = s.foes.find((f) => f.id === e.id);
           if (!q) break;
-          // The queen pulses venom green, Varek forge orange, the Hurlant crimson.
-          const hue = q.type === "varek" ? 0xff8a2a : q.type === "hurlant" ? 0xff2d6f : 0xb8ff3a;
+          // The queen pulses venom green, Varek forge orange, the Hurlant crimson, the Watcher cyan.
+          const hue =
+            q.type === "varek"
+              ? 0xff8a2a
+              : q.type === "hurlant"
+                ? 0xff2d6f
+                : q.type === "watcher"
+                  ? 0x7af7ff
+                  : 0xb8ff3a;
           if (e.phase === 3) {
             const pop = q.type === "varek" ? 0xffb35a : 0xff5ad8;
             this.bursts.wave(q.x, q.y, q.type === "varek" ? 200 : 120, pop, 0.5);
@@ -645,6 +681,24 @@ export class View {
           break;
         case "unlock":
           this.bursts.wave(P.x, P.y, 160, 0x6dffb0, 1);
+          break;
+        case "blink":
+          this.sparks(e.x0, e.y0, 16, 0x9ff6ff, 120);
+          this.bursts.flash(e.x0, 8, e.y0, 70, 0x7af7ff, 0.25);
+          this.bursts.wave(e.x1, e.y1, 90, 0x7af7ff, 0.4);
+          this.bursts.flash(e.x1, 8, e.y1, 90, 0xe0ffff, 0.3);
+          break;
+        case "riftProbe":
+          this.bursts.wave(e.x, e.y, 520, 0xffd27a, 1.6);
+          this.bursts.flash(e.x, 40, e.y, 360, 0xfff0c0, 0.6, 4);
+          this.bursts.light(e.x, e.y, 0xffd27a, 5000, 0.8);
+          break;
+        case "fragment":
+          this.bursts.wave(e.x, e.y, 300, 0x7af7ff, 1.2);
+          this.bursts.flash(e.x, 30, e.y, 150, 0xbff8ff, 0.4, 2);
+          this.bursts.light(e.x, e.y, 0x7af7ff, 2500, 0.6);
+          this.sparks(e.x, e.y, 40, 0xe8ffff, 220);
+          this.shake(5);
           break;
         case "lineRelay":
           this.bursts.wave(e.x, e.y, 480, 0xffb74d, 1.6);
@@ -756,8 +810,18 @@ export class View {
   }
 
   private foeKey(f: Foe): FoeModelKey {
-    if (f.type === "queen" || f.type === "varek" || f.type === "pylon" || f.type === "hurlant" || f.type === "mine")
+    if (
+      f.type === "queen" ||
+      f.type === "varek" ||
+      f.type === "pylon" ||
+      f.type === "hurlant" ||
+      f.type === "mine" ||
+      f.type === "sentinel" ||
+      f.type === "watcher"
+    )
       return f.type;
+    if (f.type === "shard") return f.mode === 1 ? "splinter" : f.elite ? "shardElite" : "shard";
+    if (f.type === "wraith") return f.elite ? "wraithElite" : "wraith";
     if (f.type === "lancer") return f.elite ? "lancerElite" : "lancer";
     if (f.type === "bomber") return f.elite ? "bomberElite" : "bomber";
     if (f.type === "jammer") return f.elite ? "jammerElite" : "jammer";
@@ -780,7 +844,7 @@ export class View {
         const obj = new Group();
         const model = this.templates[key].root.clone();
         const fadeMats: Material[] = [];
-        if (f.type === "stalker" || f.type === "varek" || f.type === "mine")
+        if (f.type === "stalker" || f.type === "varek" || f.type === "mine" || f.type === "wraith")
           model.traverse((c) => {
             if (!(c instanceof Mesh) || c.name === "flame") return;
             const m = (c.material as Material).clone();
@@ -799,7 +863,8 @@ export class View {
             opacity: 0,
           }),
         );
-        hit.scale.setScalar(foeRadius(f) * 2.2);
+        // Capped: on the biggest bosses a full-size flash would veil the whole fight.
+        hit.scale.setScalar(Math.min(110, foeRadius(f) * 2.2));
         hit.position.y = 8;
         obj.add(hit);
         this.scene.add(obj);
@@ -826,16 +891,16 @@ export class View {
         v.obj.position.set(f.x, -4, f.y);
         v.obj.rotation.set(0, f.id * 1.7, 0);
         if (v.head) v.head.rotation.y = -f.a - f.id * 1.7;
-      } else if (f.type === "pylon") {
+      } else if (f.type === "pylon" || f.type === "sentinel") {
         v.obj.position.set(f.x, -6, f.y);
-        v.obj.rotation.set(0, -f.a, 0);
+        v.obj.rotation.set(0, f.type === "sentinel" ? -f.wander : -f.a, 0);
       } else if (f.type === "nest") {
         v.obj.position.set(f.x, -6, f.y);
         v.obj.rotation.set(0, -f.a, 0);
         const pulse = 1 + Math.sin(this.time * 2.2 + f.id) * 0.05;
         model.scale.set(v.base, v.base * pulse, v.base);
       } else {
-        const big = f.type === "queen" || f.type === "varek";
+        const big = f.type === "queen" || f.type === "varek" || f.type === "watcher";
         const hover = big ? Math.sin(this.time * 1.1) * 4 + 6 : Math.sin(this.time * 2 + f.id) * 1.5;
         v.obj.position.set(f.x, hover, f.y);
         v.obj.rotation.set(0, -f.a, 0);
@@ -844,7 +909,9 @@ export class View {
       (v.hit.material as SpriteMaterial).opacity = f.hitT / 0.12;
       if (v.fadeMats.length) {
         // A cloaked foe is a faint ripple; it shimmers back in when it shows itself.
-        v.fade += ((f.cloaked ? 0.06 : 1) - v.fade) * Math.min(1, 7 * dt);
+        // A wraith is always half there, flickering.
+        const full = f.type === "wraith" ? 0.62 + 0.12 * Math.sin(this.time * 7 + f.id) : 1;
+        v.fade += ((f.cloaked ? 0.06 : full) - v.fade) * Math.min(1, 7 * dt);
         const o = v.fade + (f.cloaked ? Math.sin(this.time * 9 + f.id) * 0.03 : 0);
         for (const m of v.fadeMats) m.opacity = o;
       }
@@ -1081,10 +1148,31 @@ export class View {
     });
     const far = clamp((Math.hypot(this.cam.x, this.cam.z) - 7200) / 2400, 0, 1);
     const frontier = clamp((Math.hypot(this.cam.x, this.cam.z) - 15000) / 2500, 0, 1);
+    const abyss = clamp((Math.hypot(this.cam.x, this.cam.z) - 25000) / 2500, 0, 1);
     (this.nebula.material as MeshBasicMaterial).color
       .copy(this.nebulaBase)
       .lerp(this.nebulaAsh, far)
-      .lerp(this.nebulaFrontier, frontier);
+      .lerp(this.nebulaFrontier, frontier)
+      .lerp(this.nebulaAbyss, abyss);
+    this.phare.beam.rotation.y += dt * 0.7;
+    this.phare.lamp.visible = Math.sin(this.time * 1.4) > -0.6;
+    const probed = riftsProbed(s.progress);
+    this.rifts.forEach((r, i) => {
+      const near = Math.hypot(r.group.position.x - this.cam.x, r.group.position.z - this.cam.z) < 3000;
+      r.group.visible = near;
+      if (near) animateRift(r, dt, i < probed);
+    });
+    const taken = fragmentsTaken(s.progress);
+    this.fragments.forEach((f, i) => {
+      f.group.visible = i >= taken;
+      f.core.rotation.y += dt * 0.8;
+      f.group.position.y = 6 + Math.sin(this.time * 1.6 + i) * 4;
+    });
+    this.well.veil.visible = !missionDone(s.progress, "5.5");
+    (this.well.veil.material as ShaderMaterial).uniforms.uTime.value = this.time;
+    const beams: { x: number; y: number; a: number; len: number; width: number }[] = [];
+    for (const f of s.foes) for (const b of beamsOf(f)) beams.push({ x: f.x, y: f.y, ...b });
+    this.beams.set(beams, this.time);
     this.citadel.ring.rotation.y += dt * 0.06;
     this.citadel.lights.forEach((l, i) => {
       if (i < 6) l.visible = Math.sin(this.time * 2.2 + i * 1.1) > -0.2;

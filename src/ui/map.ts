@@ -3,16 +3,20 @@ import {
   BEACONS,
   DESTINATIONS,
   FORGE,
+  FRAGMENTS,
   HIVE,
   HURLANT,
   LINE,
   MINEFIELDS,
   QUEST,
   RELAY,
+  RIFTS,
   STATIONS,
+  WELL,
 } from "../data/quest.ts";
+import { RIFT } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
-import { beaconsLit, currentChapter, missionDone, relaysHeld } from "../game/progress.ts";
+import { beaconsLit, currentChapter, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
 import { questTarget } from "../game/targets.ts";
@@ -20,7 +24,7 @@ import { COL, font, TAU } from "./draw.ts";
 
 /** Radius of the system shown by the map, in world units: the nebula shows once a Commandant may enter it. */
 export const mapRadius = (p: Progress): number =>
-  missionDone(p, "3.6") ? 26400 : p.level >= GRADES[4].level ? 16400 : 8600;
+  missionDone(p, "4.7") ? 38400 : missionDone(p, "3.6") ? 26400 : p.level >= GRADES[4].level ? 16400 : 8600;
 
 const HIVE_MISSION = QUEST.findIndex((q) => q.boss?.kind === "queen");
 
@@ -114,7 +118,13 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
     c.lineWidth = 1;
     c.strokeRect(X(x) - size / 2, Y(y) - size / 2, size, size);
   };
-  const stationColor = { origin: COL.cy, kappa: COL.ok, lumen: "#5ff2d6", citadel: "#ffb74d" } as const;
+  const stationColor = {
+    origin: COL.cy,
+    kappa: COL.ok,
+    lumen: "#5ff2d6",
+    citadel: "#ffb74d",
+    phare: "#9ff6ff",
+  } as const;
   for (const st of STATIONS) {
     const known = st.id === "origin" || pr.known[st.dest];
     if (!known) continue;
@@ -152,10 +162,33 @@ export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: numb
       c.stroke();
       c.setLineDash([]);
     }
-    if (missionDone(pr, "4.6")) {
+    if (missionDone(pr, "4.6") && !missionDone(pr, "4.7")) {
       square(HURLANT.x, HURLANT.y, 9, "#ff2d6f");
       label(HURLANT.x, HURLANT.y, "Mouillage du Hurlant", "#ff2d6f");
     }
+  }
+  if (currentChapter(pr) >= 5) {
+    const probed = riftsProbed(pr);
+    RIFTS.forEach((r, i) => {
+      c.strokeStyle = i < probed ? "rgba(255,210,122,.8)" : "rgba(122,247,255,.6)";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(X(r.x), Y(r.y), Math.max(4, RIFT.pull * sc), 0, TAU);
+      c.stroke();
+      c.fillStyle = "#000";
+      c.beginPath();
+      c.arc(X(r.x), Y(r.y), Math.max(2, RIFT.core * sc), 0, TAU);
+      c.fill();
+      label(r.x, r.y, `Faille ${i + 1}`, i < probed ? COL.gold : "#7af7ff", true);
+    });
+    const taken = fragmentsTaken(pr);
+    FRAGMENTS.forEach((f, i) => {
+      if (i < taken) return;
+      c.fillStyle = "#e8ffff";
+      c.fillRect(X(f.x) - 2, Y(f.y) - 2, 4, 4);
+    });
+    square(WELL.x, WELL.y, 9, "#7af7ff");
+    label(WELL.x, WELL.y, missionDone(pr, "5.5") ? "Le Puits" : "Le Puits · voilé", "#7af7ff");
   }
   if (pr.known.sigma) {
     square(RELAY.x, RELAY.y, 6, COL.mute);

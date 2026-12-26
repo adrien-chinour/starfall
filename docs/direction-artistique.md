@@ -62,7 +62,8 @@ Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au
 46 u, élites +30 %, « Croc » encore +25 %. Faucon 64 u (chasseur en flèche, tourelle double sur le dos), Bastion
 82 u (canonnière trapue, deux tourelles en tandem) ; chasseur furtif 40 u, frégate de la Rouille 100 u, Varek et
 le « Brasier » 130 u. Héron 96 u (croiseur d'escorte effilé, ailes à nacelles, trois tourelles sur l'échine) ;
-lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u.
+lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u. Léviathan 130 u (cuirassé large, nacelles de
+flanc, quatre tourelles, six réacteurs) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
 
 Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
 cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus
@@ -117,6 +118,19 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   fondu), « Hurlant » en dague à deux ponts de canons, passerelle surélevée et quille cramoisie. Traits cramoisis,
   torpilles plus longues et plus épaisses ; impulsion du brouilleur en onde rose ; éclair rouge quand une mine
   s'arme.
+- Abysse : le fond vire au bleu-vert sombre au-delà de 25 000 u ; rochers en grappes de cristaux sombres éclairés de
+  l'intérieur, mats pour ne pas briller.
+- Phare : plateforme hexagonale grise, jetée au sud, tour à lanterne dont le double faisceau jaune pâle tourne.
+- Failles : cœur noir cerclé de cyan, quatre anneaux qui tournent (cœur, sonde, attraction), poussière qui spirale
+  vers le centre ; feu doré au bord d'une faille sondée.
+- Fragments : cristal blanc qui tourne lentement, halo cyan et anneau.
+- Puits : cuvette sombre sous le plan de jeu, cerclée de flèches de cristal ; voile en dôme à ondes cyan tant que la
+  mission 5.5 n'est pas faite.
+- Entités de l'Abysse : livrée « abyss » obsidienne à liserés cyan, flammes cyan, élites à bandes magenta. Éclat en
+  étoile de cinq lames autour d'un cœur, spectre en lame à capuche à demi transparente qui scintille, sentinelle en
+  obélisque sur trépied, le Veilleur en œil de cristal dans une couronne de huit pétales, l'iris tourné vers le
+  joueur. Rayons en lames lumineuses cyan ; téléportation en éclat au départ et onde à l'arrivée. Les parties HDR du
+  Veilleur et ses rayons sont atténués, et l'éclat d'impact plafonné à 110 u, pour que le combat reste lisible.
 - Rayon de récupération : faisceau vert animé, anneau autour de l'épave, particules de ferraille aspirées vers le
   vaisseau.
 

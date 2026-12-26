@@ -1,5 +1,5 @@
 import type { Vec } from "../core/math.ts";
-import { BEACONS, FORGE, LINE } from "../data/quest.ts";
+import { BEACONS, FORGE, FRAGMENTS, LINE, RIFTS, WELL } from "../data/quest.ts";
 import { ZONES } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
 import { isWreck, salvageable } from "./salvage.ts";
@@ -34,6 +34,9 @@ export function questTarget(s: GameState): Vec | null {
   if (m.kind === "pylon") return liveSites(s, "pylon")[0] ?? FORGE;
   if (m.kind === "mine") return liveSites(s, "mine")[0] ?? null;
   if (m.kind === "hold") return LINE[s.progress.questProgress] ?? null;
+  if (m.kind === "probe") return RIFTS[s.progress.questProgress] ?? null;
+  if (m.kind === "fragment") return FRAGMENTS[s.progress.questProgress] ?? null;
+  if (m.kind === "sentinel") return liveSites(s, "sentinel")[0] ?? WELL;
   if (m.kind === "beacon") return BEACONS[s.progress.questProgress] ?? null;
   if (m.kind === "salvage") return nearestSalvage(s);
   const zone =
@@ -41,7 +44,9 @@ export function questTarget(s: GameState): Vec | null {
       ? 2
       : m.kind === "lancer" || m.kind === "jammer" || m.kind === "bomber"
         ? 3
-        : -1;
+        : m.kind === "shard" || m.kind === "wraith"
+          ? 4
+          : -1;
   if (zone >= 0) {
     // They hunt in their zone: point the way in until the ship gets there.
     const pl = s.player;

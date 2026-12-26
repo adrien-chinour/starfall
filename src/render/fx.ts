@@ -170,8 +170,9 @@ export class BoltField {
       this.o.updateMatrix();
       this.mesh.setMatrixAt(i, this.o.matrix);
       const legion = b.src === "lancer" || b.src === "bomber" || b.src === "hurlant" || b.src === "jammer";
+      const abyss = b.src === "shard" || b.src === "wraith" || b.src === "sentinel" || b.src === "watcher";
       this.c
-        .setHex(big ? 0xff2d6f : legion ? 0xff3d7f : b.hostile ? 0xff5a2a : 0x6fd8ff)
+        .setHex(big ? 0xff2d6f : legion ? 0xff3d7f : abyss ? 0xb0fbff : b.hostile ? 0xff5a2a : 0x6fd8ff)
         .multiplyScalar(big ? 5 : b.hostile ? 3.5 : 4);
       this.mesh.setColorAt(i, this.c);
     }

@@ -29,6 +29,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../core/rng.ts";
 import type { Rock } from "../game/world.ts";
 import { flameMaterial, Kit, shipMaterials, sym, type P2 } from "./kit.ts";
+import { crystalGeometry } from "./abyss.ts";
 import { makeNoise } from "./noise.ts";
 import { hullTextures, nebulaTexture, planetTexture, solarTexture } from "./textures.ts";
 
@@ -58,6 +59,18 @@ function rockGeometry(seed: number): BufferGeometry {
   g.setAttribute("color", new Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
   return g;
+}
+
+/** Crystals of the Abyss: dark glassy obsidian lit from within, matte enough not to flash. */
+export function abyssCrystal(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: 0x2a3848,
+    roughness: 0.7,
+    metalness: 0.2,
+    flatShading: true,
+    emissive: new Color(0x0a3a46),
+    emissiveIntensity: 0.45,
+  });
 }
 
 /** Hull fragments of the Fall: torn plates and ribs. */
@@ -128,19 +141,28 @@ export class RockField {
     const geos = [0, 1, 2, 3, 4, 5].map((i) => rockGeometry(100 + i * 17));
     const wgeos = [0, 1, 2].map((i) => wreckGeometry(300 + i * 29));
     const cgeos = [0, 1, 2].map((i) => rockGeometry(500 + i * 23));
+    const xgeos = [0, 1, 2].map((i) => crystalGeometry(900 + i * 31));
+    const crystalMat = abyssCrystal();
     const counts = new Map<string, number>();
     const key = (r: Rock) =>
-      r.kind === "wreck" ? `w${r.variant % 3}` : r.kind === "cinder" ? `c${r.variant % 3}` : `r${r.variant}`;
+      r.kind === "wreck"
+        ? `w${r.variant % 3}`
+        : r.kind === "cinder"
+          ? `c${r.variant % 3}`
+          : r.kind === "crystal"
+            ? `x${r.variant % 3}`
+            : `r${r.variant}`;
     const drawnElsewhere = (r: Rock) => r.kind === "vigilant" || r.kind === "forge";
     for (const r of rocks) if (!drawnElsewhere(r)) counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
     const lookup = new Map<string, number>();
     for (const [k, n] of counts) {
       const wreck = k[0] === "w";
       const cinder = k[0] === "c";
+      const crystal = k[0] === "x";
       const idx = Number(k.slice(1));
       const mesh = new InstancedMesh(
-        wreck ? wgeos[idx] : cinder ? cgeos[idx] : geos[idx],
-        wreck ? wreckMat : cinder ? cinderMat : rockMat,
+        wreck ? wgeos[idx] : cinder ? cgeos[idx] : crystal ? xgeos[idx] : geos[idx],
+        wreck ? wreckMat : cinder ? cinderMat : crystal ? crystalMat : rockMat,
         n,
       );
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);

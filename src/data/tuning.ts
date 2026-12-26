@@ -144,6 +144,68 @@ export const FOES = {
   },
   /** Proximity mine: hidden past `seen`, arms when the ship comes within `trigger`, then blows up. */
   mine: { hp: 18, seen: 260, trigger: 90, fuse: 0.7, blast: 150, damage: 7, radius: 12, xp: 6, aggro: 0, length: 26 },
+  /** Shard of the Abyss: a crystal that keeps its distance and fires twin bolts; it splits in two when broken. */
+  shard: {
+    hp: 60,
+    speed: 140,
+    keep: 230,
+    bolt: 3.4,
+    boltSpeed: 250,
+    cooldown: 1.7,
+    split: 2,
+    splinter: 0.35,
+    radius: 18,
+    xp: 14,
+    aggro: 420,
+    length: 40,
+  },
+  /** Wraith: drifts out of reach, then blinks next to the player and fires a quick burst. */
+  wraith: {
+    hp: 90,
+    speed: 90,
+    blink: 3.4,
+    near: 170,
+    far: 250,
+    windup: 0.45,
+    burst: 3,
+    bolt: 3.6,
+    boltSpeed: 330,
+    radius: 20,
+    xp: 22,
+    aggro: 480,
+    length: 56,
+  },
+  /** Sentinel of the Well: static, sweeps two beams around it and rings bolts now and then. */
+  sentinel: {
+    hp: 300,
+    beam: 520,
+    width: 22,
+    spin: 0.5,
+    dps: 2,
+    ring: 4.5,
+    bolt: 3,
+    boltSpeed: 180,
+    radius: 34,
+    xp: 40,
+    aggro: 720,
+    length: 80,
+  },
+  /** The Watcher: a crystal eye at the bottom of the Well. Beams, then gravity and shards, then blinks and spirals. */
+  watcher: {
+    hp: 900,
+    beam: 720,
+    width: 30,
+    dps: 2.5,
+    bolt: 3.4,
+    boltSpeed: 210,
+    pull: 1200,
+    accel: 75,
+    leash: 900,
+    radius: 90,
+    xp: 60,
+    aggro: 1300,
+    length: 260,
+  },
   /** Cruiser « Hurlant »: broadsides and torpedoes, then shields fed by jammers, then rings and a ram. */
   hurlant: {
     hp: 560,
@@ -162,6 +224,15 @@ export const FOES = {
 
 /** Mission 4.5: hold each relay of the line this long, within this radius, while the Black Fleet attacks. */
 export const HOLD = { radius: 320, time: 25, wave2: 12 } as const;
+
+/**
+ * Gravity rifts of the Abyss: inside `pull`, the ship is drawn toward the core (`accel` at the core, nothing at the
+ * edge); inside `core`, it burns (`burn` × foe scale per second). Mission 5.3 probes them within `probe` for `time`.
+ */
+export const RIFT = { pull: 900, core: 120, accel: 170, burn: 1.5, probe: 300, time: 8 } as const;
+
+/** Damage over time (beams, rift cores) is gathered and dealt in ticks, so that hits stay readable. */
+export const BURN_TICK = 0.4;
 
 /** Ash clouds of the nebula: inside one, the ship's lock range and the foes' detection both shrink. */
 export const ASH = { lock: 0.7, aggro: 0.7 } as const;
@@ -191,6 +262,7 @@ export const SITES = {
   nestRespawn: 300,
   pylonRespawn: 300,
   mineRespawn: 180,
+  sentinelRespawn: 300,
 } as const;
 
 export const WORLD = {

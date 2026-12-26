@@ -11,11 +11,15 @@ import {
   LINE,
   LUMEN,
   MINEFIELDS,
+  PHARE,
   PYLON_RING,
   RELAY,
+  RIFTS,
+  SENTINEL_RING,
   VIGILANT,
+  WELL,
 } from "../data/quest.ts";
-import { HOLD, WORLD } from "../data/tuning.ts";
+import { HOLD, RIFT, WORLD } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 
 export interface Rock {
@@ -23,7 +27,7 @@ export interface Rock {
   y: number;
   r: number;
   /** Visual kind; wrecks are hull fragments of the Fall, found past the first ring; cinders fill the nebula. */
-  kind: "rock" | "wreck" | "vigilant" | "cinder" | "forge";
+  kind: "rock" | "wreck" | "vigilant" | "cinder" | "forge" | "crystal";
   variant: number;
   rot: number;
   spin: number;
@@ -32,7 +36,7 @@ export interface Rock {
 
 /** A fixed hostile post: abandoned turret on a large wreck, swarm nest, or shield pylon of the Forge. */
 export interface Site {
-  kind: "turret" | "nest" | "pylon" | "mine";
+  kind: "turret" | "nest" | "pylon" | "mine" | "sentinel";
   x: number;
   y: number;
   /** Turrets guarding the Vigilant. */
@@ -77,6 +81,10 @@ const LATE_CLEAR: readonly [Vec, number][] = [
   [CITADEL, 900],
   ...LINE.map((p): [Vec, number] => [p, HOLD.radius + 60]),
   [HURLANT, 520],
+  [PHARE, 700],
+  ...DESTINATIONS.filter((d) => d.id === "phare").map((d): [Vec, number] => [d.at, 180]),
+  ...RIFTS.map((p): [Vec, number] => [p, RIFT.probe + 40]),
+  [WELL, SENTINEL_RING + 160],
 ];
 
 const lateBlocked = (x: number, y: number, r: number): boolean =>
@@ -194,6 +202,26 @@ function generateFrontier(seed: number, rocks: Rock[], sites: Site[]): void {
     }
 }
 
+/** The Abyss, from a fifth seed: dark crystal rocks, rare old wrecks, and the Well's three sentinels. */
+function generateAbyss(seed: number, rocks: Rock[], sites: Site[]): void {
+  const rng = mulberry32(seed + 4);
+  const lo = ZONES[4].inner + 150;
+  const hi = ZONES[4].outer - 150;
+  for (let i = 0; i < 340; i++) {
+    const p = ringPoint(rng, lo, hi);
+    const r = 12 + rng() * 54;
+    const kind = rng() < 0.15 ? "wreck" : "crystal";
+    if (!lateBlocked(p.x, p.y, r)) rocks.push(piece(rng, p.x, p.y, r, kind));
+  }
+  for (const b of [-2.0, 0.1, 2.2])
+    sites.push({
+      kind: "sentinel",
+      x: WELL.x + Math.cos(b) * SENTINEL_RING,
+      y: WELL.y + Math.sin(b) * SENTINEL_RING,
+      vigilant: false,
+    });
+}
+
 /**
  * The whole field: the original scatter, then the debris field's own content from a second seed, so that the
  * first ring never moves: clouds of debris, large hulks carrying turrets, the Vigilant, and swarm nests.
@@ -271,6 +299,7 @@ export function generateField(seed: number = WORLD.seed): Field {
   const posts = sites.filter((st) => !lateBlocked(st.x, st.y, 300));
   const clouds = generateNebula(seed, early, posts);
   generateFrontier(seed, early, posts);
+  generateAbyss(seed, early, posts);
 
   // Nothing may sit on a site.
   const kept = early.filter(
