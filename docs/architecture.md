@@ -30,6 +30,7 @@ src/
   input/     souris, toucher, clavier, manette → commandes
   ui/        HUD canvas, carte du système, écrans Preact, store des écrans
   audio/     sons procéduraux
+  design/    planche du système de design (design/index.html) : catalogue des modèles, visionneuse 3D
   main.ts    assemblage et boucle
 ```
 
@@ -58,7 +59,8 @@ soit l'écran ; le zoom du joueur (55 à 145 %) la divise. Elle suit le vaisseau
 vitesse, s'élargit pendant le saut quantique et tourne lentement autour de la station quand on est à quai (plus
 haut à la cité Lumen). Pendant un combat de boss, elle recule de 30 % et se centre entre le vaisseau et le boss.
 
-Rendu : environnement de reflets construit au chargement (PMREM), soleil directionnel, matériaux métalliques avec
+Rendu : environnement de reflets construit au chargement (PMREM), soleil directionnel (`render/lighting.ts`, partagé
+avec la planche de design), matériaux métalliques avec
 textures de tôles peintes par le code (`render/textures.ts`), parties lumineuses en couleurs HDR captées par le
 bloom (`UnrealBloomPass`, seuil 1,1 : seules les lumières HDR font un halo, pas les coques au soleil). Les plaques des
 coques sont assez mates (rugosité 0,66 à 0,72) : une plaque plate a une seule normale, et un reflet trop concentré

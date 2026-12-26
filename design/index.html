@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Starfall, système de design</title>
+    <meta
+      name="claude:search"
+      content="Système de design d'un jeu d'action-RPG spatial solo en vue de dessus, science-fiction sombre et réaliste. Une visionneuse 3D fait tourner chaque vaisseau, ennemi, station et élément de décor du jeu, rendus par son propre code ; un catalogue en miniatures, des gabarits comparés, la palette, les livrées de coque, la typographie, les composants d'interface et les galons de grade complètent la planche."
+    />
+    <link rel="icon" href="./favicon.svg" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="intro">
+        <p class="logo">STAR<span>FALL</span></p>
+        <h1>Système de design</h1>
+      </div>
+      <figure class="viewer">
+        <canvas id="view" aria-label="Visionneuse 3D du modèle choisi"></canvas>
+        <figcaption id="info">
+          <span class="fam" id="v-fam"></span>
+          <b id="v-name">Chargement</b>
+          <span id="v-note"></span>
+          <span class="dims" id="v-dims"></span>
+        </figcaption>
+        <div class="tools">
+          <button class="ghost" id="prev" aria-label="Modèle précédent">‹</button>
+          <button class="ghost" id="mode" aria-pressed="false">Vue de jeu</button>
+          <button class="ghost" id="elite" aria-pressed="false" hidden>Élite</button>
+          <button class="ghost" id="spin" aria-pressed="true">Rotation</button>
+          <button class="ghost" id="next" aria-label="Modèle suivant">›</button>
+        </div>
+        <p class="hint">Glisser pour tourner, molette ou pincement pour zoomer.</p>
+      </figure>
+      <div class="aside">
+        <p class="lead">
+          Tous les modèles 3D du jeu, construits par le code du jeu lui-même, et les règles visuelles qui les tiennent
+          ensemble : couleurs, livrées, lettres, composants et galons.
+        </p>
+        <p class="note" id="progress">Atelier : préparation des modèles…</p>
+      </div>
+    </header>
+
+    <nav class="scroll" aria-label="Sections">
+      <a href="#modeles">Modèles</a>
+      <a href="#gabarits">Gabarits</a>
+      <a href="#couleurs">Couleurs</a>
+      <a href="#livrees">Livrées</a>
+      <a href="#lettres">Typographie</a>
+      <a href="#composants">Composants</a>
+      <a href="#galons">Galons</a>
+    </nav>
+
+    <main>
+      <section id="modeles" class="band">
+        <div class="wrap">
+          <h2 class="ds">Modèles</h2>
+          <p class="sub">
+            Chaque miniature sort du même code que le jeu (<code>src/render</code>), sous la même lumière : soleil
+            chaud, appoint bleu, reflets d'un studio sombre et halo sur les seules lumières HDR. Touchez-en une pour
+            l'ouvrir dans la visionneuse.
+          </p>
+          <div id="families"></div>
+        </div>
+      </section>
+
+      <section id="gabarits" class="band alt">
+        <div class="wrap">
+          <h2 class="ds">Gabarits</h2>
+          <p class="sub">
+            Longueur mesurée sur les modèles, canons compris, flammes et halos exclus, en unités du jeu (u). Le Moucheron fait
+            près de 100 px sur un écran large au zoom de base.
+          </p>
+          <div id="sizes" class="sizes"><p class="note">Mesure après la préparation des modèles.</p></div>
+        </div>
+      </section>
+
+      <section id="couleurs" class="band">
+        <div class="wrap">
+          <h2 class="ds">Couleurs</h2>
+          <p class="sub">
+            Un espace presque noir, des panneaux sombres à liseré cyan. Le cyan désigne ce qui est à soi, le rouge
+            l'ennemi, l'or ce qui se gagne. Chaque fil d'activité a sa couleur, du panneau au repère sur la carte.
+          </p>
+          <div id="tokens"></div>
+        </div>
+      </section>
+
+      <section id="livrees" class="band alt">
+        <div class="wrap">
+          <h2 class="ds">Livrées</h2>
+          <p class="sub">
+            Les tôles sont peintes par le code (<code>src/render/textures.ts</code>) : panneaux, rivets, bandes et
+            salissures, puis une texture émissive pour les liserés. Voici un extrait de chaque livrée, avec sa couleur de
+            liseré et de bande.
+          </p>
+          <div id="liveries" class="liveries"></div>
+        </div>
+      </section>
+
+      <section id="lettres" class="band">
+        <div class="wrap type">
+          <h2 class="ds">Typographie</h2>
+          <div class="specimen">
+            <p class="r700">Rajdhani 700 · Décoller</p>
+            <p class="r600">Rajdhani 600 · Capitaine de frégate · 2 560 XP</p>
+            <p class="r500">Rajdhani 500 · Ceinture d'Origine · 3,4 k u</p>
+            <p class="note">Titres, HUD, chiffres et boutons : lettres techniques et serrées.</p>
+          </div>
+          <div class="specimen">
+            <p class="t600">Titillium Web 600 · Signal de détresse</p>
+            <p class="t400">
+              Titillium Web 400 · Premier vol, un relais muet, et la Rouille qui rôde autour de la station. Le texte
+              courant reste sous 70 caractères par ligne.
+            </p>
+            <p class="note">Texte courant, descriptions, aide.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="composants" class="band alt">
+        <div class="wrap">
+          <h2 class="ds">Composants</h2>
+          <p class="sub">
+            Les composants ci-dessous utilisent la feuille de style du jeu (<code>src/style.css</code>) et les fonctions
+            de dessin du HUD (<code>src/ui/draw.ts</code>), sans copie.
+          </p>
+          <div class="kit">
+            <div class="cell">
+              <p class="label">Boutons</p>
+              <div class="row left">
+                <button class="primary">Décoller</button>
+                <button>Acheter<small>1 200 crédits</small></button>
+                <button class="ghost">Son</button>
+                <button disabled>Niveau 16 requis</button>
+              </div>
+              <p class="label">Onglets</p>
+              <nav class="tabs">
+                <button class="on">Quai</button>
+                <button>Contrats</button>
+                <button>Chantier naval</button>
+                <button>Équipementier</button>
+              </nav>
+            </div>
+
+            <div class="panel">
+              <h3>Hangar</h3>
+              <p class="ship">Faucon<small>Chasseur</small></p>
+              <div class="stat"><span>Coque</span><b>420</b></div>
+              <div class="meter"><i style="width: 72%"></i></div>
+              <div class="stat"><span>Coque basse</span><b>96</b></div>
+              <div class="meter low"><i style="width: 22%"></i></div>
+              <div class="stat"><span>Dégâts</span><b>38<small class="ok"> +6</small></b></div>
+              <div class="stat"><span>Cadence</span><b>0,26 s<small class="bad"> −0,02</small></b></div>
+              <div class="stat"><span>Drone</span><b>3 / 5</b></div>
+              <div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+            </div>
+
+            <div class="cell">
+              <p class="label">Quête</p>
+              <ul class="quest">
+                <li class="done"><b>Relancer le relais Sigma</b><span>Terminée</span></li>
+                <li class="cur"><b>Remonter la piste de la Rouille</b><span>En cours · 2,4 k u</span></li>
+                <li class="locked"><b>Abattre Varek</b><span>Niveau 18 requis</span></li>
+              </ul>
+              <p class="notice">Coque critique : réparez au quai avant de repartir.</p>
+              <div class="code-box">
+                <span class="mute small">Code de récupération</span>
+                <span class="code">K7QF-2MXA</span>
+              </div>
+            </div>
+
+            <div class="cell">
+              <p class="label">HUD de vol</p>
+              <canvas id="hudspec" class="hud" width="360" height="150" aria-label="Cadre et jauges du HUD"></canvas>
+              <p class="label">Menu tactique</p>
+              <canvas id="tactic" class="hud" width="360" height="70" aria-label="Icônes orbite, approche, distance"></canvas>
+            </div>
+          </div>
+          <p class="note">Libellés d'exemple, repris des écrans du jeu.</p>
+        </div>
+      </section>
+
+      <section id="galons" class="band">
+        <div class="wrap">
+          <h2 class="ds">Galons de grade</h2>
+          <p class="sub">
+            Chevrons d'argent de Cadet à Lieutenant, galons d'or de Capitaine à Capitaine de vaisseau, étoiles sur fond
+            pourpre pour l'état-major, lauriers pour l'Amiral. Dessinés par <code>insignia()</code>, comme dans le HUD.
+          </p>
+          <div id="grades" class="grades"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="band alt">
+      <div class="wrap foot-grid">
+        <p>
+          Source : <code>design/index.html</code> et <code>src/design/</code>, construits par <code>vp run design</code>.
+          Règles écrites : <code>docs/direction-artistique.md</code>.
+        </p>
+        <p><a href="./fondations.html">Planche du jalon 0</a> : la première direction, en 2D, avec son prototype de vol.</p>
+      </div>
+    </footer>
+
+    <script type="module" src="../src/design/main.ts"></script>
+  </body>
+</html>

@@ -393,6 +393,61 @@ export function buildRelay(glowTex: Texture, flameTex: Texture): Relay {
   return { group: g, dish, status };
 }
 
+export interface PlanetDef {
+  name: string;
+  seed: number;
+  palette: [number, number, number][];
+  radius: number;
+  atmo: number;
+  /** Position far below the play plane, u. */
+  at: [number, number, number];
+}
+
+/** The three backdrop bodies of the system: blue gas giant, rust world and grey moon. */
+export const PLANETS: readonly PlanetDef[] = [
+  {
+    name: "Géante bleue",
+    seed: 3,
+    palette: [
+      [38, 60, 96],
+      [92, 132, 170],
+      [170, 196, 214],
+      [70, 98, 140],
+      [210, 196, 170],
+      [120, 150, 190],
+    ],
+    radius: 2000,
+    atmo: 0x6ab8ff,
+    at: [6200, -9000, -7400],
+  },
+  {
+    name: "Monde rouille",
+    seed: 9,
+    palette: [
+      [90, 40, 28],
+      [150, 80, 50],
+      [200, 140, 90],
+      [110, 56, 40],
+      [60, 30, 24],
+    ],
+    radius: 1500,
+    atmo: 0xff9a6a,
+    at: [-9000, -7000, 8200],
+  },
+  {
+    name: "Lune grise",
+    seed: 21,
+    palette: [
+      [90, 92, 98],
+      [140, 142, 148],
+      [70, 72, 78],
+    ],
+    radius: 420,
+    atmo: 0x9ab0c8,
+    at: [2600, -5200, -5600],
+  },
+];
+
 export interface Planet {
   group: Group;
   body: Mesh;

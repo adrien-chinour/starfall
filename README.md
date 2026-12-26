@@ -40,6 +40,9 @@ Statistiques de jeu anonymes (désactivables à l'écran titre) : `node server/s
 - [Architecture](docs/architecture.md) : stack, découpage, boucle, rendu, sauvegarde.
 - [Direction artistique](docs/direction-artistique.md) : couleurs, typographie, vaisseaux, décor, interface.
 - [Feuille de route](docs/feuille-de-route.md) : jalons jouables.
+- Système de design (`design/index.html`, code dans `src/design/`) : visionneuse 3D et catalogue de tous les modèles
+  du jeu, rendus par son propre code, avec la palette, les livrées, la typographie, les composants et les galons.
+  `vp run design` le construit dans `dist-design/`.
 - `design/fondations.html` : planche de design du jalon 0, avec le prototype de vol en 2D.
 
 ## Licences des ressources

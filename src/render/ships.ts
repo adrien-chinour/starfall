@@ -1016,6 +1016,19 @@ const chitinMats = (seed: number, elite: boolean) =>
     glass: 0x2a4a08,
   });
 
+/** Chitin of the queen's lair, dimmed on purpose: a backdrop, the queen and her swarm must read over it. */
+export function lairMaterials(): ReturnType<typeof shipMaterials> {
+  const mats = shipMaterials({
+    ...chitinTextures(181),
+    accent: 0x2a1a32,
+    glow: 0x3a6a12,
+    hot: 0x4a7a1a,
+    glass: 0x1a2a06,
+  });
+  for (const m of [mats.hull, mats.dark, mats.accent]) (m as MeshStandardMaterial).emissiveIntensity = 0.35;
+  return mats;
+}
+
 /** Swarm drone: insect-like body, swept wing blades, two acid eyes, a sting. */
 export function buildSwarm(flameTex: Texture, elite: boolean): ShipModel {
   const mats = chitinMats(elite ? 141 : 137, elite);

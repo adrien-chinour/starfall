@@ -8,6 +8,7 @@
     "build": "vp build",
     "preview": "vp preview",
     "serve": "node server/main.ts",
+    "design": "vp build design && cp design/fondations.html dist-design/",
     "qa": "vp check --deny-warnings && vp test"
   },
   "dependencies": {

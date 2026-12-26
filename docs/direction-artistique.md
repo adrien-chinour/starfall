@@ -1,7 +1,23 @@
 # Starfall — direction artistique
 
-Statut : **proposition à valider** (jalon 0, révisée le 2026-12-25). La planche visuelle et le prototype de vol sont
-en artefact privé : <https://claude.ai/artifact/CmD9ntUVqsP9jFwfXNfHHL> ; source : `design/fondations.html`.
+Statut : **proposition à valider** (jalon 0, révisée le 2026-12-26). Le système de design est en artefact privé :
+<https://claude.ai/artifact/CmD9ntUVqsP9jFwfXNfHHL>. Source : `design/index.html` et `src/design/`, construits par
+`vp run design` avec le code de rendu du jeu (mêmes constructeurs, mêmes lumières, même bloom) ; la planche 2D du
+jalon 0 reste à côté (`design/fondations.html`).
+
+## Système de design
+
+La page du système de design montre :
+
+- une visionneuse 3D : rotation, zoom, vue de jeu (de haut, inclinée comme la caméra), variante élite ;
+- le catalogue de tous les modèles, groupés par famille (vaisseaux du pilote, pirates et essaim, Rouille, Escadre
+  noire, Abysse, stations et structures, décor), en miniatures rendues au chargement ;
+- les gabarits : longueur de chaque vaisseau et ennemi, mesurée sur le modèle (canons compris, flammes et halos
+  exclus) ;
+- la palette, les livrées de coque peintes par le code, la typographie, les composants de `src/style.css` et du HUD
+  (`src/ui/draw.ts`), les galons de grade.
+
+Un modèle ajouté au jeu s'ajoute à la page par une ligne dans `src/design/catalogue.ts`.
 
 ## Intention
 
