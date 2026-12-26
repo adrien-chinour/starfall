@@ -426,87 +426,56 @@ function buildBastion(flameTex: Texture): ShipModel {
     "hull",
     1,
   );
-  // Wings: broad, swept back from the hull's flanks to the pods.
+  // Arms: two rounded wings rooted on the stern's flanks only, curving forward around the hull like a pair of
+  // hooks, a gap between them and the hull, their claws turned in toward the nose.
+  const cx = -4;
+  const a0 = (150 * Math.PI) / 180;
+  const a1 = (30 * Math.PI) / 180;
+  const at = (rx: number, ry: number, a: number): P2 => [cx + rx * Math.cos(a), ry * Math.sin(a)];
+  /** Band along the ellipse (58, 46), `out` to `out - w` from its edge, w tapering from w0 to w1. */
+  const band = (out: number, w0: number, w1: number, from: number, to: number, n = 16): P2[] => {
+    const outer: P2[] = [];
+    const inner: P2[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const a = from + (to - from) * t;
+      const w = w0 + (w1 - w0) * t;
+      outer.push(at(58 - out, 46 - out, a));
+      inner.push(at(58 - out - w, 46 - out - w, a));
+    }
+    return [...outer, ...inner.reverse()];
+  };
+  const arm = band(0, 20, 9, a0, a1);
+  k.pair([[-50, 9], ...arm.slice(0, 17), [49, 15], ...arm.slice(17)], 1.5, 4.4, "hull", 0.8);
+  k.pair(band(1.5, 4, 2.5, a0 + 0.04, a1 + 0.06), 6.5, 0.8, "dark", 0.3);
+  k.pair(band(8, 6, 3, a0 - 0.06, a1 + 0.25, 12), 6.3, 0.9, "dark", 0.3);
+  // Root spar and armour where each arm meets the hull.
   k.pair(
     [
-      [20, 11],
-      [-8, 56],
-      [-18, 62],
-      [-38, 62],
-      [-44, 13],
+      [-34, 10],
+      [-40, 22],
+      [-52, 22],
+      [-50, 10],
     ],
-    1.5,
-    3.6,
-    "hull",
-    0.8,
-  );
-  // Leading-edge armour and a trailing flap line.
-  k.pair(
-    [
-      [18, 13],
-      [-6, 54],
-      [-11, 56],
-      [10, 14],
-    ],
-    4.8,
-    1,
-    "accent",
-    0.3,
-  );
-  k.pair(
-    [
-      [-34, 18],
-      [-34, 56],
-      [-38, 58],
-      [-40, 18],
-    ],
-    4.6,
-    0.9,
-    "dark",
-    0.3,
-  );
-  // Bridge tower.
-  k.slab(
-    sym([
-      [8, 0],
-      [2, 5],
-      [-6, 5.5],
-      [-10, 0],
-    ]),
-    13.5,
-    5,
-    "dark",
-    0.6,
-  );
-  k.slab(
-    sym([
-      [7, 0],
-      [3, 3.6],
-      [-3, 3.8],
-      [-5, 0],
-    ]),
-    18.5,
+    6.4,
     1.4,
-    "glass",
-    0.5,
+    "accent",
+    0.4,
   );
   for (const s of [-1, 1]) {
-    // Wing lights, along the span.
+    // Lights along each arm, and a forward gun in each claw.
     for (let i = 0; i < 4; i++) {
-      const y = 20 + i * 9;
-      const x = -16 - i * 3.6;
-      k.box(x - 2.5, x + 2.5, s * y, 2.6, 5.1, 0.5, "glow");
+      const [x, y] = at(46, 34, a0 - 0.45 - i * 0.26);
+      k.box(x - 1.4, x + 1.4, s * y, 2.6, 7, 0.5, "glow");
     }
     k.box(-30, 16, s * 11, 2, 12.5, 1, "accent");
-    // Wingtip pods: a long nacelle, a short gun barrel forward, an engine aft.
-    k.tube(-40, -4, s * 62, 4, 4.2, "dark", 12);
-    k.tube(-4, 8, s * 62, 4, 1.4, "metal", 8);
-    k.engine(-50, -40, s * 62, 4, 3.8);
+    k.tube(30, 41, s * 20, 4.5, 2.6, "dark", 10);
+    k.tube(40, 54, s * 20, 4.5, 1.2, "metal", 8);
     k.engine(-57, -40, s * 7, 5, 5);
-    k.engine(-55, -42, s * 19, 4, 4);
+    k.engine(-56, -42, s * 18, 4, 4);
   }
-  k.ball(-30, -67, 4, 1.6, "red");
-  k.ball(-30, 67, 4, 1.6, "green");
+  k.ball(48, -16, 5.5, 1.4, "red");
+  k.ball(48, 16, 5.5, 1.4, "green");
   k.ball(-48, 0, 13.5, 1.1, "glow");
   const flame = flameMaterial(flameTex, 0x6fd0ff);
   const scale = shipClass("bastion").length / 100;
@@ -517,7 +486,7 @@ function buildBastion(flameTex: Texture): ShipModel {
     root.add(t);
     return t;
   });
-  return { root, turret: turrets[0], turrets, shield: [52, 18, 70] };
+  return { root, turret: turrets[0], turrets, shield: [52, 18, 56] };
 }
 
 /** Héron: a long escort cruiser, a narrow prow, swept wings with sponsons, three turrets on the spine. */
