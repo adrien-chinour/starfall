@@ -141,6 +141,8 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Panneaux : dégradé sombre, bordure fine, en-tête marqué d'un trait cyan lumineux à gauche.
 - Jauges : fond très sombre, remplissage en dégradé, halo pour le bouclier.
 - HUD de vol : cadres translucides avec coins cyan, minicarte circulaire ; galons du grade à gauche de la barre d'XP.
+  Au-delà d'un écran de 1 280 × 760, les panneaux grandissent avec l'écran (×1,4 en 1080p, ×2 au plus) ; les
+  repères posés sur le monde (pointeurs, menu tactique, chiffres de dégâts) gardent leur taille.
 - Galons de grade : écusson sombre en pointe, chevrons d'argent (Cadet à Lieutenant), galons d'or (Capitaine à
   Capitaine de vaisseau), étoiles d'or sur fond pourpre sombre pour l'état-major, lauriers pour l'Amiral.
 - Promotion : bannière centrale dorée, galons en grand, nom du grade et ce qu'il débloque.
@@ -155,8 +157,12 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Minerais : ferrite gris acier, cendrite orangée (#ff9a5c), iridium bleu pâle (#9fd0ff), abyssite turquoise ; le
   laser minier, ses étincelles et le « +N » prennent la couleur du minerai.
 - Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
-  grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats, Atelier (et chantier, équipementier dans
-  une cité).
+  grade, quête). En-tête sur une ligne : nom de la station, crédits et insignes, bouton « Décoller » (sur téléphone,
+  le porte-monnaie passe sous le nom) ; onglets Quai, Contrats, Atelier (et chantier, équipementier dans une cité)
+  sur une seule rangée, qui défile de côté sur téléphone. Contrats : le tableau d'un côté, les journalières de
+  l'autre ; Atelier : commande et Mk V en haut, les quatre consommables en cartes sur une rangée ; Équipementier :
+  les quatre emplacements sur une rangée. Sur un écran d'au moins 1 600 × 880, les écrans s'agrandissent (×1,25,
+  ×1,6 à partir de 2 200 × 1 250).
 - Boss errants en rouge (#ff6e6e) : repère, marque de carte ; le modèle d'élite agrandi 1,6 fois, avec la barre de
   boss en haut de l'écran.
 - Contrats en violet (#c39bff), incidents en orange (#ffab40), quête en or : chacun a son panneau sous la quête (un

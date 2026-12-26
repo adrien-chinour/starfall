@@ -169,6 +169,9 @@ const QUEST_END = [
   "Le Veilleur s'éteint : ce qui est tombé ne se relèvera pas. L'espace est à vous.",
 ];
 
+/** Size of the HUD panels: 1 up to a 1280 × 760 screen, then with the screen, up to twice as large. */
+export const hudScale = (W: number, H: number): number => Math.min(2, Math.max(1, Math.min(W / 1280, H / 760)));
+
 export class Hud {
   private floaters: Floater[] = [];
   private banners: Banner[] = [];
@@ -331,17 +334,32 @@ export class Hud {
     const compact = W < 600 || H < 460;
     if (P.docked) return;
     const alive = P.dead <= 0;
+    // Marks tied to the world stay in screen pixels; the panels grow with large screens, so that they do not shrink
+    // into the corners of a 1080p or 1440p display.
     if (alive) this.drawWorldMarks(c, s, view, ui, W, H);
     this.drawFloaters(c, view, dt);
-    this.drawPanels(c, s, W, H, compact, ui);
-    this.drawBoss(c, s, W, compact);
+    if (alive) this.drawMenu(c, s, view, ui, dt);
+    const k = compact ? 1 : hudScale(W, H);
+    const w = W / k;
+    const h = H / k;
+    const first = ui.buttons.length;
+    c.save();
+    c.scale(k, k);
+    this.drawPanels(c, s, w, h, compact, ui);
+    this.drawBoss(c, s, w, compact);
     if (alive) {
-      this.drawMenu(c, s, view, ui, dt);
-      this.drawNav(c, s, ui, W, H, compact);
-      const end = this.drawItems(c, s, ui, H, compact);
-      this.drawAction(c, s, ui, W, H, end);
+      this.drawNav(c, s, ui, w, h, compact);
+      const end = this.drawItems(c, s, ui, h, compact);
+      this.drawAction(c, s, ui, w, h, end);
     }
-    this.drawBanners(c, W, H, dt);
+    this.drawBanners(c, w, h, dt);
+    c.restore();
+    for (const b of ui.buttons.slice(first)) {
+      b.x *= k;
+      b.y *= k;
+      b.w *= k;
+      b.h *= k;
+    }
     if (!alive) {
       c.textAlign = "center";
       c.fillStyle = COL.foe;
