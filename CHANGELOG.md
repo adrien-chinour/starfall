@@ -4,6 +4,17 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
 section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
 
+## À venir
+
+- Les cités exposent les vaisseaux qu'on peut piloter : à Lumen, un vaisseau sur une piste éclairée au bout de chaque
+  bras d'amarrage et un Léviathan doré avec ses drones dans le hall du chantier ; à la Citadelle, trois pistes au pied
+  du bastion. Sous chacun, une étiquette dit ce qu'il faut pour l'avoir : grade, insignes et prix.
+- La flèche de Lumen s'élève au-dessus du plan de vol, et les tours du marché gagnent gradins, dômes de verre,
+  passerelles et fenêtres.
+- Au premier plan, entre la caméra et le vaisseau : affiches holographiques du chantier, portiques sur l'approche des
+  deux cités, vaisseaux et convoi de cargos qui croisent en altitude, poussière lumineuse. Tout s'efface en passant
+  au-dessus du vaisseau.
+
 ## 0.11.0 · 2026-12-26 · Confort sur téléphone
 
 - Le jeu s'installe comme une application : bouton « Installer le jeu » à l'écran titre (Android, ordinateur), ou

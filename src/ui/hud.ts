@@ -30,6 +30,9 @@ import { lastArchive, openSites, siteFuzz, siteGuess, siteSpec } from "../game/e
 import { questTarget } from "../game/targets.ts";
 import { EXPLORE, SITES_KINDS } from "../data/exploration.ts";
 import { rockRadius } from "../game/world.ts";
+import { SHOWCASE } from "../data/showcase.ts";
+import { shipClass } from "../data/ships.ts";
+import { canBuyShip } from "../game/ship.ts";
 import type { View } from "../render/view.ts";
 import { bar, COL, fitText, fmtDist, font, frame, insignia, tacticIcon, TAU } from "./draw.ts";
 
@@ -462,6 +465,41 @@ export class Hud {
     }
   }
 
+  /**
+   * Labels under the ships on show in the cities, within 1 100 u: the class, and what it takes to fly one (on board,
+   * in the hangar, for sale now, or the grade and insignia it asks).
+   */
+  private drawShowcase(c: CanvasRenderingContext2D, s: GameState, view: View, W: number, H: number): void {
+    const P = s.player;
+    const p = s.progress;
+    for (const sc of SHOWCASE) {
+      const at = stationDef(sc.station).at;
+      const x = at.x + sc.at.x;
+      const y = at.y + sc.at.y;
+      const d = Math.hypot(x - P.x, y - P.y);
+      if (d > 1100) continue;
+      const cls = shipClass(sc.ship);
+      const q = view.project(x, y, sc.h);
+      if (!q.on || q.x < 0 || q.x > W || q.y < 0 || q.y > H) continue;
+      const ly = q.y + cls.length * 0.42 * view.scale + 14;
+      let status: string;
+      let col: string;
+      if (p.ship === sc.ship) [status, col] = ["À bord", COL.cy];
+      else if (p.ships.includes(sc.ship)) [status, col] = ["Au hangar", COL.cy];
+      else if (canBuyShip(p, sc.ship).ok)
+        [status, col] = [`En vente · ${cls.insignes} insignes · ${cls.credits.toLocaleString("fr-FR")} cr`, COL.gold];
+      else [status, col] = [`${GRADES[cls.grade].name} · ${cls.insignes} insignes`, COL.mute];
+      c.save();
+      c.globalAlpha = Math.min(1, (1100 - d) / 300);
+      c.textAlign = "center";
+      c.fillStyle = sc.gold ? COL.gold : COL.ink;
+      fitText(c, sc.gold ? `${cls.name} · livrée dorée` : `${cls.name} · ${cls.role}`, q.x, ly, 220, 12, 700);
+      c.fillStyle = col;
+      fitText(c, status, q.x, ly + 15, 240, 11, 600);
+      c.restore();
+    }
+  }
+
   private drawWorldMarks(
     c: CanvasRenderingContext2D,
     s: GameState,
@@ -472,6 +510,7 @@ export class Hud {
   ): void {
     const P = s.player;
     const k = view.scale;
+    this.drawShowcase(c, s, view, W, H);
     for (const f of s.foes) {
       if (f.cloaked) continue;
       const p = view.project(f.x, f.y);

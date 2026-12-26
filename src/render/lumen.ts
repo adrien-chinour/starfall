@@ -42,7 +42,7 @@ function light(glow: Texture, color: number, size: number): Sprite {
   return s;
 }
 
-const lumenMats = (seed: number, windows = false): ShipMaterials =>
+export const lumenMats = (seed: number, windows = false): ShipMaterials =>
   shipMaterials({
     ...hullTextures(
       "lumen",
@@ -69,10 +69,128 @@ const lumenMats = (seed: number, windows = false): ShipMaterials =>
     glass: 0x1a8a9a,
   });
 
+/**
+ * A tower of the Lumen market, on the market deck (kit units): stepped block, hexagonal glass shaft, twin slabs with
+ * a sky bridge, or squat landing tower. Every kind carries lit window bands and a roof feature, so that the top-down
+ * camera never sees a bare box. All parts merge into the city's few meshes: no extra draw call.
+ */
+function tower(k: Kit, x: number, y: number, w: number, h: number, r: () => number): void {
+  const z = -6.6;
+  // Small lights only: window bands are glass, so that the market does not bloom into one glare.
+  const lit = r() < 0.65 ? "hot" : "glow";
+  const kind = Math.floor(r() * 4);
+  if (kind === 0) {
+    // Stepped block: three setbacks, a band of windows under each, an antenna on the last.
+    const h1 = h * 0.5;
+    const h2 = h * 0.3;
+    k.box(x - w / 2, x + w / 2, y, w, z, h1, "dark");
+    k.box(x - w * 0.53, x + w * 0.53, y, w * 1.06, z + h1 * 0.55, 0.22, "glass");
+    k.box(x - w * 0.36, x + w * 0.36, y, w * 0.72, z + h1, h2, "hull");
+    k.box(x - w * 0.39, x + w * 0.39, y, w * 0.78, z + h1 + h2 * 0.5, 0.18, "glass");
+    k.box(x - w * 0.22, x + w * 0.22, y, w * 0.44, z + h1 + h2, h - h1 - h2, "glass");
+    k.post(x + w * 0.1, y, z + h, 1.8, 0.07, "metal", 4);
+    k.ball(x + w * 0.1, y, z + h + 1.85, 0.2, lit);
+  } else if (kind === 1) {
+    // Hexagonal tower: a dark plinth, a tapering glass shaft ringed with metal, a dome.
+    const hp = h * 0.3;
+    k.post(x, y, z, hp, w * 0.58, "dark", 6, w * 0.52);
+    k.post(x, y, z + hp, h - hp, w * 0.42, "glass", 6, w * 0.3);
+    for (let j = 1; j <= 3; j++) {
+      const t = j / 4;
+      k.ring(x, y, z + hp + (h - hp) * t, w * (0.42 - 0.12 * t) + 0.04, 0.07, "metal", 6);
+    }
+    k.ball(x, y, z + h, w * 0.3, "accent", 0.55);
+    k.post(x, y, z + h + w * 0.14, 1.2, 0.06, "metal", 4);
+  } else if (kind === 2) {
+    // Twin slabs, unequal, joined by a glass sky bridge; a light on each roof.
+    const s = w * 0.28;
+    for (const o of [-1, 1]) {
+      const th = h * (o > 0 ? 1 : 0.8);
+      k.box(x + o * s - w * 0.17, x + o * s + w * 0.17, y, w * 0.85, z, th, o > 0 ? "hull" : "accent");
+      k.box(x + o * s - w * 0.19, x + o * s + w * 0.19, y, w * 0.88, z + th * 0.35, 0.16, "glass");
+      k.box(x + o * s - w * 0.19, x + o * s + w * 0.19, y, w * 0.88, z + th * 0.7, 0.16, "glass");
+      k.ball(x + o * s, y, z + th + 0.15, 0.22, lit);
+    }
+    k.box(x - s, x + s, y, w * 0.32, z + h * 0.55, 0.45, "glass");
+  } else {
+    // Landing tower: a squat octagon, a band of windows, a pad on the roof with its beacon.
+    const hh = Math.max(1.6, h * 0.5);
+    k.post(x, y, z, hh, w * 0.5, "dark", 8, w * 0.44);
+    k.post(x, y, z + hh * 0.55, 0.24, w * 0.49, "glass", 8, w * 0.48);
+    k.post(x, y, z + hh, 0.28, w * 0.64, "metal", 8);
+    k.ring(x, y, z + hh + 0.3, w * 0.48, 0.06, "accent", 24);
+    k.ball(x, y, z + hh + 0.32, 0.26, lit, 0.5);
+  }
+}
+
 export interface City {
   group: Group;
   rings: Object3D[];
   lights: Sprite[];
+  /** The spire, rising unsquashed above the flight plane toward the camera; its materials fade over the ship. */
+  spire: { group: Group; mats: Material[]; crown: SpriteMaterial; at: { x: number; y: number } };
+}
+
+/** Height of the market deck's top, world u: the spire stands on it. */
+const DECK_TOP = -6.6 * U * SQUASH - 12 * 8;
+
+/**
+ * The spire of Lumen: a drum, four decks ringed with glass, a ribbed shaft, an observation halo and a needle. Unlike
+ * the rest of the city it is not squashed: it rises some 200 u above the flight plane, into the foreground, so that
+ * it slides against the city as the camera moves. The view fades it when the ship passes under it.
+ */
+function buildSpire(glow: Texture, flame: Material): City["spire"] {
+  const mats = lumenMats(305, true);
+  const k = new Kit();
+  k.post(0, 0, 0, 3, 11, "dark", 32, 10);
+  k.ring(0, 0, 3, 10.1, 0.25, "accent", 64);
+  for (let i = 0; i < 4; i++) {
+    const z = 3 + i * 2.4;
+    const r = 9 - i * 1.7;
+    k.post(0, 0, z, 2, r, i % 2 ? "accent" : "hull", 28, r - 0.6);
+    k.ring(0, 0, z + 2, r - 0.55, 0.18, i % 2 ? "glass" : "metal", 48);
+    // Four buttresses down each deck: they break the round silhouette from above.
+    for (let j = 0; j < 4; j++) {
+      const a = (j / 4) * TAU + i * 0.4;
+      k.slab(
+        rotate(
+          [
+            [r - 0.8, -0.4],
+            [r + 0.5, -0.4],
+            [r + 0.5, 0.4],
+            [r - 0.8, 0.4],
+          ],
+          a,
+        ),
+        z,
+        2.1,
+        "metal",
+        0.1,
+      );
+    }
+  }
+  k.post(0, 0, 12.2, 6.5, 2.2, "metal", 16, 1.5);
+  for (const z of [13.6, 15.1, 16.6]) k.ring(0, 0, z, 2.2 - (z - 12.2) * 0.1, 0.14, "glass", 24);
+  k.post(0, 0, 18.7, 0.45, 4.6, "glass", 40);
+  k.ring(0, 0, 19, 4.7, 0.16, "glow", 64);
+  for (let j = 0; j < 6; j++) {
+    const a = (j / 6) * TAU;
+    k.ball(Math.cos(a) * 4.7, Math.sin(a) * 4.7, 19.1, 0.35, "hot");
+  }
+  k.post(0, 0, 19.15, 3.2, 0.45, "metal", 8, 0.08);
+  k.ball(0, 0, 22.4, 0.5, "glow");
+  const group = new Group();
+  const body = k.build(mats, flame, U);
+  group.add(body);
+  const crown = light(glow, 0x5ff2d6, 160);
+  crown.position.set(0, 22.6 * U, 0);
+  group.add(crown);
+  group.position.set(LUMEN.x, DECK_TOP, LUMEN.y);
+  const list: Material[] = [];
+  body.traverse((c) => {
+    if (c instanceof Mesh && !list.includes(c.material as Material)) list.push(c.material as Material);
+  });
+  return { group, mats: list, crown: crown.material, at: LUMEN };
 }
 
 /**
@@ -84,16 +202,13 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
   const flame = flameMaterial(flameTex, 0x5ff2d6);
   const g = new Group();
   const k = new Kit();
-  // Central spire.
+  // Foot of the spire, under the market deck; the spire itself is built apart, unsquashed (buildSpire).
   k.post(0, 0, -14, 10, 15, "dark", 24, 13);
-  for (let i = 0; i < 6; i++)
-    k.post(0, 0, -4 + i * 3.2, 2.8, 12 - i * 1.4, i % 2 ? "hull" : "accent", 20, 11 - i * 1.4);
-  k.post(0, 0, 15, 8, 2.2, "metal", 10, 1);
-  k.ball(0, 0, 24, 2.4, "glow");
   // Market platform: an octagon of towers.
   const oct: P2[] = Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * TAU) * 24, Math.sin((i / 8) * TAU) * 24]);
   k.slab(oct, -9, 2.4, "dark", 0.6);
   const rng = mulberry32(17);
+  const style = mulberry32(91);
   for (let i = 0; i < 40; i++) {
     const a = rng() * TAU;
     const d = 15 + rng() * 8;
@@ -101,8 +216,9 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
     const y = Math.sin(a) * d;
     const w = 1.6 + rng() * 2.2;
     const h = 2 + rng() * 9;
-    k.box(x - w / 2, x + w / 2, y, w * (0.8 + rng() * 0.6), -6.6, h, rng() < 0.25 ? "accent" : "hull");
-    if (rng() < 0.5) k.ball(x, y, -6.6 + h + 0.4, 0.35, rng() < 0.5 ? "glow" : "hot");
+    rng();
+    rng();
+    tower(k, x, y, w, h, style);
   }
   // Docking arms out to the outer ring.
   for (let i = 0; i < 8; i++) {
@@ -229,21 +345,17 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
       g.add(l);
       lights.push(l);
     }
-  const crown = light(glow, 0x5ff2d6, 260);
-  crown.position.set(0, 26 * U, 0);
-  g.add(crown);
-  lights.push(crown);
   // Sprites keep their round shape under the squashed group.
   for (const l of lights) l.scale.y /= SQUASH;
   g.scale.y = SQUASH;
   g.position.set(LUMEN.x, -12 * 8, LUMEN.y);
-  return { group: g, rings: [ring, outer], lights };
+  return { group: g, rings: [ring, outer], lights, spire: buildSpire(glow, flame) };
 }
 
-type Hull = "freighter" | "shuttle" | "patrol";
+export type Hull = "freighter" | "shuttle" | "patrol";
 
 /** Friendly ships of the city: long freighters, small shuttles, patrol fighters. Drawn only, never simulated. */
-function trafficModel(kind: Hull, mats: ShipMaterials, flame: Material): Group {
+export function trafficModel(kind: Hull, mats: ShipMaterials, flame: Material): Group {
   const k = new Kit();
   if (kind === "freighter") {
     k.slab(
@@ -408,11 +520,10 @@ export class Traffic {
       ["patrol", orbit(R + 440, -0.1, 3.62, R + 640)],
       ["patrol", orbit(R + 700, 0.08, 5.2)],
     ];
-    // Each docking arm: a ship moored at its tip, and a shuttle coming and going.
+    // Each docking arm: a shuttle coming and going. The ships moored at the tips are the showroom's
+    // (render/showroom.ts, data/showcase.ts): the pilot's own classes.
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + TAU / 16;
-      const tip = out(a, R + 70);
-      specs.push([i % 3 === 0 ? "freighter" : i % 3 === 1 ? "shuttle" : "patrol", () => tip, a + Math.PI / 2]);
       specs.push(["shuttle", lane(a + 0.12, R + 40, R + 900 + (i % 3) * 250, 50 + i * 7, i * 0.13)]);
     }
     for (const [kind, at, heading] of specs) {

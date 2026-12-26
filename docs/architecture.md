@@ -163,8 +163,13 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 - Carte : `ui/map.ts` dessine à travers une vue (`MapView` : centre et zoom), bornée par `clampMapView` ; l'écran
   `MapScreen` la déplace au glisser, la zoome au pincement, à la molette et aux boutons.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
-- `render/lumen.ts` construit la cité Lumen et son trafic décoratif (onze vaisseaux sur des trajets fixes, dessinés
-  à moins de 2 600 u), `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
+- `render/lumen.ts` construit la cité Lumen et son trafic décoratif (vingt-huit vaisseaux sur des trajets fixes,
+  dessinés à moins de 3 200 u de la caméra) ; sa flèche est un groupe à part, non écrasé, qui monte au-dessus du plan
+  de vol. `render/showroom.ts` dessine la vitrine des deux cités à chantier naval, à moins de 3 600 u : vaisseaux
+  exposés (table `data/showcase.ts`, étiquettes dans `ui/hud.ts`), hall du chantier, affiches, portiques, trafic en
+  altitude et poussière. Tout ce qui flotte entre la caméra et le plan, flèche comprise, s'efface au-dessus du vaisseau
+  du joueur (`coverFade` : le point où le rayon de la caméra qui passe par l'objet touche le plan, comparé à la
+  position du vaisseau). `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
   Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3, `render/frontier.ts` la Citadelle et les relais,
   `render/legion.ts` l'Escadre noire du chapitre 4, `render/abyss.ts` le Phare, les failles, les fragments, le Puits,
   les rayons et les entités du chapitre 5, `render/incidents.ts` le cargo en détresse, la cache et le point de relevé, `render/exploration.ts` les sondes et les
