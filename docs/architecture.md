@@ -163,7 +163,11 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 Image Docker (`Dockerfile`) : build Vite+, puis `node:24-alpine` qui lance `server/main.ts` sur le port 3000, en
 utilisateur `node`, avec le volume `/data` pour la base et ses copies. Cache long sur `assets/` (noms hachés), aucun
 cache sur `index.html`. Déployé par Coolify, projet Starfall, sur <https://starfall.chinour.fr> ; contrôle de santé
-`/api/health`.
+`/api/health`. L'image construit aussi le système de design (`dist/design/`, servi sous `/design/`).
+
+Intégration et livraison (`.github/workflows/`) : `ci` sur chaque PR et sur `main` (qualité, builds, image Docker
+construite depuis le même contexte que Coolify, lint) ; `deploy` à la publication d'une release `vX.Y.Z` dont le
+commit est la tête de `main` : appel à l'API de déploiement de Coolify, puis attente de la version sur le site.
 
 ## À valider
 
