@@ -389,18 +389,22 @@ function buildFaucon(flameTex: Texture): ShipModel {
   return { root, turret, turrets: [turret], shield: [40, 15, 36] };
 }
 
-/** Bastion, gunboat: armoured slab hull, flank sponsons, two turrets fore and aft, four engines. */
+/**
+ * Bastion, gunboat: an armoured hull between two round wings welded to its flanks from the stern to past midships,
+ * each carried forward by an armed mandible (rounded outside, straight inside), two turrets fore and aft, four engines.
+ */
 function buildBastion(flameTex: Texture): ShipModel {
   const mats = playerMats();
   const k = new Kit();
+  // Hull: narrower than the wings, a raised armoured deck on top.
   k.slab(
     sym([
       [50, 0],
-      [44, 8],
-      [30, 14],
-      [-36, 17],
-      [-48, 14],
-      [-52, 9],
+      [44, 7],
+      [30, 11],
+      [-36, 13],
+      [-48, 11],
+      [-52, 7],
       [-52, 0],
     ]),
     0,
@@ -411,10 +415,10 @@ function buildBastion(flameTex: Texture): ShipModel {
   k.slab(
     sym([
       [42, 0],
-      [34, 9],
-      [18, 12],
-      [-38, 13],
-      [-46, 10],
+      [34, 8],
+      [18, 10],
+      [-38, 10],
+      [-46, 8],
       [-48, 0],
     ]),
     7.5,
@@ -422,62 +426,91 @@ function buildBastion(flameTex: Texture): ShipModel {
     "hull",
     1,
   );
+  // Wings: a round body on each side, welded to the hull's flank from the stern to past midships, carried forward
+  // by a straight mandible parallel to the hull, a slot between mandible and prow.
+  const at = (r: number, deg: number): P2 => [
+    -12 + r * Math.cos((deg * Math.PI) / 180),
+    r * Math.sin((deg * Math.PI) / 180),
+  ];
+  /** Band of the wing's round body, from radius r0 out to r1, between two angles in degrees. */
+  const ring = (r0: number, r1: number, from: number, to: number, n = 14): P2[] => {
+    const outer: P2[] = [];
+    const inner: P2[] = [];
+    for (let i = 0; i <= n; i++) {
+      const d = from + ((to - from) * i) / n;
+      outer.push(at(r1, d));
+      inner.push(at(r0, d));
+    }
+    return [...outer, ...inner.reverse()];
+  };
+  // Outer edge of the mandible: a gentle curve from the round body down to the tip (quadratic, tangent to both);
+  // its inner edge stays straight along the slot.
+  const curve = (t: number, dy = 0): P2 => {
+    const u = 1 - t;
+    return [u * u * 10 + 2 * u * t * 29.3 + t * t * 49, u * u * 38.1 + 2 * u * t * 26.95 + t * t * 24 - dy];
+  };
+  const rim: P2[] = [];
+  for (let i = 0; i <= 10; i++) rim.push(curve(1 - i / 10));
+  for (let d = 66; d <= 165; d += 6) rim.push(at(44, d));
+  k.pair([...rim, [-54, 10], [6, 11.5], [9, 16.5], [48, 17.5], [50.2, 18.8], [50.8, 21.5]], 1.5, 4.4, "hull", 0.8);
+  k.pair(ring(39.5, 42.5, 62, 162), 6.5, 0.8, "dark", 0.3);
+  k.pair(ring(29, 32, 62, 150, 10), 6.3, 0.9, "dark", 0.3);
+  // Mandible: armour strip along its outer edge, a darker slot lining on its inner edge.
+  const strip: P2[] = [];
+  for (let i = 0; i <= 8; i++) strip.push(curve(0.25 + (0.7 * i) / 8, 1.6));
+  for (let i = 8; i >= 0; i--) strip.push(curve(0.25 + (0.7 * i) / 8, 3.6));
+  k.pair(strip, 6.4, 0.8, "dark", 0.3);
   k.pair(
     [
-      [20, 14],
-      [12, 30],
-      [-30, 32],
-      [-38, 17],
+      [10, 17],
+      [47, 18],
+      [47, 19.6],
+      [10, 18.8],
     ],
-    1,
-    6,
-    "hull",
-    0.9,
-  );
-  k.pair(
-    [
-      [14, 30],
-      [8, 34],
-      [-26, 35],
-      [-30, 32],
-    ],
-    2,
-    4,
-    "accent",
-    0.5,
-  );
-  k.slab(
-    sym([
-      [8, 0],
-      [2, 5],
-      [-6, 5.5],
-      [-10, 0],
-    ]),
-    13.5,
-    5,
-    "dark",
+    6.2,
     0.6,
+    "accent",
+    0.2,
   );
-  k.slab(
-    sym([
-      [7, 0],
-      [3, 3.6],
-      [-3, 3.8],
-      [-5, 0],
-    ]),
-    18.5,
+  // Weld seam along the hull, and a root spar at the stern.
+  k.pair(
+    [
+      [-52, 10.5],
+      [6, 11.2],
+      [4, 14],
+      [-50, 14],
+    ],
+    5.9,
+    0.9,
+    "dark",
+    0.3,
+  );
+  k.pair(
+    [
+      [-34, 12],
+      [-38, 24],
+      [-47, 24],
+      [-50, 12],
+    ],
+    6.4,
     1.4,
-    "glass",
-    0.5,
+    "accent",
+    0.4,
   );
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 5; i++) k.box(-24 + i * 9, -19 + i * 9, s * 33.5, 3.4, 4.2, 0.7, "glow");
-    k.box(-30, 16, s * 15, 2, 13, 1, "accent");
+    // Lights along each arm, and a forward gun in each claw.
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = at(35.5, 72 + i * 22);
+      k.box(x - 1.4, x + 1.4, s * y, 2.6, 7, 0.5, "glow");
+    }
+    k.box(-30, 16, s * 11, 2, 12.5, 1, "accent");
+    k.tube(30, 41, s * 21.5, 4.5, 2.6, "dark", 10);
+    k.tube(40, 55, s * 21.5, 4.5, 1.2, "metal", 8);
     k.engine(-57, -40, s * 7, 5, 5);
-    k.engine(-55, -40, s * 24, 4.2, 4.2);
+    k.engine(-56, -42, s * 18, 4, 4);
   }
-  k.ball(-30, -36, 5, 1.6, "red");
-  k.ball(-30, 36, 5, 1.6, "green");
+  k.ball(46.5, -24.8, 5.5, 1.4, "red");
+  k.ball(46.5, 24.8, 5.5, 1.4, "green");
   k.ball(-48, 0, 13.5, 1.1, "glow");
   const flame = flameMaterial(flameTex, 0x6fd0ff);
   const scale = shipClass("bastion").length / 100;
@@ -488,7 +521,7 @@ function buildBastion(flameTex: Texture): ShipModel {
     root.add(t);
     return t;
   });
-  return { root, turret: turrets[0], turrets, shield: [50, 18, 44] };
+  return { root, turret: turrets[0], turrets, shield: [52, 18, 56] };
 }
 
 /** Héron: a long escort cruiser, a narrow prow, swept wings with sponsons, three turrets on the spine. */
