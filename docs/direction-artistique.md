@@ -147,12 +147,6 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
   grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats (et chantier, équipementier dans une
   cité).
-- Guide : écran plein, voile sombre sur la scène, en-tête « Guide de Starfall » et bouton Fermer, quatre onglets
-  (Présentation, Contenu, Questions, Versions). Présentation : texte d'accroche et tuiles de chiffres cyan ; Contenu :
-  pastilles de sections, tableaux qui défilent de côté sur téléphone, ennemis par zone dans la couleur de la zone,
-  boss en rouge ; Questions : questions repliables, la question ouverte en cyan ; Versions : une carte par version,
-  numéro en cyan, étiquette « version en jeu », changements non numérotés en or. Au titre, le bouton « Nouveautés »
-  et sa version en or remplacent « Guide » tant que le journal n'a pas été lu.
 - Boss errants en rouge (#ff6e6e) : repère, marque de carte ; le modèle d'élite agrandi 1,6 fois, avec la barre de
   boss en haut de l'écran.
 - Contrats en violet (#c39bff), incidents en orange (#ffab40), quête en or : chacun a son panneau sous la quête (un
@@ -166,6 +160,12 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   cache de contrebande : caisses brunes sanglées, lampe rouge qui clignote ; archive de la Chute : anneau de métal
   brisé dressé sur un socle, lumière blanche en son cœur. Un anneau turquoise de 140 u marque la zone de décodage.
 - Le fond de nébuleuse suit la caméra à 60 % de sa vitesse : son bord ne se voit plus aux confins du système.
+- Guide : écran plein, voile sombre sur la scène, en-tête « Guide de Starfall » et bouton Fermer, quatre onglets
+  (Présentation, Contenu, Questions, Versions). Présentation : texte d'accroche et tuiles de chiffres cyan ; Contenu :
+  pastilles de sections, tableaux qui défilent de côté sur téléphone, ennemis par zone dans la couleur de la zone,
+  boss en rouge ; Questions : questions repliables, la question ouverte en cyan ; Versions : une carte par version,
+  numéro en cyan, étiquette « version en jeu », changements non numérotés en or. Au titre, le bouton « Nouveautés »
+  et sa version en or remplacent « Guide » tant que le journal n'a pas été lu.
 
 ## À valider
 
