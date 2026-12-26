@@ -72,7 +72,8 @@ jobs:
           APP: thjubtxkndmd68pfif9kc64m
         run: |
           set -euo pipefail
-          curl -fsS --get "$COOLIFY_URL/api/v1/deploy" --data-urlencode "uuid=$APP" \
+          # Coolify 4.7 takes POST only on this route (GET answers 405), the uuid in the query string.
+          curl -fsS -X POST "$COOLIFY_URL/api/v1/deploy?uuid=$APP" \
             -H "Authorization: Bearer $COOLIFY_TOKEN" | jq -r '.deployments[] | "\(.message) Déploiement \(.deployment_uuid)."'
       # The image takes a few minutes to build. A failed build leaves the previous version in service: the wait
       # times out, and the build log is in Coolify.
