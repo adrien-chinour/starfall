@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captures de Starfall</title>
+<meta name="claude:search" content="Galerie des captures d'écran du jeu Starfall, rangées par pull request, de la plus récente à la plus ancienne. On parcourt les miniatures et on ouvre chaque capture en grand, avec flèches et clavier. Page sombre aux couleurs du jeu spatial, cyan et or, comme un journal de bord illustré.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Titillium+Web:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05080f;--panel:#0b1422;--line:#1c2d44;--ink:#e6eef7;--mute:#8ea2b8;--cy:#4fc3f7;--gold:#e9b65a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+h1,h2,b.n{font-family:Rajdhani,"Titillium Web",sans-serif;line-height:1.05}
+a{color:var(--cy)}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:radial-gradient(120% 90% at 80% 10%,#10243d 0,#05080f 60%);padding-bottom:12px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(16px,3vw,36px);align-items:center}
+h1{font-size:clamp(34px,5vw,52px);margin:0 0 10px;color:#fff;letter-spacing:.02em}
+.lead{color:var(--mute);margin:0 0 18px;max-width:34ch}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:8px}
+.stats div{display:flex;flex-direction:column}
+b.n{font-size:40px;color:var(--cy)}
+.stats span{color:var(--mute);font-size:14px}
+.feat{margin:0;position:relative;border:1px solid var(--line);background:#000;cursor:zoom-in}
+.feat img{display:block;width:100%;height:auto;max-height:58vh;object-fit:cover}
+.feat figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 10px;background:linear-gradient(transparent,rgba(3,6,12,.92));font-size:15px}
+.feat figcaption b{color:var(--gold);font-weight:600}
+nav.scroll{display:flex;gap:8px;padding:12px max(4vw,16px);position:sticky;top:0;z-index:5;background:rgba(5,8,15,.94);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--panel);padding:8px 12px;font-size:14px;white-space:nowrap;min-height:40px;display:flex;align-items:center;gap:6px}
+nav a:hover,nav a:focus-visible{border-color:var(--cy);outline:none}
+nav a i{font-style:normal;color:var(--gold)}
+section{border-bottom:1px solid var(--line)}
+section:nth-child(even){background:#070c16}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:16px}
+h2{font-size:clamp(24px,3vw,32px);margin:0;color:#fff;flex:1 1 420px}
+.meta{color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{border:1px solid currentColor;padding:1px 8px;font-size:13px}
+.open{color:var(--gold)}.merged{color:var(--cy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.grid button{all:unset;cursor:zoom-in;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line)}
+.grid button:hover,.grid button:focus-visible{border-color:var(--cy)}
+.grid button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.grid img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:#000}
+.grid span{padding:8px 10px;font-size:14px;color:var(--ink)}
+#box{position:fixed;inset:0;z-index:20;background:rgba(2,4,8,.96);display:none;grid-template-rows:auto minmax(0,1fr) auto}
+#box.on{display:grid}
+#box .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;color:var(--mute);font-size:14px}
+#box .bar b{color:var(--ink);font-weight:600;flex:1}
+#box .pic{display:flex;align-items:center;justify-content:center;padding:0 8px;min-height:0}
+#box img{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 0 0 1px var(--line)}
+#box .nav{display:flex;justify-content:center;gap:12px;padding:10px}
+#box button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);min-width:44px;min-height:44px;padding:0 16px;cursor:pointer}
+#box button:hover,#box button:focus-visible{border-color:var(--cy);outline:none}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.lead{max-width:none}}
+@media(prefers-reduced-motion:no-preference){.grid button{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap hero">
+    <div>
+      <h1>Captures de Starfall</h1>
+      <p class="lead">Les images jointes aux pull requests du jeu, de la plus récente à la plus ancienne. Touchez une capture pour l'ouvrir en grand ; les flèches passent à la suivante.</p>
+      <div class="stats">
+        <div><b class="n">{{TOTAL}}</b><span>captures</span></div>
+        <div><b class="n">{{PRS}}</b><span>pull requests</span></div>
+      </div>
+    </div>
+    <figure class="feat" id="feat" tabindex="0"><img id="featImg" alt=""><figcaption id="featCap"></figcaption></figure>
+  </div>
+</header>
+<nav class="scroll" id="links" aria-label="Pull requests"></nav>
+<main id="list"></main>
+<footer class="band"><div class="wrap">Source : branche <code>captures</code> du dépôt <a href="https://github.com/adrien-chinour/starfall">adrien-chinour/starfall</a>, un dossier par branche.</div></footer>
+<div id="box" role="dialog" aria-modal="true" aria-label="Capture en grand">
+  <div class="bar"><b id="boxCap"></b><span id="boxPos"></span><button id="boxClose" aria-label="Fermer">Fermer</button></div>
+  <div class="pic"><img id="boxImg" alt=""></div>
+  <div class="nav"><button id="boxPrev" aria-label="Précédente">‹ Précédente</button><button id="boxNext" aria-label="Suivante">Suivante ›</button></div>
+</div>
+<script>
+{
+  const DATA = /*DATA*/[];
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const clean = (t) => { const x = String(t).replace(/^(feat|fix|docs|chore): /, ""); return x.charAt(0).toUpperCase() + x.slice(1); };
+  const all = [];
+  DATA.forEach((s) => s.shots.forEach((p) => all.push({ ...p, sec: s })));
+  const state = (s) => (s.state === "OPEN" ? '<span class="tag open">ouverte</span>' : s.state === "MERGED" ? '<span class="tag merged">fusionnée</span>' : "");
+  const date = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "");
+  document.getElementById("links").innerHTML = DATA.map((s) => `<a href="#${esc(s.id)}">${s.pr ? `<i>#${esc(s.pr)}</i>` : ""}${esc(clean(s.title))}</a>`).join("");
+  let i0 = 0;
+  document.getElementById("list").innerHTML = DATA.map((s) => {
+    const cards = s.shots.map((p) => `<button data-i="${i0++}"><img src="${esc(p.thumb)}" loading="lazy" width="${p.w}" height="${p.h}" alt="${esc(p.caption)}"><span>${esc(p.caption)}</span></button>`).join("");
+    const pr = s.pr ? `<a href="https://github.com/adrien-chinour/starfall/pull/${esc(s.pr)}">PR #${esc(s.pr)}</a>` : "";
+    return `<section class="band" id="${esc(s.id)}"><div class="wrap"><div class="head"><h2>${esc(clean(s.title))}</h2><div class="meta">${pr}${state(s)}<span>${esc(date(s.date))}</span><span>${s.shots.length} capture${s.shots.length > 1 ? "s" : ""}</span></div></div><div class="grid">${cards}</div></div></section>`;
+  }).join("");
+  const fi = Math.max(0, all.findIndex((p) => p.feat));
+  const feat = all[fi];
+  if (feat) {
+    document.getElementById("featImg").src = feat.full;
+    document.getElementById("featImg").alt = feat.caption;
+    document.getElementById("featCap").innerHTML = `<b>${feat.sec.pr ? "#" + esc(feat.sec.pr) + " · " : ""}${esc(clean(feat.sec.title))}</b><br>${esc(feat.caption)}`;
+  }
+  const box = document.getElementById("box");
+  const img = document.getElementById("boxImg");
+  let cur = 0;
+  let back = null;
+  const show = (i) => {
+    cur = (i + all.length) % all.length;
+    const p = all[cur];
+    img.src = p.full;
+    img.alt = p.caption;
+    document.getElementById("boxCap").textContent = `${p.sec.pr ? "#" + p.sec.pr + " · " : ""}${p.caption}`;
+    document.getElementById("boxPos").textContent = `${cur + 1} / ${all.length}`;
+    const next = all[(cur + 1) % all.length];
+    if (next) new Image().src = next.full;
+  };
+  const open = (i) => {
+    back = document.activeElement;
+    show(i);
+    box.classList.add("on");
+    document.getElementById("boxNext").focus();
+  };
+  const close = () => {
+    box.classList.remove("on");
+    back?.focus?.();
+  };
+  document.getElementById("list").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]");
+    if (b) open(Number(b.dataset.i));
+  });
+  const ft = document.getElementById("feat");
+  ft.addEventListener("click", () => open(fi));
+  ft.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(fi); } });
+  document.getElementById("boxPrev").addEventListener("click", () => show(cur - 1));
+  document.getElementById("boxNext").addEventListener("click", () => show(cur + 1));
+  document.getElementById("boxClose").addEventListener("click", close);
+  box.addEventListener("click", (e) => { if (e.target === box || e.target.classList.contains("pic")) close(); });
+  addEventListener("keydown", (e) => {
+    if (!box.classList.contains("on")) return;
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowRight") show(cur + 1);
+    else if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  let sx = null;
+  box.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
+    sx = null;
+  });
+  const go = () => { const t = location.hash.slice(1); if (t) document.getElementById(t)?.scrollIntoView(); };
+  addEventListener("hashchange", go);
+  go();
+}
+</script>
+</body>
+</html>
