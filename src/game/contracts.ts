@@ -1,3 +1,4 @@
+import { dropPlan } from "./industry.ts";
 import { TAU, type Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import {
@@ -274,6 +275,7 @@ export function namedLoot(s: GameState, f: Foe): void {
     value: NAMED.parts + Math.floor(f.lv / 5),
   });
   s.events.push({ type: "namedKill", name: f.name, credits, insigne });
+  dropPlan(s, "named");
 }
 
 /** Survey points and the named target's appearance, each step in flight. */

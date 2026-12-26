@@ -1,3 +1,4 @@
+import { damageBoost } from "./industry.ts";
 import { angDiff, clamp, type Vec } from "../core/math.ts";
 import { GRADES } from "../data/grades.ts";
 import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
@@ -242,7 +243,7 @@ function aimAndFire(s: GameState, st: ShipStats, dt: number): void {
         vx: ux * PLAYER.boltSpeed + pl.vx,
         vy: uy * PLAYER.boltSpeed + pl.vy,
         life: PLAYER.boltLife,
-        dmg: st.damage,
+        dmg: st.damage * damageBoost(s),
         hostile: false,
       });
     }

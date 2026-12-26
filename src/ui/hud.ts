@@ -1,3 +1,6 @@
+import { ITEMS, ORES, type ItemId, type OreKind } from "../data/industry.ts";
+import { nearAction } from "../game/actions.ts";
+import { holdMax, holdUsed, rockOre } from "../game/industry.ts";
 import { gradeAt, GRADES } from "../data/grades.ts";
 import {
   CHAPTERS,
@@ -18,7 +21,7 @@ import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
 import { combatLeft, destination, inCombat, lockRange } from "../game/player.ts";
 import { activeMission, currentChapter, missionDone, questOver } from "../game/progress.ts";
-import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
+import { salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
 import { contractTarget, contractText, contractTitle } from "../game/contracts.ts";
@@ -32,7 +35,8 @@ import { bar, COL, fitText, fmtDist, font, frame, insignia, tacticIcon, TAU } fr
 export type UiAction =
   | { type: "jump"; dest: DestId }
   | { type: "dock" }
-  | { type: "salvage" }
+  | { type: "act" }
+  | { type: "item"; id: ItemId }
   | { type: "probe" }
   | { type: "map" }
   | { type: "pause" }
@@ -101,6 +105,50 @@ const CONTRACT_COL = "#c39bff";
 const INCIDENT_COL = "#ffab40";
 const ROVER_COL = "#ff6e6e";
 const EXPLORE_COL = "#5ff2d6";
+const ITEM_COL: Record<ItemId, string> = {
+  nanites: "#6dffb0",
+  cell: "#4fc3f7",
+  overcharge: "#ffab40",
+  emp: "#c39bff",
+};
+const ORE_COL = Object.fromEntries(ORES.map((o) => [o.kind, o.color])) as Record<OreKind, string>;
+
+/** Small vector icon of a consumable. */
+function itemIcon(c: CanvasRenderingContext2D, id: ItemId, x: number, y: number, r: number, color: string): void {
+  c.strokeStyle = color;
+  c.fillStyle = color;
+  c.lineWidth = Math.max(2, r * 0.22);
+  c.lineCap = "round";
+  c.beginPath();
+  if (id === "nanites") {
+    c.moveTo(x - r * 0.7, y);
+    c.lineTo(x + r * 0.7, y);
+    c.moveTo(x, y - r * 0.7);
+    c.lineTo(x, y + r * 0.7);
+  } else if (id === "cell") {
+    c.moveTo(x, y - r);
+    c.lineTo(x + r * 0.8, y - r * 0.5);
+    c.lineTo(x + r * 0.7, y + r * 0.35);
+    c.lineTo(x, y + r);
+    c.lineTo(x - r * 0.7, y + r * 0.35);
+    c.lineTo(x - r * 0.8, y - r * 0.5);
+    c.closePath();
+  } else if (id === "overcharge") {
+    c.moveTo(x + r * 0.15, y - r);
+    c.lineTo(x - r * 0.45, y + r * 0.1);
+    c.lineTo(x + r * 0.1, y + r * 0.1);
+    c.lineTo(x - r * 0.15, y + r);
+    c.lineTo(x + r * 0.5, y - r * 0.15);
+    c.lineTo(x - r * 0.05, y - r * 0.15);
+    c.closePath();
+  } else {
+    c.arc(x, y, r * 0.35, 0, TAU);
+    c.moveTo(x + r * 0.85, y);
+    c.arc(x, y, r * 0.85, 0, TAU);
+  }
+  c.stroke();
+  c.lineCap = "butt";
+}
 const INCIDENT_NAMES = { distress: "Signal de détresse", cache: "Cache d'épave", ambush: "Embuscade" } as const;
 
 /** Label over a foe: boss name, named elite, elite affixes, or kind and level. */
@@ -127,6 +175,8 @@ export class Hud {
   private toast = { text: "", life: 0 };
   /** Bottom of the quest, contract and incident panels: toasts stay under them on a phone. */
   private sideBottom = 0;
+  /** Left edge of the navigation panel, for the shortcut button. */
+  private navX = 0;
   private time = 0;
   /** Touch screen: draws the held boost button. */
   touch = false;
@@ -194,6 +244,28 @@ export class Hud {
           break;
         case "beacon":
           this.say(`Balise ${e.index + 1} rallumée`);
+          break;
+        case "mineDone":
+          this.floaters.push({
+            x: e.x,
+            y: e.y,
+            text: `+${e.n} ${ORES.find((o) => o.kind === e.ore)?.name ?? ""}`,
+            color: ORE_COL[e.ore],
+            life: 1.4,
+            max: 1.4,
+            size: 15,
+          });
+          break;
+        case "itemUse":
+          this.floaters.push({
+            x: e.x,
+            y: e.y - 20,
+            text: ITEMS.find((it) => it.id === e.id)?.short ?? "",
+            color: ITEM_COL[e.id],
+            life: 1.2,
+            max: 1.2,
+            size: 15,
+          });
           break;
         case "salvageDone":
           this.floaters.push({
@@ -266,6 +338,8 @@ export class Hud {
     if (alive) {
       this.drawMenu(c, s, view, ui, dt);
       this.drawNav(c, s, ui, W, H, compact);
+      const end = this.drawItems(c, s, ui, H, compact);
+      this.drawAction(c, s, ui, W, H, end);
     }
     this.drawBanners(c, W, H, dt);
     if (!alive) {
@@ -476,20 +550,33 @@ export class Hud {
       const y = p.y - R - 22;
       c.fillStyle = "rgba(0,0,0,.65)";
       c.fillRect(p.x - w / 2, y, w, 6);
-      c.fillStyle = "#6dffb0";
+      const col = sv.mine ? ORE_COL[rockOre(r)] : "#6dffb0";
+      c.fillStyle = col;
       c.fillRect(p.x - w / 2, y, (w * (sv.active ? sv.t : 0)) / salvageTime(r), 6);
       c.textAlign = "center";
       font(c, 12);
-      c.fillText(sv.active ? "Récupération…" : "Approche de l'épave…", p.x, y - 6);
+      c.fillText(
+        sv.mine
+          ? sv.active
+            ? "Minage…"
+            : "Approche du rocher…"
+          : sv.active
+            ? "Récupération…"
+            : "Approche de l'épave…",
+        p.x,
+        y - 6,
+      );
       return;
     }
-    if (!s.progress.beam || s.order || P.dead > 0) return;
-    const i = nearestWreck(s, 260);
-    if (i === null || !salvageable(s, i)) return;
-    const r = s.rocks[i];
+    // The target of the shortcut button: a dashed ring and its key.
+    const a = s.order || P.dead > 0 ? null : nearAction(s);
+    if (!a || a.kind === "dock") return;
+    const r = s.rocks[a.rock];
+    const col = a.kind === "mine" ? ORE_COL[rockOre(r)] : "#6dffb0";
     const p = view.project(r.x, r.y);
     const R = (rockRadius(r) + 10) * k;
-    c.strokeStyle = "rgba(109,255,176,.55)";
+    c.strokeStyle = col;
+    c.globalAlpha = 0.6;
     c.lineWidth = 1.5;
     c.setLineDash([6, 6]);
     c.lineDashOffset = -this.time * 12;
@@ -497,10 +584,11 @@ export class Hud {
     c.arc(p.x, p.y, R, 0, TAU);
     c.stroke();
     c.setLineDash([]);
+    c.globalAlpha = 1;
     c.textAlign = "center";
-    c.fillStyle = "#6dffb0";
+    c.fillStyle = col;
     font(c, 12);
-    c.fillText(r.kind === "vigilant" ? "Boîte noire · toucher" : "Épave · toucher pour récupérer", p.x, p.y - R - 6);
+    c.fillText(`${a.label} · ${this.touch ? "toucher" : "R"}`, p.x, p.y - R - 6);
   }
 
   /** Large health bar of the boss at the top of the screen, once it is close or awake. */
@@ -614,7 +702,7 @@ export class Hud {
       // Held on-screen button, above the hull panel: the input layer tracks the finger that holds it.
       const r = 30;
       const cx = 12 + r + 4;
-      const cy = by - 24 - r - 14;
+      const cy = this.boostY(s, H);
       c.beginPath();
       c.arc(cx, cy, r, 0, Math.PI * 2);
       c.fillStyle = P.boosting ? "rgba(255,224,138,.28)" : "rgba(10,17,27,.6)";
@@ -973,25 +1061,10 @@ export class Hud {
       c.fillStyle = EXPLORE_COL;
       c.fillRect(bx + 12, by + 30, ((bw - 24) * dec.t) / EXPLORE.decode, 7);
     }
+    // Docking and the beam are on the shortcut button (drawAction): the panel keeps the probe and the jumps.
     const rows: { label: string; detail: string; action: UiAction; off?: boolean }[] = [];
-    const near = nearestStation(s);
-    if (near.d < near.st.dock + 440)
-      rows.push({
-        label: s.dockOnArrival ? "Approche de la station…" : `Amarrer · ${near.st.name}`,
-        detail: fmtDist(near.d),
-        action: { type: "dock" },
-      });
-    if (s.progress.beam && !s.salvage) {
-      const w = nearestWreck(s, 320);
-      if (w !== null) {
-        const r = s.rocks[w];
-        rows.push({
-          label: r.kind === "vigilant" ? "Récupérer · boîte noire" : "Récupérer · épave",
-          detail: fmtDist(Math.max(0, Math.hypot(r.x - P.x, r.y - P.y) - rockRadius(r))),
-          action: { type: "salvage" },
-        });
-      }
-    }
+    if (s.dockOnArrival)
+      rows.push({ label: "Approche de la station…", detail: fmtDist(nearestStation(s).d), action: { type: "dock" } });
     if (s.progress.level >= EXPLORE.level)
       rows.push({
         label: "Lancer une sonde",
@@ -1015,17 +1088,26 @@ export class Hud {
       .map((D) => ({ D, dd: Math.hypot(D.at.x - P.x, D.at.y - P.y) }))
       .filter(({ D, dd }) => s.progress.known[D.id] && dd > 500)
       .sort((a, b) => a.dd - b.dd);
-    const shown = compact ? 3 : 4;
+    const bw = compact ? 190 : 230;
+    const bh = compact ? 32 : 32;
+    // Bottom right, under the quest and contract panels: the list of jumps shrinks to fit.
+    const room = Math.floor((H - 12 - (this.sideBottom + 14) - 24) / (bh + 6)) - rows.length;
+    const cap = Math.max(1, Math.min(compact ? 3 : 4, room));
+    const shown = jumps.length > cap ? Math.max(0, cap - 1) : jumps.length;
     for (const { D, dd } of jumps.slice(0, shown))
       rows.push({ label: `Saut · ${D.name}`, detail: fmtDist(dd), action: { type: "jump", dest: D.id } });
     if (jumps.length > shown)
-      rows.push({ label: "Autres sauts · carte", detail: `+${jumps.length - shown}`, action: { type: "map" } });
+      rows.push({
+        label: shown ? "Autres sauts · carte" : "Sauts · carte",
+        detail: `+${jumps.length - shown}`,
+        action: { type: "map" },
+      });
+    this.navX = W;
     if (!rows.length) return;
-    const bw = compact ? 190 : 250;
-    const bh = compact ? 32 : 36;
     const ph = 24 + rows.length * (bh + 6);
-    const bx = compact ? W - bw - 12 : (W - bw) / 2;
+    const bx = W - bw - 12;
     const by = H - 12 - ph;
+    this.navX = bx;
     frame(c, bx, by, bw, ph);
     c.textAlign = "left";
     c.fillStyle = COL.mute;
@@ -1033,7 +1115,7 @@ export class Hud {
     c.fillText("NAVIGATION", bx + 12, by + 17);
     rows.forEach((r, i) => {
       const y = by + 24 + i * (bh + 6);
-      const dock = r.action.type === "dock" || r.action.type === "salvage";
+      const dock = r.action.type === "dock";
       c.fillStyle = r.off ? "rgba(239,83,80,.08)" : dock ? "rgba(233,182,90,.12)" : "rgba(79,195,247,.1)";
       c.fillRect(bx + 8, y, bw - 16, bh);
       c.strokeStyle = r.off ? "rgba(239,83,80,.4)" : dock ? "rgba(233,182,90,.55)" : "rgba(79,195,247,.45)";
@@ -1041,13 +1123,122 @@ export class Hud {
       c.strokeRect(bx + 8.5, y + 0.5, bw - 17, bh - 1);
       c.fillStyle = r.off ? COL.mute : COL.ink;
       c.textAlign = "left";
-      fitText(c, r.off ? r.label : `» ${r.label}`, bx + 16, y + bh / 2 + 5, bw - 96, compact ? 13 : 15, 700);
+      fitText(c, r.off ? r.label : `» ${r.label}`, bx + 16, y + bh / 2 + 5, bw - 92, compact ? 13 : 14, 700);
       c.textAlign = "right";
       c.fillStyle = r.off ? COL.foe : dock ? COL.gold : COL.cy;
       font(c, 12);
       c.fillText(r.detail, bx + bw - 16, y + bh / 2 + 5);
       if (!r.off) ui.buttons.push({ x: bx + 8, y, w: bw - 16, h: bh, action: r.action });
     });
+  }
+
+  /** Consumables the pilot can make or holds: the HUD shows their buttons. */
+  private itemsOn(s: GameState) {
+    return ITEMS.filter((it) => s.progress.level >= it.level || s.progress.items[it.id] > 0);
+  }
+
+  /** Touch layout, left column from the bottom: hull panel, consumables row, BOOST, shortcut. */
+  private boostY(s: GameState, H: number): number {
+    return (this.itemsOn(s).length ? H - 82 - 8 - 34 - 10 : H - 82) - 14 - 30;
+  }
+
+  /** Consumable buttons: keys 5 to 8 (d-pad on a gamepad). Returns the right edge of the row. */
+  private drawItems(c: CanvasRenderingContext2D, s: GameState, ui: UiState, H: number, compact: boolean): number {
+    const list = this.itemsOn(s);
+    const hullRight = 12 + (compact ? 130 : 170) + 24;
+    if (!list.length) return hullRight;
+    const touch = this.touch;
+    const size = touch ? 34 : 46;
+    const gap = touch ? 6 : 8;
+    const x0 = touch ? 12 : hullRight + 12;
+    const y = touch ? H - 82 - 8 - size : H - 12 - size;
+    list.forEach((it, i) => {
+      const x = x0 + i * (size + gap);
+      const n = s.progress.items[it.id];
+      const col = ITEM_COL[it.id];
+      const cd = s.itemCd[it.id] / it.cooldown;
+      const live = (it.id === "nanites" && s.buffs.nanites > 0) || (it.id === "overcharge" && s.buffs.overcharge > 0);
+      c.fillStyle = live ? "rgba(255,255,255,.12)" : "rgba(10,17,27,.72)";
+      c.fillRect(x, y, size, size);
+      c.strokeStyle = n ? col : "rgba(140,155,170,.35)";
+      c.lineWidth = live ? 2.5 : 1.5;
+      c.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+      itemIcon(c, it.id, x + size / 2, y + size / 2 - (touch ? 2 : 4), size * 0.36, n ? col : "rgba(140,155,170,.5)");
+      if (cd > 0) {
+        c.fillStyle = "rgba(0,0,0,.55)";
+        c.fillRect(x + 1, y + 1 + (size - 2) * (1 - cd), size - 2, (size - 2) * cd);
+      }
+      c.textAlign = "right";
+      c.fillStyle = n ? COL.ink : COL.mute;
+      font(c, touch ? 11 : 13, 700);
+      c.fillText(String(n), x + size - 4, y + size - 4);
+      if (!touch) {
+        c.textAlign = "left";
+        c.fillStyle = COL.mute;
+        font(c, 10, 700);
+        c.fillText(String(ITEMS.indexOf(it) + 5), x + 4, y + 12);
+      }
+      if (n) ui.buttons.push({ x, y, w: size, h: size, action: { type: "item", id: it.id } });
+    });
+    if (!touch) {
+      c.textAlign = "left";
+      c.fillStyle = COL.mute;
+      font(c, 10);
+      c.fillText(`SOUTE ${holdUsed(s.progress)} / ${holdMax(s.progress)}`, x0, y - 6);
+    }
+    return x0 + list.length * (size + gap);
+  }
+
+  /** The shortcut: one button for what is at hand (dock, wreck, rock), key R, gamepad A away from foes. */
+  private drawAction(c: CanvasRenderingContext2D, s: GameState, ui: UiState, W: number, H: number, left: number): void {
+    const a = nearAction(s);
+    if (!a) return;
+    const col = a.kind === "dock" ? COL.gold : a.kind === "mine" ? ORE_COL[rockOre(s.rocks[a.rock])] : "#6dffb0";
+    if (this.touch) {
+      const r = 30;
+      const cx = 12 + r + 4;
+      const cy = this.boostY(s, H) - r - 12 - r;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, TAU);
+      c.fillStyle = "rgba(10,17,27,.7)";
+      c.fill();
+      c.lineWidth = 2.5;
+      c.strokeStyle = col;
+      c.stroke();
+      c.fillStyle = col;
+      c.textAlign = "center";
+      fitText(c, a.short.toUpperCase(), cx, cy + 4, r * 1.7, 11, 800);
+      ui.buttons.push({ x: cx - r, y: cy - r, w: r * 2, h: r * 2, round: true, action: { type: "act" } });
+      return;
+    }
+    const bw = 270;
+    const bh = 42;
+    let bx = Math.max((W - bw) / 2, left + 12);
+    let by = H - 12 - bh;
+    if (bx + bw > this.navX - 12) {
+      bx = 12;
+      by = H - 82 - 12 - bh;
+    }
+    c.fillStyle = "rgba(10,17,27,.78)";
+    c.fillRect(bx, by, bw, bh);
+    c.strokeStyle = col;
+    c.lineWidth = 2;
+    c.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+    // Key badge.
+    c.fillStyle = col;
+    c.fillRect(bx + 8, by + 9, 24, 24);
+    c.fillStyle = "#0a111b";
+    c.textAlign = "center";
+    font(c, 15, 800);
+    c.fillText("R", bx + 20, by + 27);
+    c.textAlign = "left";
+    c.fillStyle = COL.ink;
+    fitText(c, a.label, bx + 42, by + 27, bw - 110, 16, 700);
+    c.textAlign = "right";
+    c.fillStyle = col;
+    font(c, 13);
+    c.fillText(fmtDist(a.d), bx + bw - 12, by + 27);
+    ui.buttons.push({ x: bx, y: by, w: bw, h: bh, action: { type: "act" } });
   }
 
   private drawBanners(c: CanvasRenderingContext2D, W: number, H: number, dt: number): void {

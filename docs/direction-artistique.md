@@ -145,10 +145,18 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   Capitaine de vaisseau), étoiles d'or sur fond pourpre sombre pour l'état-major, lauriers pour l'Amiral.
 - Promotion : bannière centrale dorée, galons en grand, nom du grade et ce qu'il débloque.
 - Menu tactique : trois boutons ronds autour de la cible (icônes orbite, approche, distance), qui s'ouvrent en éventail.
-- Navigation : panneau en bas (à droite sur téléphone), lignes « Amarrer » en or et « Saut » en cyan avec la distance.
+- Navigation : panneau en bas à droite, lignes « Saut » en cyan avec la distance.
+- Bouton d'action : sur ordinateur, un cadre en bas au centre, touche `R` en pastille, libellé et distance ; sur
+  téléphone, un bouton rond au-dessus de BOOST. Or pour l'amarrage, vert pour une épave, couleur du minerai pour un
+  rocher ; la cible porte un anneau en pointillés de la même couleur.
+- Consommables : carrés à droite de la coque (au-dessus sur téléphone), icône vectorielle et nombre ; nanites vert
+  (#6dffb0), cellule cyan, surcharge orange (#ffab40), IEM violet (#c39bff). La recharge assombrit le carré, un effet
+  en cours l'éclaire.
+- Minerais : ferrite gris acier, cendrite orangée (#ff9a5c), iridium bleu pâle (#9fd0ff), abyssite turquoise ; le
+  laser minier, ses étincelles et le « +N » prennent la couleur du minerai.
 - Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
-  grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats (et chantier, équipementier dans une
-  cité).
+  grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats, Atelier (et chantier, équipementier dans
+  une cité).
 - Boss errants en rouge (#ff6e6e) : repère, marque de carte ; le modèle d'élite agrandi 1,6 fois, avec la barre de
   boss en haut de l'écran.
 - Contrats en violet (#c39bff), incidents en orange (#ffab40), quête en or : chacun a son panneau sous la quête (un

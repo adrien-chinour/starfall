@@ -137,6 +137,10 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 - `game/exploration.ts` tire les sites cachés du jour (`sitesOf`, mémoïsé par jour et portée), suit les sondes, le
   cercle d'incertitude (`siteFuzz`, `siteGuess`) et le décodage ; seuls les sites décodés du jour sont sauvegardés
   (`progress.explored`). Tables dans `data/exploration.ts`, rendu dans `render/exploration.ts`.
+- `game/industry.ts` porte le minage (le rayon de `game/salvage.ts` travaille aussi sur les rochers, `Salvage.mine`),
+  la soute, l'Atelier (commandes datées en temps réel par `GameState.clock`, posé par `main.ts` comme `today`), les
+  consommables et les plans. `game/actions.ts` choisit l'action à portée du bouton de raccourci (`nearAction`) :
+  amarrer, vider une épave, miner. Tables dans `data/industry.ts`.
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).

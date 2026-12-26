@@ -32,6 +32,8 @@ export interface ShipClass {
   radius: number;
   /** Length of the model, u. */
   length: number;
+  /** Ore the hold carries, units. */
+  hold: number;
 }
 
 export const SHIPS: readonly ShipClass[] = [
@@ -56,6 +58,7 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 3.6,
     radius: 16,
     length: 54,
+    hold: 40,
   },
   {
     id: "faucon",
@@ -78,6 +81,7 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 3,
     radius: 19,
     length: 64,
+    hold: 60,
   },
   {
     id: "bastion",
@@ -100,6 +104,7 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 2.4,
     radius: 24,
     length: 82,
+    hold: 100,
   },
   {
     id: "heron",
@@ -122,6 +127,7 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 3.2,
     radius: 26,
     length: 96,
+    hold: 90,
   },
   {
     id: "leviathan",
@@ -144,6 +150,7 @@ export const SHIPS: readonly ShipClass[] = [
     boost: 2.4,
     radius: 32,
     length: 130,
+    hold: 150,
   },
 ];
 
@@ -156,6 +163,8 @@ export interface GearTier {
   credits: number;
   /** Grade (index in GRADES) needed to buy it. */
   grade: number;
+  /** Made at the workshop, not sold at the outfitter. */
+  craft?: boolean;
 }
 
 export interface GearDef {
@@ -173,6 +182,8 @@ export const GEAR_TIERS: readonly GearTier[] = [
   { name: "Mk II", credits: 800, grade: 0 },
   { name: "Mk III", credits: 2400, grade: 3 },
   { name: "Mk IV", credits: 6000, grade: 4 },
+  /** Made at the workshop from a plan, never sold. */
+  { name: "Mk V", credits: 0, grade: 4, craft: true },
 ];
 
 export const GEAR: readonly GearDef[] = [

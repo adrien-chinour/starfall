@@ -12,7 +12,9 @@ export type DailyKind =
   | "contract"
   | "travel"
   | "scrap"
-  | "explore";
+  | "explore"
+  | "mine"
+  | "craft";
 
 export interface DailySpec {
   kind: DailyKind;
@@ -38,6 +40,8 @@ export const DAILY_POOL: readonly DailySpec[] = [
   { kind: "travel", level: 1, goal: [15000, 15000], perLevel: 400, text: "Parcourir {n} u" },
   { kind: "scrap", level: 1, goal: [60, 60], perLevel: 12, text: "Ramasser {n} ferrailles" },
   { kind: "explore", level: 5, goal: [2, 2], text: "Décoder {n} sites cachés" },
+  { kind: "mine", level: 3, goal: [30, 40], perLevel: 1, text: "Extraire {n} unités de minerai" },
+  { kind: "craft", level: 3, goal: [1, 1], text: "Lancer une fabrication à l'Atelier" },
 ];
 
 export const DAILY = {

@@ -7,7 +7,8 @@ import { seedFoes } from "./game/foes.ts";
 import { dockNow } from "./game/player.ts";
 import { drainEvents, step, STEP, type Command } from "./game/sim.ts";
 import { createState, maxHull, type Foe, type GameState } from "./game/state.ts";
-import { emergencyRepair, repair, repairCost, sellScrap } from "./game/station.ts";
+import { emergencyRepair, repair, repairCost, sellParts, sellScrap } from "./game/station.ts";
+import { craftGear, craftItem, sellOre } from "./game/industry.ts";
 import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
 import { abandonContract, acceptContract, nameFoe, rerollBoard, rerollCost } from "./game/contracts.ts";
 import { startIncident } from "./game/incidents.ts";
@@ -304,10 +305,25 @@ const actions: Actions = {
     persist(true);
     store.bump();
   },
-  sell: () => {
-    telemetry.track("sell", { credits: sellScrap(game), station: game.port });
+  sell: (what) => {
+    const credits = what === "ore" ? sellOre(game) : what === "parts" ? sellParts(game) : sellScrap(game);
+    telemetry.track("sell", { credits, what, station: game.port });
     sound.click();
     persist();
+    store.bump();
+  },
+  craftItem: (id, n) => {
+    if (!craftItem(game, id, n, Date.now())) return;
+    telemetry.track("craft_start", { kind: "item", id, n, level: game.progress.level });
+    sound.purchase();
+    persist(true);
+    store.bump();
+  },
+  craftGear: (slot) => {
+    if (!craftGear(game, slot, Date.now())) return;
+    telemetry.track("craft_start", { kind: "gear", id: slot, n: 1, level: game.progress.level });
+    sound.purchase();
+    persist(true);
     store.bump();
   },
   buyShip: (id) => {
@@ -506,6 +522,7 @@ function tick(now: number): void {
     // The sim never reads the clock: it gets the local day for the daily missions.
     const now = new Date();
     game.today = Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+    game.clock = now.getTime();
     // One step per displayed frame (split when the frame is long): a fixed 1/60 s step judders on 90 and 120 Hz
     // screens, where some frames would advance nothing.
     const n = Math.max(1, Math.ceil(dt / STEP - 0.05));

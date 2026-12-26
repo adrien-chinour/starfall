@@ -1,3 +1,4 @@
+import { dropPlan } from "./industry.ts";
 import { TAU } from "../core/math.ts";
 import { mulberry32 } from "../core/rng.ts";
 import { ROSTER } from "../data/contracts.ts";
@@ -131,6 +132,7 @@ function complete(s: GameState, site: HiddenSite): void {
   });
   // An archive tells the next line of the story; the HUD banner shows it (lastArchive).
   if (site.kind === "archive") p.archives++;
+  if (site.kind === "relic") dropPlan(s, "relic");
   gainXp(s, Math.round(xpNeeded(p.level) * spec.xp));
   dailyEvent(s, "explore");
 }

@@ -6,7 +6,7 @@ export interface Grade {
 
 export const GRADES: readonly Grade[] = [
   { name: "Cadet", level: 1, unlock: "Moucheron, Ceinture d'Origine" },
-  { name: "Enseigne", level: 3, unlock: "Atelier : amélioration d'équipement" },
+  { name: "Enseigne", level: 3, unlock: "Laser minier et Atelier" },
   { name: "Lieutenant", level: 5, unlock: "Faucon, Champ de débris" },
   { name: "Capitaine", level: 8, unlock: "Contrat hebdomadaire contre le boss de zone" },
   { name: "Commandant", level: 12, unlock: "Bastion, Nébuleuse Cendre" },

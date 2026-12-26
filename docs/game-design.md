@@ -47,9 +47,11 @@ pivote indépendamment de la coque et vise l'ennemi le plus proche à portée (c
 | Tir | automatique | automatique | automatique |
 | Engager un ennemi | clic sur l'ennemi (ordre « orbiter ») | toucher l'ennemi | A : l'ennemi le plus proche |
 | Changer d'ordre | menu radial autour de la cible | menu radial | X : orbiter, distance, approcher |
-| Amarrer à la station | clic sur la station, panneau Navigation, `E` | toucher la station ou le panneau | Y près de la station |
+| Action à portée : amarrer, vider une épave, miner un rocher | `R`, bouton d'action en bas de l'écran | bouton rond d'action, à gauche | A quand aucun ennemi n'est proche |
+| Amarrer à la station | clic sur la station, bouton d'action, `E` | toucher la station, bouton d'action | Y près de la station |
 | Saut quantique | panneau Navigation, carte, `1` à `4` | panneau Navigation, carte | Y loin de la station |
-| Récupérer une épave | clic sur l'épave, `R`, panneau Navigation | toucher l'épave | A quand aucun ennemi n'est proche |
+| Récupérer une épave, miner (niveau 3) | clic sur l'épave ou le rocher, bouton d'action | toucher l'épave ou le rocher | A quand aucun ennemi n'est proche |
+| Consommables | `5` à `8`, barre à droite de la coque | boutons au-dessus de la coque | croix : haut, droite, bas, gauche |
 | Lancer une sonde (niveau 5) | `F`, panneau Navigation | panneau Navigation | LT |
 | Carte du système | `M` ou `Tab`, bouton carte, clic sur la minicarte | bouton carte, minicarte | Select |
 | Ramasser le butin | automatique à moins de 150 u | automatique | automatique |
@@ -181,6 +183,8 @@ de Mk I (d'origine) à Mk IV. L'équipement suit le pilote d'un vaisseau à l'au
 | Propulseurs | +6 % de vitesse, +10 % de poussée et de virage | idem | idem | idem |
 | Blindage | +12 % de coque | idem | idem | idem |
 
+Un **Mk V** (version 0.9) se fabrique à l'Atelier, sur plan, par-dessus le Mk IV (voir Industrie).
+
 Les stats d'un vaisseau valent : base du pilote (niveau) × multiplicateurs de la classe × bonus d'équipement.
 
 **Équipement, vision** : armes, bouclier, moteur, réacteur, modules. Chaque objet a un niveau et une rareté
@@ -196,7 +200,7 @@ gagnés en mission.
 | Grade | Niveau | Galons | Débloque |
 |---|---|---|---|
 | Cadet | 1 | 1 chevron d'argent | Moucheron, Ceinture d'Origine |
-| Enseigne | 3 | 2 chevrons d'argent | atelier : amélioration d'équipement |
+| Enseigne | 3 | 2 chevrons d'argent | laser minier et Atelier |
 | Lieutenant | 5 | 3 chevrons d'argent | Faucon, Champ de débris |
 | Capitaine | 8 | 2 galons d'or | contrat hebdomadaire contre le boss de zone |
 | Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre |
@@ -288,6 +292,8 @@ l'onglet « Contrats » de toute station.
 | Voyage | parcourir 15 000 u plus 400 par niveau, au moteur (les sauts ne comptent pas) | dès le niveau 1 |
 | Ferraille | ramasser 60 ferrailles plus 12 par niveau | dès le niveau 1 |
 | Exploration | décoder 2 sites cachés | niveau 5 |
+| Minage | extraire 30 à 40 unités de minerai, plus une demie par niveau | niveau 3 |
+| Fabrication | lancer une fabrication à l'Atelier | niveau 3 |
 
 Chacune rapporte 2 **insignes**, 25 crédits par niveau et 8 % de l'XP du niveau suivant. Les trois remplies dans la
 journée ajoutent un bonus d'insignes égal à la série de jours d'affilée (1 le premier jour, 7 au plus) ; un jour
@@ -482,10 +488,10 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce) et des pièces (12 crédits pièce) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats ; plus tard composants |
-| Ferraille | ennemis détruits, épaves | vente ; plus tard amélioration d'objets et fabrication |
-| Pièces récupérées | épaves vidées au rayon | vente ; plus tard composants |
-| Minerai | astéroïdes | vente, fabrication |
+| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce), des pièces (12 crédits pièce) et du minerai (4 à 16 crédits l'unité) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats, Mk V |
+| Ferraille | ennemis détruits, épaves | vente, fabrication à l'Atelier |
+| Pièces récupérées | épaves vidées au rayon | vente, fabrication à l'Atelier |
+| Minerai | rochers, au laser minier | vente, fabrication à l'Atelier |
 | Insignes | missions de quête, journalières, primes nommées, élites nommés, boss errants | achat des vaisseaux (dépensés) |
 
 ## Stations
@@ -506,14 +512,14 @@ tours du marché, anneau d'habitat, huit bras d'amarrage, voiles solaires, et un
 qui mène au quai, au sud. Trente-six vaisseaux amicaux l'animent : un vaisseau à quai au bout de chaque bras, une
 navette qui va et vient depuis chaque bras, des cargos sur six routes (dont deux vers Kappa), des navettes entre la
 flèche et l'anneau d'habitat et le long de l'anneau d'amarrage, deux patrouilles en formation. Ce trafic est
-décoratif, sans collision. À quai, l'écran de toute station a deux onglets, **Quai** (ses services) et **Contrats**
-(le tableau des contrats) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et
+décoratif, sans collision. À quai, l'écran de toute station a trois onglets, **Quai** (ses services), **Contrats**
+(le tableau des contrats) et **Atelier** (fabrication, voir Industrie) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et
 **Équipementier** (amélioration des quatre emplacements). Le dernier quai devient le port d'attache :
-c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le panneau Navigation (autopilote jusqu'au quai,
+c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le bouton d'action (autopilote jusqu'au quai,
 amarrage dans un rayon de 260 u du centre, 300 u pour le Phare, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
-- **Soute et marché** : vente de la ferraille ;
+- **Soute et marché** : vente séparée de la ferraille, des pièces et du minerai (l'Atelier les utilise) ;
 - **Drone de récolte** : déchargement et amélioration (voir ci-dessous) ;
 - **Grade** et **quête** : progression du chapitre en cours ;
 - **Décoller** : retour dans l'espace, bouclier plein.
@@ -576,8 +582,10 @@ Voyage rapide vers un lieu connu : la station Origine dès le départ, le relais
 500 u. Conditions : destination à plus de 500 u, et pas en combat. **En combat** : des tirs échangés (dégât reçu ou
 infligé) il y a moins de 8 s, ou un ennemi agressif et visible à moins de 1 200 u. Le panneau Navigation remplace
 alors ses lignes de saut par « Saut verrouillé · combat » et le compte à rebours (ou « ennemi »), et la carte grise ses boutons de
-saut. Hors combat, le panneau liste les quatre destinations connues les plus proches (trois sur téléphone) et, s'il
-y en a d'autres, une ligne « Autres sauts · carte » qui ouvre la carte, où elles sont toutes. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
+saut. Hors combat, le panneau liste les quatre destinations connues les plus proches (trois sur téléphone), moins s'il
+manque de place sous les panneaux de droite, et, s'il y en a d'autres, une ligne « Autres sauts · carte » qui ouvre
+la carte, où elles sont toutes. Le panneau Navigation se tient en bas à droite, sur ordinateur comme sur téléphone ;
+l'amarrage et le rayon sont sur le bouton d'action. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
 puis le vaisseau ressort à 140 u/s. Pas de carburant dans la version 0.1 ; la portée dépendra du propulseur
 quantique (composants).
 
@@ -599,16 +607,48 @@ composants consomment ; la chaleur des armes réduit la cadence au-delà d'un se
 Contrats de transport entre stations (soute, temps limite, prime) et rayon de récupération qui démonte les épaves
 du Champ de débris en ferraille et en pièces. Fret au jalon 4.
 
-**Récupération, jouable** : le rayon s'installe à l'avant-poste Kappa (mission 2.1). On touche une épave : le
-vaisseau s'en approche à 75 u, ralentit, puis le rayon la vide en 3 s plus 1 s par 40 u de rayon (6 s pour le
-« Vigilant »). S'éloigner de plus de 125 u, donner un ordre ou sauter interrompt la récupération. L'épave rend de
+**Récupération, jouable** : le rayon s'installe à l'avant-poste Kappa (mission 2.1). On touche une épave (ou le
+bouton d'action) : à moins de 150 u de son bord, le rayon s'accroche aussitôt ; plus loin, le vaisseau s'en approche,
+ralentit, puis le rayon la vide en 3 s plus 1 s par 40 u de rayon (6 s pour le « Vigilant »). S'éloigner à plus de
+200 u, donner un ordre ou sauter interrompt la récupération (version 0.9 : portée de 75 u auparavant). L'épave rend de
 la ferraille selon sa taille et le niveau de la zone, 5 XP par niveau, et parfois des pièces (1, 2 pour une grosse
 épave, 4 pour le « Vigilant »). Une épave vidée s'assombrit et se recharge en 10 min.
 
-### Industrie (EVE Online)
+### Industrie (EVE Online) · jouable
 
-Laser minier sur les astéroïdes, raffinage du minerai à la station, fabrication en temps réel de composants et de
-munitions à partir de plans. Jalon 4.
+Version 0.9. **Minage**, dès le niveau 3 : le rayon de récupération sert aussi de laser minier, sur les rochers
+(astéroïdes, rochers de cendre, cristaux). On mine un rocher par le bouton d'action (`R`), en le touchant ou avec A :
+le vaisseau s'en approche, puis le laser travaille 2,5 s plus une seconde par 30 u de rayon. Le rocher donne 2 unités
+plus une par 10 u de rayon (5 à 8 en général), 3 XP par niveau de la zone, puis se vide pour 5 min (il s'assombrit).
+Le minerai dépend de la zone :
+
+| Minerai | Zones | Vente |
+|---|---|---|
+| Ferrite | Ceinture d'Origine, Champ de débris | 4 crédits |
+| Cendrite | Nébuleuse Cendre | 7 crédits |
+| Iridium | Frontière | 11 crédits |
+| Abyssite | Abysse | 16 crédits |
+
+La **soute à minerai** dépend du vaisseau : Moucheron 40, Faucon 60, Bastion 100, Héron 90, Léviathan 150. Pleine,
+le laser refuse un nouveau rocher.
+
+**Atelier**, dans toute station : une commande à la fois, payée d'avance, qui avance en temps réel, jeu ouvert ou
+fermé ; la navette de l'Atelier la livre où que soit le pilote, dès qu'elle est prête. Un consommable se commande par
+un ou par trois.
+
+| Consommable | Niveau | Effet | Coût de l'unité | Temps | Au plus | Recharge |
+|---|---|---|---|---|---|---|
+| Nanites de réparation | 3 | 40 % de la coque en 5 s | 20 ferrailles, 8 ferrite | 1 min | 5 | 15 s |
+| Cellule de bouclier | 8 | bouclier plein d'un coup | 10 ferrailles, 1 pièce, 6 ferrite, 4 cendrite | 1 min 30 | 5 | 20 s |
+| Surcharge de canons | 14 | +50 % de dégâts pendant 12 s | 2 pièces, 6 cendrite, 3 iridium | 3 min | 3 | 30 s |
+| Charge IEM | 20 | onde de 320 u : 25 % de la coque des ennemis touchés, 4 % pour un boss | 3 pièces, 4 iridium, 3 abyssite | 4 min | 3 | 30 s |
+
+Une seconde sépare deux consommables, quels qu'ils soient ; on ne s'en sert ni à quai ni pendant un saut.
+
+**Mk V** : un emplacement au Mk IV passe au Mk V sur plan, pour 12 000 crédits, 20 pièces, 25 iridium et 20
+abyssite, en 20 min. Le Mk V ajoute un niveau de bonus (+12 % de dégâts pour les canons, etc.) ; l'équipementier ne
+le vend pas. Les **plans** tombent dès le niveau 20, un par emplacement qui en manque : à coup sûr sur un boss errant,
+une fois sur cinq sur une relique décodée, une fois sur vingt-cinq sur un élite nommé.
 
 ### Exploration par sondes (EVE Online) · jouable
 

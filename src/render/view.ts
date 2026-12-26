@@ -52,6 +52,8 @@ import { ROVERS } from "../data/endgame.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
+import { rockOre } from "../game/industry.ts";
+import { EFFECTS, oreDef } from "../data/industry.ts";
 import type { Foe, GameEvent, GameState } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
 import { rockRadius } from "../game/world.ts";
@@ -696,6 +698,29 @@ export class View {
           }
           break;
         }
+        case "mineDone": {
+          const hue = new Color(oreDef(e.ore).color).getHex();
+          this.bursts.wave(e.x, e.y, 100, hue, 0.6);
+          this.sparks(e.x, e.y, 22, hue, 150);
+          break;
+        }
+        case "itemUse":
+          if (e.id === "nanites") {
+            this.bursts.wave(e.x, e.y, 90, 0x6dffb0, 0.8);
+            this.sparks(e.x, e.y, 24, 0x9dffc8, 90);
+          } else if (e.id === "cell") {
+            this.bursts.flash(e.x, 8, e.y, 120, 0x4fc3f7, 0.45);
+            this.bursts.wave(e.x, e.y, 110, 0x4fc3f7, 0.6);
+          } else if (e.id === "overcharge") {
+            this.bursts.flash(e.x, 8, e.y, 90, 0xffab40, 0.4);
+            this.sparks(e.x, e.y, 20, 0xffc070, 140);
+          } else {
+            this.bursts.wave(e.x, e.y, EFFECTS.emp.radius, 0xc39bff, 0.6);
+            this.bursts.flash(e.x, 10, e.y, 130, 0xc39bff, 0.3, 1.6);
+            this.bursts.light(e.x, e.y, 0xc39bff, 3000, 0.5);
+            this.shake(6);
+          }
+          break;
         case "salvageDone":
           this.bursts.wave(e.x, e.y, 120, 0x6dffb0, 0.7);
           this.sparks(e.x, e.y, 26, 0x9adfb4, 160);
@@ -1099,6 +1124,10 @@ export class View {
       this.beamRing.position.set(wreck.x, 2, wreck.y);
       this.beamRing.scale.setScalar(rr * (1 + Math.sin(this.time * 4) * 0.03));
       (this.beamRing.material as MeshBasicMaterial).opacity = sv.active ? 0.35 + 0.5 * k : 0.25;
+      // The mining laser takes the color of the ore; the salvage beam stays green.
+      const hue = sv.mine ? new Color(oreDef(rockOre(wreck)).color).getHex() : 0x6dffb0;
+      (this.beamRing.material as MeshBasicMaterial).color.copy(C(hue, 2.2));
+      (this.beam.material as ShaderMaterial).uniforms.uColor.value.copy(C(hue, 2.6));
       if (sv.active) {
         const dx = wreck.x - P.x;
         const dy = wreck.y - P.y;
@@ -1121,7 +1150,11 @@ export class View {
             (-dy / len) * sp,
             Math.min(1.2, len / sp),
             2 + Math.random() * 1.5,
-            Math.random() < 0.6 ? C(0x6dffb0, 2) : C(0xffd27a, 1.8),
+            sv.mine
+              ? C(new Color(oreDef(rockOre(wreck)).color).getHex(), 2)
+              : Math.random() < 0.6
+                ? C(0x6dffb0, 2)
+                : C(0xffd27a, 1.8),
             0,
             1,
           );

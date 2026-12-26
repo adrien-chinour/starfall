@@ -7,7 +7,7 @@ import type { GameState } from "./state.ts";
 export const atCity = (s: GameState): boolean => s.player.docked && stationDef(s.port).city;
 
 /** Applies a change of ship or gear while keeping the share of hull left, shield full. */
-function refit(s: GameState, change: () => void): void {
+export function refit(s: GameState, change: () => void): void {
   const ratio = s.player.hull / maxHull(s.progress);
   change();
   s.player.hull = Math.min(maxHull(s.progress), Math.max(1, ratio * maxHull(s.progress)));

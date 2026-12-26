@@ -16,6 +16,8 @@ import { EXPLORE } from "../data/exploration.ts";
 import { roverOpen } from "../game/rovers.ts";
 import { DAILY, ROVERS } from "../data/endgame.ts";
 import { ARCHIVES } from "../data/exploration.ts";
+import { ITEMS, MINING, MK5, ORES, PLAN_LEVEL, WORKSHOP, type Cost, type ItemId } from "../data/industry.ts";
+import { canCraftGear, canCraftItem, craftName, holdMax, holdUsed, oreValue } from "../game/industry.ts";
 import type { Contract, GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
@@ -34,7 +36,9 @@ export interface Actions {
   undock: () => void;
   repair: () => void;
   emergency: () => void;
-  sell: () => void;
+  sell: (what: "scrap" | "parts" | "ore") => void;
+  craftItem: (id: ItemId, n: number) => void;
+  craftGear: (slot: GearSlot) => void;
   collectDrone: () => void;
   upgradeDrone: () => void;
   toggleSound: () => void;
@@ -765,7 +769,110 @@ function Contracts({ game, a }: { game: GameState; a: Actions }) {
   );
 }
 
-type StationTab = "port" | "contracts" | "shipyard" | "outfitter";
+/** What a recipe costs, on one line. */
+function costLine(c: Cost, n = 1): string {
+  const parts: string[] = [];
+  if (c.credits) parts.push(`${num(c.credits * n)} cr`);
+  if (c.scrap) parts.push(`${c.scrap * n} ferraille`);
+  if (c.parts) parts.push(plural(c.parts * n, "pièce"));
+  for (const o of ORES) if (c.ore?.[o.kind]) parts.push(`${(c.ore[o.kind] ?? 0) * n} ${o.name.toLowerCase()}`);
+  return parts.join(" · ");
+}
+
+const mmss = (ms: number) => {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  return t >= 60 ? `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, "0")} s` : `${t} s`;
+};
+
+/** Station workshop: the order under way, consumables, Mk V gear from plans. */
+function Workshop({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const now = Date.now();
+  const c = p.craft;
+  return (
+    <div class="cols">
+      <section class="panel">
+        <h3>Atelier</h3>
+        {c ? (
+          <>
+            <p>
+              <b>{`${c.n > 1 ? `${c.n} × ` : ""}${craftName(c.kind, c.id)}`}</b>
+            </p>
+            <Meter v={Math.min(c.end - c.start, now - c.start)} m={c.end - c.start} cls="xp" />
+            <p class="mute small">
+              {now >= c.end
+                ? "Prêt : la navette de l'Atelier livre dans l'instant."
+                : `Prêt dans ${mmss(c.end - now)}, même hors ligne ; livré où que vous soyez.`}
+            </p>
+          </>
+        ) : (
+          <p class="mute small">Libre. Une commande à la fois ; elle avance en temps réel, jeu ouvert ou fermé.</p>
+        )}
+        <h3>Soute</h3>
+        {ORES.map((o) => (
+          <div class="stat" key={o.kind}>
+            <span>{o.name}</span>
+            <b>{p.ore[o.kind]}</b>
+          </div>
+        ))}
+        <div class="stat">
+          <span>Ferraille · pièces</span>
+          <b>{`${p.scrap} · ${p.parts}`}</b>
+        </div>
+        <p class="mute small">{`Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}. Minerai extrait au laser sur les rochers (dès le niveau ${MINING.level}).`}</p>
+      </section>
+      <section class="panel">
+        <h3>Consommables</h3>
+        {ITEMS.map((it) => (
+          <div key={it.id} class="recipe">
+            <div class="stat">
+              <span>
+                <b>{it.name}</b> <small class="mute">{`touche ${ITEMS.indexOf(it) + 5}`}</small>
+              </span>
+              <b>{`${p.items[it.id]} / ${it.max}`}</b>
+            </div>
+            <p class="mute small">{`${it.effect[0].toUpperCase()}${it.effect.slice(1)}. ${costLine(it.cost)} · ${mmss(it.time * 1000)}`}</p>
+            <div class="menu row">
+              {WORKSHOP.batches.map((n) => {
+                const ck = canCraftItem(game, it.id, n);
+                return (
+                  <button key={n} disabled={!ck.ok} onClick={() => a.craftItem(it.id, n)}>
+                    {ck.ok ? `Fabriquer × ${n}` : n === 1 ? ck.why : `× ${n}`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
+      <section class="panel">
+        <h3>Équipement Mk V</h3>
+        <p class="mute small">{`Sur plan, une fois le Mk IV installé. ${costLine(MK5.cost)} · ${mmss(MK5.time * 1000)}. Plans : boss errants, reliques, élites nommés, dès le niveau ${PLAN_LEVEL}.`}</p>
+        {GEAR.map((g) => {
+          const ck = canCraftGear(game, g.id);
+          const done = (p.gear[g.id] ?? 0) >= GEAR_TIERS.length - 1;
+          return (
+            <div key={g.id} class="stat">
+              <span>
+                {g.name} <small class="mute">{done ? "Mk V" : p.plans.includes(g.id) ? "plan" : "sans plan"}</small>
+              </span>
+              <button class="small-btn" disabled={!ck.ok} onClick={() => a.craftGear(g.id)}>
+                {ck.ok ? "Fabriquer" : ck.why}
+              </button>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+type StationTab = "port" | "contracts" | "workshop" | "shipyard" | "outfitter";
 
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
   const [tab, setTab] = useState<StationTab>("port");
@@ -780,7 +887,6 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
   const st = stationDef(game.port);
   const chapter = currentChapter(p);
   const ch = CHAPTERS[chapter - 1];
-  const sale = scrapValue(game) + partsValue(game);
   return (
     <div class="screen station">
       <header>
@@ -801,6 +907,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
           [
             ["port", "Quai"],
             ["contracts", "Contrats"],
+            ["workshop", "Atelier"],
             ...(st.city
               ? ([
                   ["shipyard", "Chantier naval"],
@@ -815,6 +922,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
         ))}
       </nav>
       {tab === "contracts" && <Contracts game={game} a={a} />}
+      {tab === "workshop" && <Workshop game={game} a={a} />}
       {st.city && tab === "shipyard" && <Shipyard game={game} a={a} />}
       {st.city && tab === "outfitter" && <Outfitter game={game} a={a} />}
       <div class="cols" hidden={tab !== "port"}>
@@ -865,10 +973,23 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
               <b class="ok">Installé · {p.salvages} épaves</b>
             </div>
           )}
+          <div class="stat">
+            <span>Minerai</span>
+            <b>
+              {holdUsed(p)} / {holdMax(p)} <small class="mute">· {oreValue(p)} cr</small>
+            </b>
+          </div>
           <div class="menu">
-            <button disabled={sale === 0} onClick={a.sell}>
-              {sale ? `Tout vendre · +${sale} cr` : "Soute vide"}
+            <button disabled={p.scrap === 0} onClick={() => a.sell("scrap")}>
+              {p.scrap ? `Vendre la ferraille · +${scrapValue(game)} cr` : "Pas de ferraille"}
             </button>
+            <button disabled={p.parts === 0} onClick={() => a.sell("parts")}>
+              {p.parts ? `Vendre les pièces · +${partsValue(game)} cr` : "Pas de pièces"}
+            </button>
+            <button disabled={holdUsed(p) === 0} onClick={() => a.sell("ore")}>
+              {holdUsed(p) ? `Vendre le minerai · +${oreValue(p)} cr` : "Pas de minerai"}
+            </button>
+            <p class="mute small">L'Atelier fabrique avec la ferraille, les pièces et le minerai : gardez-en.</p>
           </div>
           <DronePanel game={game} a={a} />
           <h3>Grade</h3>

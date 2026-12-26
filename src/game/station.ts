@@ -34,11 +34,17 @@ export function emergencyRepair(s: GameState): void {
 export const scrapValue = (s: GameState): number => s.progress.scrap * STATION_RULES.scrapPrice;
 export const partsValue = (s: GameState): number => s.progress.parts * SALVAGE.partPrice;
 
-/** Sells the whole cargo, scrap and salvaged parts. Returns the credits earned. */
+/** Sells the scrap, or the salvaged parts (the workshop uses both). Returns the credits earned. */
 export function sellScrap(s: GameState): number {
-  const gain = scrapValue(s) + partsValue(s);
+  const gain = scrapValue(s);
   s.progress.credits += gain;
   s.progress.scrap = 0;
+  return gain;
+}
+
+export function sellParts(s: GameState): number {
+  const gain = partsValue(s);
+  s.progress.credits += gain;
   s.progress.parts = 0;
   return gain;
 }

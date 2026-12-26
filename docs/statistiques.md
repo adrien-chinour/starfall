@@ -38,7 +38,11 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `death` | vaisseau détruit | `x`, `y`, `zone`, `level`, `by` (type d'ennemi ou `inconnu`), `boss` (un boss était là), `mission` |
 | `towed` | remorquage au port | `home`, `level` |
 | `dock`, `undock` | amarrage, décollage | `station`, `level` ; `station`, `hull` (% de coque) |
-| `repair`, `emergency_repair`, `sell` | services de la station | `cost`, `level` ; `level` ; `credits`, `station` |
+| `repair`, `emergency_repair`, `sell` | services de la station | `cost`, `level` ; `level` ; `credits`, `what` (`scrap`, `parts`, `ore`), `station` |
+| `mine` | rocher miné | `ore` (`ferrite`, `cendrite`, `iridium`, `abyssite`), `n` (unités), `level` |
+| `craft_start`, `craft_done` | commande passée à l'Atelier ; livrée | `kind` (`item`, `gear`), `id` (consommable ou emplacement), `n`, `level` |
+| `item_use` | consommable utilisé en vol | `id` (`nanites`, `cell`, `overcharge`, `emp`), `zone` (nom), `level` |
+| `plan` | plan de Mk V trouvé | `slot` (`weapon`, `shield`, `engine`, `armor`), `from` (`rover`, `relic`, `named`), `level` |
 | `jump`, `jump_cancel`, `discover` | saut quantique, découverte | `dest`, `x`, `y` ; `reason` ; `dest`, `level` |
 | `boss_spawn`, `boss_kill` | boss apparu, abattu | `name`, `level`, `foe` ; `name`, `secs` (durée du combat), `level` |
 | `salvage`, `unlock` | épave vidée, déblocage (`beam` : rayon installé, `forge` : Forge localisée) | `scrap`, `parts`, `blackbox` ; `what` |
@@ -58,7 +62,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `contract_abandon`, `contract_reroll` | contrat abandonné ; nouvelles offres payées | `kind`, `level` ; `credits`, `level` |
 | `incident` | incident en vol déclenché | `kind` (`distress`, `cache`, `ambush`), `zone`, `level` |
 | `incident_end` | incident terminé | `kind`, `ok` (réussi), `credits`, `level` |
-| `daily_done` | journalière remplie | `kind` (`hunt`, `elite`, `named`, `salvage`, `incident`, `contract`, `travel`, `scrap`, `explore`), `index` (0 à 2), `level` |
+| `daily_done` | journalière remplie | `kind` (`hunt`, `elite`, `named`, `salvage`, `incident`, `contract`, `travel`, `scrap`, `explore`, `mine`, `craft`), `index` (0 à 2), `level` |
 | `daily_all` | les trois journalières du jour remplies | `streak` (jours d'affilée), `insignes` (bonus), `level` |
 | `rover_spawn`, `rover_kill` | boss errant apparu ; abattu | `name`, `zone` (0 à 4), `level` ; et `insignes` |
 | `probe` | sonde lancée | `zone` (nom), `level` |

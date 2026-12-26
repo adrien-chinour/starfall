@@ -245,8 +245,8 @@ export const AFFIXES = {
 } as const;
 
 export const SALVAGE = {
-  /** Reach from the wreck's edge where the beam holds. */
-  reach: 75,
+  /** Reach from the wreck's edge where the beam holds: within it, the beam locks on at once. */
+  reach: 150,
   baseTime: 3,
   /** Extra seconds per unit of wreck radius. */
   timePerRadius: 1 / 40,
