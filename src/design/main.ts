@@ -148,11 +148,13 @@ function show(i: number): void {
   stage.scene.add(shown.pivot);
   zoom = 0.8;
   $("v-fam").textContent = famName(e);
-  $("v-name").textContent = elite ? `${e.name} élite` : e.name;
+  const variant = (e.eliteName ?? "élite").toLowerCase();
+  $("v-name").textContent = elite ? `${e.name}, ${variant}` : e.name;
   $("v-note").textContent = e.note;
   $("v-dims").textContent = `${fmt(shown.len)} u de long · ${fmt(shown.span)} u d'envergure`;
   const eb = $<HTMLButtonElement>("elite");
   eb.hidden = !e.elite;
+  eb.textContent = e.eliteName ?? "Élite";
   eb.setAttribute("aria-pressed", String(elite));
   for (const c of document.querySelectorAll<HTMLElement>(".card"))
     c.setAttribute("aria-current", String(c.dataset.id === e.id));
@@ -270,7 +272,7 @@ $("families").innerHTML = FAMILIES.map(
     )
       .map(
         (e) =>
-          `<button class="card" data-id="${e.id}" aria-current="false"><i class="ph" role="img" aria-label="${esc(e.name)}"></i><span>${esc(e.name)}${e.elite ? " <small>· élite</small>" : ""}</span></button>`,
+          `<button class="card" data-id="${e.id}" aria-current="false"><i class="ph" role="img" aria-label="${esc(e.name)}"></i><span>${esc(e.name)}${e.elite ? ` <small>· ${esc((e.eliteName ?? "élite").toLowerCase())}</small>` : ""}</span></button>`,
       )
       .join("")}</div></div>`,
 ).join("");
