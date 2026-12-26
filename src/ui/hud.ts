@@ -295,7 +295,7 @@ export class Hud {
       const on = p.on && p.x > 0 && p.x < W && p.y > 0 && p.y < H;
       if (!on) {
         if (!f.aggro && !f.boss && Math.hypot(f.x - P.x, f.y - P.y) > 650) continue;
-        const a = Math.atan2(p.y - H / 2, p.x - W / 2);
+        const a = view.screenAngle(f.x, f.y);
         const m = 30;
         const r = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
         c.save();
@@ -391,15 +391,18 @@ export class Hud {
         this.drawPointer(c, view, W, H, site, Math.hypot(site.x - P.x, site.y - P.y), EXPLORE_COL);
         continue;
       }
+      // Behind the camera, a projection flips: the circle only shows in front of it.
       const p = view.project(g.x, g.y);
-      c.strokeStyle = "rgba(95,242,214,.55)";
-      c.lineWidth = 1.5;
-      c.setLineDash([8, 7]);
-      c.lineDashOffset = -this.time * 10;
-      c.beginPath();
-      c.arc(p.x, p.y, fz * k, 0, TAU);
-      c.stroke();
-      c.setLineDash([]);
+      if (p.on) {
+        c.strokeStyle = "rgba(95,242,214,.55)";
+        c.lineWidth = 1.5;
+        c.setLineDash([8, 7]);
+        c.lineDashOffset = -this.time * 10;
+        c.beginPath();
+        c.arc(p.x, p.y, fz * k, 0, TAU);
+        c.stroke();
+        c.setLineDash([]);
+      }
       this.drawPointer(c, view, W, H, g, Math.hypot(g.x - P.x, g.y - P.y), EXPLORE_COL, "?");
     }
     void ui;
@@ -423,7 +426,7 @@ export class Hud {
       let px = p.x;
       let py = p.y - 40 - Math.sin(this.time * 3) * 3;
       if (!on) {
-        const a = Math.atan2(p.y - H / 2, p.x - W / 2);
+        const a = view.screenAngle(qt.x, qt.y);
         const r = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
         px = W / 2 + Math.cos(a) * r;
         py = H / 2 + Math.sin(a) * r;
