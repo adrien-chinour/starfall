@@ -238,6 +238,17 @@ export function contractDock(s: GameState, id: StationId): void {
   if (c?.kind === "delivery" && c.to === id) advance(s, c);
 }
 
+/**
+ * A name of the zone for a new named elite, none of those in use: alive, or the target of the contract under way.
+ * Null when all are taken.
+ */
+export function freeName(s: GameState, zone: number): string | null {
+  const taken = new Set(s.foes.filter((f) => f.name).map((f) => f.name));
+  if (s.progress.contract?.name) taken.add(s.progress.contract.name);
+  const free = NAMED.names[zone].filter((n) => !taken.has(n));
+  return free.length ? free[Math.floor(s.rng() * free.length)] : null;
+}
+
 /** Gives a foe a name: a tougher elite with two affixes, and loot when it falls. */
 export function nameFoe(s: GameState, f: Foe, name: string): void {
   f.name = name;

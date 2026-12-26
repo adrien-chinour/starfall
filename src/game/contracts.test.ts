@@ -8,6 +8,7 @@ import {
   acceptContract,
   contractSalvage,
   contractTarget,
+  freeName,
   offers,
   rerollBoard,
   rerollCost,
@@ -190,6 +191,23 @@ describe("station contracts", () => {
 });
 
 describe("named elites", () => {
+  it("never share a name with another named elite or with the contract's target", () => {
+    const s = pilot({ level: 20 });
+    s.progress.contract = contract({ kind: "named", foe: "raider", name: NAMED.names[2][0], points: [{ x: 0, y: 0 }] });
+    const seen = new Set<string>();
+    for (let i = 0; i < NAMED.names[2].length - 1; i++) {
+      const n = freeName(s, 2);
+      expect(n).not.toBeNull();
+      expect(n).not.toBe(NAMED.names[2][0]);
+      expect(seen.has(n ?? "")).toBe(false);
+      seen.add(n ?? "");
+      const f = makeFoe(s, "raider", 0, 0, 20, true);
+      f.name = n ?? "";
+      s.foes.push(f);
+    }
+    expect(freeName(s, 2)).toBeNull();
+  });
+
   it("some roaming elites carry a name from their zone", () => {
     const s = pilot({ level: 20 });
     const o = open(2);

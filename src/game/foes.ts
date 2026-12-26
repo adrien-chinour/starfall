@@ -6,7 +6,7 @@ import { activeMission } from "./progress.ts";
 import { NAMED } from "../data/contracts.ts";
 import { sentinelAi, shardAi, spawnAbyss, watcherAi, wraithAi } from "./abyss.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
-import { nameFoe } from "./contracts.ts";
+import { freeName, nameFoe } from "./contracts.ts";
 import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
@@ -51,8 +51,8 @@ export function spawnFoes(s: GameState): void {
   // Now and then, a roaming elite carries a name, and better loot.
   const f = s.foes.slice(before).find((o) => o.elite && o.type !== "swarm");
   if (f && s.rng() < NAMED.chance) {
-    const names = NAMED.names[zoneIndexAt(Math.hypot(f.x, f.y))];
-    nameFoe(s, f, names[Math.floor(s.rng() * names.length)]);
+    const name = freeName(s, zoneIndexAt(Math.hypot(f.x, f.y)));
+    if (name) nameFoe(s, f, name);
   }
 }
 
