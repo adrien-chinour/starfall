@@ -145,7 +145,13 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Menu tactique : trois boutons ronds autour de la cible (icônes orbite, approche, distance), qui s'ouvrent en éventail.
 - Navigation : panneau en bas (à droite sur téléphone), lignes « Amarrer » en or et « Saut » en cyan avec la distance.
 - Écrans : titre « STARFALL » sur la station en rotation, écran de station en trois panneaux (hangar, soute et
-  grade, quête), bouton « Décoller » toujours visible.
+  grade, quête), bouton « Décoller » toujours visible ; onglets Quai, Contrats (et chantier, équipementier dans une
+  cité).
+- Contrats en violet (#c39bff), incidents en orange (#ffab40), quête en or : chacun a son panneau sous la quête (un
+  seul sur téléphone, l'incident d'abord), son repère à l'écran et sur la carte.
+- Incidents : le cargo en détresse est un cargo de Lumen à la dérive, balise rouge clignotante ; la cache, une caisse
+  grise à bande orange lumineuse, qui tourne, cerclée d'un anneau orange ; le point de relevé, un anneau violet de
+  150 u et une colonne de lumière.
 
 ## À valider
 

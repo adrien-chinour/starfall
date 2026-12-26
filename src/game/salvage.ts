@@ -1,5 +1,6 @@
 import { SALVAGE } from "../data/tuning.ts";
 import { levelAt } from "../data/zones.ts";
+import { contractSalvage } from "./contracts.ts";
 import { activeMission, questEvent } from "./progress.ts";
 import type { GameState } from "./state.ts";
 import { rockRadius, type Rock } from "./world.ts";
@@ -113,6 +114,7 @@ function finishSalvage(s: GameState, i: number): void {
   const blackbox = r.kind === "vigilant" && m?.kind === "blackbox";
   s.events.push({ type: "salvageDone", x: r.x, y: r.y, scrap, parts, blackbox });
   questEvent(s, "salvage", 1);
+  contractSalvage(s);
   if (blackbox) {
     s.events.push({ type: "toast", text: "Boîte noire du « Vigilant » récupérée" });
     questEvent(s, "blackbox", 1);

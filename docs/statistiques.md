@@ -52,6 +52,12 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `map_open`, `settings`, `stats_on` | interface | — ; `muted`, `bloom` ; — |
 | `cloud_on`, `cloud_link`, `cloud_claim`, `cloud_resolve` | sauvegarde en ligne | `level` ; — ; `ok` ; `keep` |
 | `gamepad`, `error` | manette branchée, erreur JavaScript (5 par session) | `id` ; `msg`, `src` |
+| `contract_accept` | contrat accepté au tableau d'une station | `kind` (`bounty`, `named`, `salvage`, `delivery`, `survey`), `station`, `zone` (0 à 4), `level` |
+| `contract_done` | contrat rempli | `kind`, `credits`, `insignes`, `level`, `done` (contrats remplis au total) |
+| `contract_abandon`, `contract_reroll` | contrat abandonné ; nouvelles offres payées | `kind`, `level` ; `credits`, `level` |
+| `incident` | incident en vol déclenché | `kind` (`distress`, `cache`, `ambush`), `zone`, `level` |
+| `incident_end` | incident terminé | `kind`, `ok` (réussi), `credits`, `level` |
+| `named_kill` | élite nommé abattu | `name`, `credits`, `insigne` (un insigne tombé), `level` |
 
 Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans la même PR.
 

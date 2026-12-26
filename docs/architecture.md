@@ -120,6 +120,10 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 - `game/abyss.ts` porte l'Abysse : attraction des failles, dégâts continus regroupés par paliers (`addBurn`,
   `flushBurn`), sondes et fragments, IA des éclats, spectres, sentinelles et du Veilleur ; `beamsOf` donne les rayons,
   lus aussi par la vue.
+- `game/contracts.ts` porte les contrats : offres d'un tableau tirées de la station et de `boardSeed` (rien n'est
+  stocké que le contrat en cours), suivi (éliminations, épaves, amarrages, points de relevé), cibles nommées et
+  `nameFoe`. `game/incidents.ts` tire et suit les incidents en vol, qui ne sont pas sauvegardés. Les tables vivent dans
+  `data/contracts.ts`.
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
@@ -127,7 +131,7 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
   à moins de 2 600 u), `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
   Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3, `render/frontier.ts` la Citadelle et les relais,
   `render/legion.ts` l'Escadre noire du chapitre 4, `render/abyss.ts` le Phare, les failles, les fragments, le Puits,
-  les rayons et les entités du chapitre 5.
+  les rayons et les entités du chapitre 5, `render/incidents.ts` le cargo en détresse, la cache et le point de relevé.
 
 ## Hébergement
 

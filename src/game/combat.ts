@@ -1,6 +1,7 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
 import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { splitShard } from "./abyss.ts";
+import { contractKill, namedLoot } from "./contracts.ts";
 import { gainXp, questEvent } from "./progress.ts";
 import { shipStats } from "./ship.ts";
 import type { Affix, Foe, FoeType, GameState } from "./state.ts";
@@ -141,6 +142,8 @@ export function killFoe(s: GameState, f: Foe): void {
   if (f.type === "wraith") questEvent(s, "wraith", 1);
   if (f.type === "sentinel") questEvent(s, "sentinel", 1);
   if (f.type === "shard" && f.mode === 0) splitShard(s, f);
+  contractKill(s, f);
+  if (f.name && !f.boss) namedLoot(s, f);
   const size = bossClass(f)
     ? 4
     : f.boss ||

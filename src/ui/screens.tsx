@@ -9,7 +9,8 @@ import { combatLeft, inCombat } from "../game/player.ts";
 import { currentChapter } from "../game/progress.ts";
 import { droneHaul, droneNext, droneRate, droneTier, fmtHours } from "../game/drone.ts";
 import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
-import type { GameState } from "../game/state.ts";
+import { contractText, contractTitle, offers, rerollCost } from "../game/contracts.ts";
+import type { Contract, GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
@@ -45,6 +46,9 @@ export interface Actions {
   buyShip: (id: ShipId) => void;
   flyShip: (id: ShipId) => void;
   buyGear: (slot: GearSlot) => void;
+  acceptContract: (index: number) => void;
+  abandonContract: () => void;
+  rerollBoard: () => void;
 }
 
 const when = (t: number) =>
@@ -581,7 +585,82 @@ function DronePanel({ game, a }: { game: GameState; a: Actions }) {
   );
 }
 
-type StationTab = "port" | "shipyard" | "outfitter";
+function rewardLine(c: Contract): string {
+  const bits = [`${num(c.credits)} cr`, `${num(c.xp)} XP`];
+  if (c.insignes) bits.push(`${c.insignes} insigne`);
+  if (c.parts) bits.push(`${c.parts} pièces`);
+  return bits.join(" · ");
+}
+
+/** The station board: the contract under way, three offers, and new offers for a few credits. */
+function Contracts({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  const cur = p.contract;
+  const list = offers(p, game.port);
+  const cost = rerollCost(p);
+  return (
+    <div class="cols">
+      <section class="panel">
+        <h3>Contrat en cours</h3>
+        {cur ? (
+          <>
+            <p class="ship">
+              {contractTitle(cur)} <small>{stationDef(cur.from).name}</small>
+            </p>
+            <p class="small">{contractText(cur)}</p>
+            <div class="stat">
+              <span>Avancement</span>
+              <b>
+                {cur.progress} / {cur.goal}
+              </b>
+            </div>
+            <Meter v={cur.progress} m={cur.goal} cls="drone" />
+            <div class="stat">
+              <span>Prime</span>
+              <b class="gold">{rewardLine(cur)}</b>
+            </div>
+            <div class="menu">
+              <button class="ghost" onClick={a.abandonContract}>
+                Abandonner le contrat
+              </button>
+            </div>
+          </>
+        ) : (
+          <p class="mute small">
+            Aucun contrat. Choisissez une offre : primes, récupération, livraison, relevés. Un contrat se remplit où que
+            vous soyez, et paie dès qu'il est rempli.
+          </p>
+        )}
+        <div class="stat">
+          <span>Contrats remplis</span>
+          <b>{p.contractsDone}</b>
+        </div>
+        <div class="menu">
+          <button disabled={p.credits < cost} onClick={a.rerollBoard}>
+            {`Nouvelles offres · ${num(cost)} cr`}
+          </button>
+        </div>
+      </section>
+      {list.map((c, i) => (
+        <section key={`${p.boardSeed}-${i}`} class="panel">
+          <h3>{contractTitle(c)}</h3>
+          <p class="small">{contractText(c)}</p>
+          <div class="stat">
+            <span>Prime</span>
+            <b class="gold">{rewardLine(c)}</b>
+          </div>
+          <div class="menu">
+            <button class="primary" disabled={!!cur} onClick={() => a.acceptContract(i)}>
+              {cur ? "Un contrat à la fois" : "Accepter"}
+            </button>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+type StationTab = "port" | "contracts" | "shipyard" | "outfitter";
 
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
   const [tab, setTab] = useState<StationTab>("port");
@@ -612,24 +691,28 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
       {store.towed && (
         <p class="notice">Vaisseau remorqué après sa destruction : la soute est intacte, la coque est à réparer.</p>
       )}
-      {st.city && (
-        <nav class="tabs">
-          {(
-            [
-              ["port", "Quai"],
-              ["shipyard", "Chantier naval"],
-              ["outfitter", "Équipementier"],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
-      )}
+      <nav class="tabs">
+        {(
+          [
+            ["port", "Quai"],
+            ["contracts", "Contrats"],
+            ...(st.city
+              ? ([
+                  ["shipyard", "Chantier naval"],
+                  ["outfitter", "Équipementier"],
+                ] as const)
+              : []),
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === "contracts" && <Contracts game={game} a={a} />}
       {st.city && tab === "shipyard" && <Shipyard game={game} a={a} />}
       {st.city && tab === "outfitter" && <Outfitter game={game} a={a} />}
-      <div class="cols" hidden={st.city && tab !== "port"}>
+      <div class="cols" hidden={tab !== "port"}>
         <section class="panel">
           <h3>Hangar</h3>
           <p class="ship">
