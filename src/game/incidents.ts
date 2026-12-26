@@ -1,8 +1,8 @@
 import { TAU } from "../core/math.ts";
-import { INCIDENTS, NAMED, ROSTER, type IncidentKind } from "../data/contracts.ts";
+import { INCIDENTS, ROSTER, type IncidentKind } from "../data/contracts.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { makeFoe } from "./combat.ts";
-import { nameFoe } from "./contracts.ts";
+import { freeName, nameFoe } from "./contracts.ts";
 import { dailyEvent } from "./dailies.ts";
 import { inSafeZone } from "./foes.ts";
 import { flightLimit } from "./player.ts";
@@ -88,8 +88,8 @@ export function startIncident(s: GameState, kind: IncidentKind): boolean {
       f.incident = true;
       f.aggro = true;
       if (i === 0 && s.rng() < INCIDENTS.ambush.named) {
-        const names = NAMED.names[zone];
-        nameFoe(s, f, names[Math.floor(s.rng() * names.length)]);
+        const name = freeName(s, zone);
+        if (name) nameFoe(s, f, name);
       }
       s.foes.push(f);
     }
