@@ -35,9 +35,11 @@ const weight = (f: Foe): number =>
     ? 0
     : f.type === "swarm"
       ? 0.25
-      : f.type === "frigate"
+      : f.type === "frigate" || f.type === "bomber"
         ? 2
-        : 1;
+        : f.type === "lancer"
+          ? 0.5
+          : 1;
 
 /** Keeps a few roaming foes around the player, more in outer rings, none near a station. */
 export function spawnFoes(s: GameState): void {
@@ -55,6 +57,10 @@ export function spawnFoes(s: GameState): void {
   const lv = levelAt(d);
   const elite = s.rng() < WORLD.eliteChance * (1 + zoneIndexAt(d));
   const roll = s.rng();
+  if (zoneIndexAt(d) >= 3) {
+    spawnFrontier(s, x, y, lv, elite, roll);
+    return;
+  }
   if (zoneIndexAt(d) >= 2) {
     spawnNebula(s, x, y, lv, elite, roll);
     return;
@@ -77,6 +83,38 @@ function spawnNebula(s: GameState, x: number, y: number, lv: number, elite: bool
     s.foes.push(f);
   } else if (roll < 0.66) spawnSwarm(s, x, y, lv, 5, elite);
   else s.foes.push(makeFoe(s, roll < 0.86 ? "raider" : "drone", x, y, lv, elite));
+}
+
+/** A squadron of lancers in a vee around (x, y), sharing their aggro; the leader may be an elite. */
+export function spawnSquadron(s: GameState, x: number, y: number, lv: number, count: number, elite = false): Foe[] {
+  const out: Foe[] = [];
+  const pack = s.nextId;
+  for (let i = 0; i < count; i++) {
+    const row = Math.ceil(i / 2);
+    const side = i % 2 ? 1 : -1;
+    const f = makeFoe(s, "lancer", x - row * 40, y + side * row * 34, lv, elite && i === 0);
+    f.pack = pack;
+    f.orbit = side > 0 ? 1 : -1;
+    f.cd = 0.5 + i * 0.3;
+    s.foes.push(f);
+    out.push(f);
+  }
+  return out;
+}
+
+/** Frontier table: lancer squadrons, bombers with their wing, jammers, and Rust stragglers. */
+function spawnFrontier(s: GameState, x: number, y: number, lv: number, elite: boolean, roll: number): void {
+  const heavy = s.foes.filter((f) => f.type === "bomber" && !f.boss).length;
+  if (roll < 0.36) spawnSquadron(s, x, y, lv, 3 + (lv >= 23 ? 1 : 0), elite);
+  else if (roll < 0.52 && heavy === 0) {
+    const b = makeFoe(s, "bomber", x, y, lv, elite);
+    b.t2 = 1;
+    s.foes.push(b);
+  } else if (roll < 0.7) {
+    s.foes.push(makeFoe(s, "jammer", x, y, lv, elite));
+    spawnSquadron(s, x + 60, y + 60, lv, 2);
+  } else if (roll < 0.85) s.foes.push(makeFoe(s, "stalker", x, y, lv, elite));
+  else s.foes.push(makeFoe(s, "frigate", x, y, lv, elite));
 }
 
 /** A pack of swarm drones around (x, y); one of them may be an elite. */
@@ -532,6 +570,257 @@ function varekAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   }
 }
 
+/** Black Fleet lancer: runs in on the player firing pairs, overshoots to `pass` u, loops back for the next run. */
+function lancerAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const L = FOES.lancer;
+  const pl = s.player;
+  const sp = speedOf(f) * (f.elite ? 1.1 : 1);
+  f.cd -= dt;
+  if (f.mode === 0) {
+    // Attack run: aim a little to the side of the player, to fly past it.
+    const side = Math.atan2(dy, dx) + f.orbit * 0.25;
+    seek(f, pl.x - Math.cos(side) * 40 * f.orbit, pl.y - Math.sin(side) * 40 * f.orbit, L.speed * sp, 2.2, dt);
+    const aim = Math.atan2(dy, dx);
+    if (f.cd <= 0 && d < 330 && pl.dead <= 0 && Math.abs(angDiff(aim, Math.atan2(f.vy, f.vx))) < 0.5) {
+      f.cd = L.cooldown * cooldownOf(f);
+      for (const o of [-0.05, 0.05]) shoot(s, f, aim + o, L.boltSpeed, L.bolt * foeScale(f.lv), 1.6, 18);
+      s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
+    }
+    if (d < 90) {
+      f.mode = 1;
+      f.t2 = 1.6;
+    }
+  } else {
+    // Breakaway: keep going, then swing back once far enough.
+    const v = Math.hypot(f.vx, f.vy) || 1;
+    seek(f, f.x + (f.vx / v) * 200, f.y + (f.vy / v) * 200, L.speed * sp * 1.1, 1.4, dt);
+    f.t2 -= dt;
+    if (f.t2 <= 0 || d > L.pass) {
+      f.mode = 0;
+      f.orbit = f.orbit === 1 ? -1 : 1;
+    }
+  }
+  f.a = Math.atan2(f.vy, f.vx);
+}
+
+/** Torpedo: a slow, heavy bolt that turns toward the player. */
+function torpedo(s: GameState, f: Foe, a: number, dmg: number, from: number): void {
+  const B = FOES.bomber;
+  s.bolts.push({
+    x: f.x + Math.cos(a) * from,
+    y: f.y + Math.sin(a) * from,
+    vx: Math.cos(a) * B.torpedoSpeed,
+    vy: Math.sin(a) * B.torpedoSpeed,
+    life: 6,
+    dmg,
+    hostile: true,
+    src: f.type,
+    homing: B.turn,
+  });
+  s.events.push({ type: "torpedo", x: f.x, y: f.y });
+}
+
+const wingOf = (s: GameState, f: Foe): number =>
+  s.foes.reduce((n, o) => n + (o.pack === f.id && o.type === "lancer" ? 1 : 0), 0);
+
+/** Black Fleet bomber: holds at range, launches a homing torpedo, sends lancers out when its wing is short. */
+function bomberAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const B = FOES.bomber;
+  const sp = speedOf(f);
+  const rad = (d - B.keep) / d;
+  f.vx += ((dx * rad * 0.5 + (-dy / d) * f.orbit * 30) * sp - f.vx) * 0.6 * dt;
+  f.vy += ((dy * rad * 0.5 + (dx / d) * f.orbit * 30) * sp - f.vy) * 0.6 * dt;
+  const aim = Math.atan2(dy, dx);
+  f.a += clamp(angDiff(aim, f.a), -0.7 * dt, 0.7 * dt);
+  if (s.player.dead > 0) return;
+  f.cd -= dt;
+  if (f.cd <= 0 && d < B.keep + 260) {
+    f.cd = (B.cooldown + s.rng()) * cooldownOf(f);
+    const dmg = B.torpedo * foeScale(f.lv);
+    if (f.elite) for (const o of [-0.35, 0.35]) torpedo(s, f, f.a + o, dmg, 40);
+    else torpedo(s, f, f.a, dmg, 40);
+  }
+  f.t2 -= dt;
+  if (f.t2 <= 0) {
+    f.t2 = 9;
+    if (wingOf(s, f) < B.escort) {
+      const c = makeFoe(s, "lancer", f.x - Math.cos(f.a) * 50, f.y - Math.sin(f.a) * 50, Math.max(1, f.lv - 1), false);
+      c.pack = f.id;
+      c.aggro = true;
+      s.foes.push(c);
+      s.events.push({ type: "brood", x: f.x, y: f.y });
+    }
+  }
+}
+
+/** Jammer: keeps away from the player; its pulse drains the afterburner of a ship close by. */
+function jammerAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const J = FOES.jammer;
+  const pl = s.player;
+  const rad = (d - J.keep) / d;
+  const sp = speedOf(f);
+  f.vx += ((dx * rad * 0.9 + (-dy / d) * f.orbit * 70) * sp - f.vx) * 1.1 * dt;
+  f.vy += ((dy * rad * 0.9 + (dx / d) * f.orbit * 70) * sp - f.vy) * 1.1 * dt;
+  const v = Math.hypot(f.vx, f.vy);
+  if (v > J.speed * sp) {
+    f.vx *= (J.speed * sp) / v;
+    f.vy *= (J.speed * sp) / v;
+  }
+  f.a += dt * 1.4;
+  f.cd -= dt;
+  if (f.cd > 0 || pl.dead > 0) return;
+  f.cd = J.pulse * cooldownOf(f);
+  s.events.push({ type: "pulse", x: f.x, y: f.y, r: J.pulseRange });
+  if (d < J.pulseRange && pl.energy > 0) {
+    pl.energy = Math.max(0, pl.energy - J.drain);
+    if (pl.energy <= 0) pl.drained = true;
+    s.events.push({ type: "toast", text: "Impulsion de brouillage : boost vidé" });
+  }
+}
+
+/** Mine: hidden until close; arms when the ship comes within reach, then blows up after its fuse. */
+function mineAi(s: GameState, f: Foe, d: number, dt: number): boolean {
+  const M = FOES.mine;
+  f.vx = f.vy = 0;
+  f.a += dt * 0.8;
+  if (f.mode === 0) {
+    if (d < M.trigger && s.player.dead <= 0) {
+      f.mode = 1;
+      f.t2 = M.fuse;
+      s.events.push({ type: "mineArm", id: f.id });
+    }
+    return false;
+  }
+  f.t2 -= dt;
+  if (f.t2 > 0) return false;
+  s.events.push({ type: "explode", x: f.x, y: f.y, size: 2, kind: "foe" });
+  if (d < M.blast) hurtPlayer(s, M.damage * foeScale(f.lv) * (1 - (d / M.blast) * 0.5), "mine");
+  return true;
+}
+
+const generatorsOf = (s: GameState, f: Foe): number =>
+  s.foes.reduce((n, o) => n + (o.pack === f.id && o.type === "jammer" ? 1 : 0), 0);
+
+/**
+ * Cruiser « Hurlant ». Phase 0: broadsides on both sides and a torpedo. Phase 1 (under 65 %): shields fed by two
+ * jammers (damage ×0.2 while one lives), lancers launched, new jammers 20 s after the last one falls. Phase 2
+ * (under 30 %): rings of bolts and a ram. Leashed to its anchorage.
+ */
+function hurlantAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: number): void {
+  const H = FOES.hurlant;
+  const pl = s.player;
+  const ratio = f.hp / f.max;
+  const phase = ratio > 0.65 ? 0 : ratio > 0.3 ? 1 : 2;
+  if (phase > f.mode) {
+    f.mode = phase;
+    f.t2 = phase === 1 ? 0 : 2;
+    s.events.push({ type: "bossPhase", id: f.id, phase });
+    s.events.push({
+      type: "toast",
+      text:
+        phase === 1
+          ? "Le Hurlant lève ses boucliers : détruisez ses brouilleurs !"
+          : "Le Hurlant hurle : il fonce sur vous !",
+    });
+  }
+  const dmg = H.bolt * foeScale(f.lv);
+  const charging = f.shots > 0;
+  if (charging) {
+    // Ram: straight at where the player was, for a moment.
+    f.t2 -= dt;
+    const v = Math.hypot(f.vx, f.vy) || 1;
+    f.vx += ((f.vx / v) * H.ram - f.vx) * 2 * dt;
+    f.vy += ((f.vy / v) * H.ram - f.vy) * 2 * dt;
+    if (d < H.radius + 24 && pl.dead <= 0 && f.calm > 0.1) {
+      hurtPlayer(s, dmg * 4, "hurlant");
+      f.shots = 0;
+      f.t2 = 3;
+    }
+    if (f.t2 <= 0) {
+      f.shots = 0;
+      f.t2 = 3;
+    }
+    f.a = Math.atan2(f.vy, f.vx);
+    return;
+  }
+  const rad = (d - H.keep) / d;
+  let tx = (dx * rad * 0.5 + (-dy / d) * f.orbit * 40) * (phase === 2 ? 1.3 : 1);
+  let ty = (dy * rad * 0.5 + (dx / d) * f.orbit * 40) * (phase === 2 ? 1.3 : 1);
+  const hd = Math.hypot(f.x - f.hx, f.y - f.hy);
+  if (hd > H.leash) {
+    tx += ((f.hx - f.x) / hd) * 80;
+    ty += ((f.hy - f.y) / hd) * 80;
+  }
+  f.vx += (tx - f.vx) * 0.6 * dt;
+  f.vy += (ty - f.vy) * 0.6 * dt;
+  // Broadside to the player.
+  const aim = Math.atan2(dy, dx);
+  f.a += clamp(angDiff(aim + (Math.PI / 2) * f.orbit, f.a), -0.45 * dt, 0.45 * dt);
+  if (pl.dead > 0) return;
+  f.cd -= dt;
+  f.t2 -= dt;
+  if (f.cd <= 0 && d < 700) {
+    f.cd = phase === 2 ? 2.4 : 3;
+    // Two rows of guns, one per side, each firing along its own normal with a little spread toward the player.
+    for (const side of [-1, 1]) {
+      const n = f.a + (side * Math.PI) / 2;
+      for (let i = 0; i < 6; i++) {
+        const along = (i - 2.5) * 26;
+        s.bolts.push({
+          x: f.x + Math.cos(f.a) * along + Math.cos(n) * 40,
+          y: f.y + Math.sin(f.a) * along + Math.sin(n) * 40,
+          vx: Math.cos(n + (i - 2.5) * 0.04) * H.boltSpeed,
+          vy: Math.sin(n + (i - 2.5) * 0.04) * H.boltSpeed,
+          life: 3,
+          dmg,
+          hostile: true,
+          src: "hurlant",
+        });
+      }
+    }
+    s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
+  }
+  if (phase === 0 && f.t2 <= 0) {
+    f.t2 = 6;
+    torpedo(s, f, aim, dmg * 3, 80);
+  } else if (phase === 1 && f.t2 <= 0) {
+    if (generatorsOf(s, f) === 0) {
+      f.t2 = 20;
+      for (const o of [-1, 1]) {
+        const a = f.a + (o * Math.PI) / 2;
+        const j = makeFoe(s, "jammer", f.x + Math.cos(a) * 140, f.y + Math.sin(a) * 140, Math.max(1, f.lv - 2), false);
+        j.pack = f.id;
+        j.aggro = true;
+        s.foes.push(j);
+      }
+      for (let i = 0; i < 2; i++) {
+        const l = makeFoe(
+          s,
+          "lancer",
+          f.x - Math.cos(f.a) * 90,
+          f.y - Math.sin(f.a) * 90,
+          Math.max(1, f.lv - 2),
+          false,
+        );
+        l.pack = f.id;
+        l.aggro = true;
+        l.orbit = i ? 1 : -1;
+        s.foes.push(l);
+      }
+      s.events.push({ type: "brood", x: f.x, y: f.y });
+    } else f.t2 = 1;
+  } else if (phase === 2 && f.t2 <= 0) {
+    f.t2 = 5.5;
+    for (let i = 0; i < 20; i++) shoot(s, f, (i / 20) * TAU, H.boltSpeed * 0.75, dmg, 3.4, 60);
+    s.events.push({ type: "bossPhase", id: f.id, phase: 3 });
+    // Then the ram, toward the player.
+    f.shots = 1;
+    f.t2 = 1.6;
+    f.vx = Math.cos(aim) * H.ram * 0.6;
+    f.vy = Math.sin(aim) * H.ram * 0.6;
+  }
+}
+
 export function stepFoes(s: GameState, dt: number): void {
   const pl = s.player;
   const hidden = pl.dead > 0 || pl.docked;
@@ -556,9 +845,15 @@ export function stepFoes(s: GameState, dt: number): void {
     if (!f.aggro && !hidden && d < FOES[f.type].aggro * (s.inAsh ? ASH.aggro : 1)) {
       f.aggro = true;
       s.events.push({ type: "aggro", id: f.id });
-      if (f.pack) for (const o of s.foes) if (o.pack === f.pack && o.type === "swarm") o.aggro = true;
+      if (f.pack)
+        for (const o of s.foes) if (o.pack === f.pack && (o.type === "swarm" || o.type === "lancer")) o.aggro = true;
     }
-    if (!f.aggro || hidden) wander(s, f, dt);
+    if (f.type === "mine") {
+      if (mineAi(s, f, d, dt)) {
+        s.foes.splice(i, 1);
+        continue;
+      }
+    } else if (!f.aggro || hidden) wander(s, f, dt);
     else if (f.type === "drone") {
       if (droneAi(s, f, dx, dy, d, dt)) {
         s.foes.splice(i, 1);
@@ -572,13 +867,18 @@ export function stepFoes(s: GameState, dt: number): void {
     else if (f.type === "frigate") frigateAi(s, f, dx, dy, d, dt);
     else if (f.type === "pylon") pylonAi(s, f, dx, dy, d, dt);
     else if (f.type === "varek") varekAi(s, f, dx, dy, d, dt);
+    else if (f.type === "lancer") lancerAi(s, f, dx, dy, d, dt);
+    else if (f.type === "bomber") bomberAi(s, f, dx, dy, d, dt);
+    else if (f.type === "jammer") jammerAi(s, f, dx, dy, d, dt);
+    else if (f.type === "hurlant") hurlantAi(s, f, dx, dy, d, dt);
     else queenAi(s, f, dx, dy, d, dt);
     if (f.type === "stalker")
       setCloak(s, f, !(f.aggro && f.mode === 1) && f.calm > 1.2 && (d > FOES.stalker.seen || hidden));
+    if (f.type === "mine") setCloak(s, f, f.mode === 0 && f.calm > 1.2 && (d > FOES.mine.seen || hidden));
     if (isStatic(f)) continue;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
-    if (f.type === "queen" || f.type === "varek") continue;
+    if (f.type === "queen" || f.type === "varek" || f.type === "hurlant") continue;
     const m0 = f.type === "swarm" ? 8 : 14;
     rocksNear(s.grid, s.rocks, f.x, f.y, m0, (r) => {
       const ex = f.x - r.x;

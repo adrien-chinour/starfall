@@ -1,5 +1,5 @@
 import type { Vec } from "../core/math.ts";
-import { BEACONS, FORGE } from "../data/quest.ts";
+import { BEACONS, FORGE, LINE } from "../data/quest.ts";
 import { ZONES } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
 import { isWreck, salvageable } from "./salvage.ts";
@@ -32,13 +32,21 @@ export function questTarget(s: GameState): Vec | null {
   }
   if (m.kind === "turret" || m.kind === "nest") return liveSites(s, m.kind)[0] ?? null;
   if (m.kind === "pylon") return liveSites(s, "pylon")[0] ?? FORGE;
+  if (m.kind === "mine") return liveSites(s, "mine")[0] ?? null;
+  if (m.kind === "hold") return LINE[s.progress.questProgress] ?? null;
   if (m.kind === "beacon") return BEACONS[s.progress.questProgress] ?? null;
   if (m.kind === "salvage") return nearestSalvage(s);
-  if (m.kind === "stalker" || m.kind === "frigate") {
-    // They hunt in the nebula: point the way in until the ship gets there.
+  const zone =
+    m.kind === "stalker" || m.kind === "frigate"
+      ? 2
+      : m.kind === "lancer" || m.kind === "jammer" || m.kind === "bomber"
+        ? 3
+        : -1;
+  if (zone >= 0) {
+    // They hunt in their zone: point the way in until the ship gets there.
     const pl = s.player;
     const d = Math.hypot(pl.x, pl.y) || 1;
-    const edge = ZONES[2].inner + 500;
+    const edge = ZONES[zone].inner + 500;
     return d < edge - 300 ? { x: (pl.x / d) * edge, y: (pl.y / d) * edge } : null;
   }
   return m.at ?? null;

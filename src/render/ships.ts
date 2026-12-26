@@ -3,6 +3,7 @@ import type { Rng } from "../core/rng.ts";
 import { shipClass, type ShipId } from "../data/ships.ts";
 import { FOES } from "../data/tuning.ts";
 import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2 } from "./kit.ts";
+import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "./legion.ts";
 import { buildFrigate, buildPylon, buildStalker, buildVarek } from "./rust.ts";
 import { hullTextures } from "./textures.ts";
 
@@ -146,6 +147,7 @@ function playerTurret(mats: ReturnType<typeof shipMaterials>, flame: Material, s
 export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron"): ShipModel {
   if (ship === "faucon") return buildFaucon(flameTex);
   if (ship === "bastion") return buildBastion(flameTex);
+  if (ship === "heron") return buildHeron(flameTex);
   return buildMoucheron(flameTex);
 }
 
@@ -485,6 +487,93 @@ function buildBastion(flameTex: Texture): ShipModel {
     return t;
   });
   return { root, turret: turrets[0], turrets, shield: [50, 18, 44] };
+}
+
+/** Héron: a long escort cruiser, a narrow prow, swept wings with sponsons, three turrets on the spine. */
+function buildHeron(flameTex: Texture): ShipModel {
+  const mats = playerMats();
+  const k = new Kit();
+  k.slab(
+    sym([
+      [56, 0],
+      [44, 6],
+      [10, 10],
+      [-38, 13],
+      [-50, 10],
+      [-54, 0],
+    ]),
+    0,
+    7,
+    "dark",
+    1,
+  );
+  k.slab(
+    sym([
+      [46, 0],
+      [36, 5],
+      [-40, 9],
+      [-46, 0],
+    ]),
+    7,
+    4,
+    "hull",
+    0.9,
+  );
+  k.pair(
+    [
+      [0, 10],
+      [-14, 34],
+      [-36, 36],
+      [-34, 12],
+    ],
+    1,
+    4,
+    "hull",
+    0.8,
+  );
+  k.pair(
+    [
+      [-14, 34],
+      [-18, 39],
+      [-36, 40],
+      [-36, 36],
+    ],
+    2,
+    3,
+    "accent",
+    0.4,
+  );
+  k.slab(
+    sym([
+      [40, 0],
+      [32, 3],
+      [20, 3.4],
+      [16, 0],
+    ]),
+    10.5,
+    1.6,
+    "glass",
+    0.5,
+  );
+  for (const s of [-1, 1]) {
+    k.tube(-30, -6, s * 30, 4, 3.2, "metal", 10);
+    for (let i = 0; i < 4; i++) k.box(-30 + i * 7, -26 + i * 7, s * 36.5, 2.6, 3.4, 0.6, "glow");
+    k.box(-40, 30, s * 9.5, 1.4, 10.5, 0.8, "accent");
+    k.engine(-60, -46, s * 6, 4.6, 4.6);
+    k.engine(-36, -26, s * 30, 4, 3);
+  }
+  k.ball(-30, -38, 4, 1.4, "red");
+  k.ball(-30, 38, 4, 1.4, "green");
+  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const scale = shipClass("heron").length / 100;
+  const root = k.build(mats, flame, scale);
+  const turrets = shipClass("heron").guns.map((g) => {
+    const t = playerTurret(mats, flame, 1.2);
+    t.position.set(g / scale, 11.5, 0);
+    root.add(t);
+    return t;
+  });
+  return { root, turret: turrets[0], turrets, shield: [58, 18, 44] };
 }
 
 function rustTextures(livery: "rust" | "boss", seed: number, raider: boolean): { map: Texture; emissive: Texture } {
@@ -1037,7 +1126,15 @@ export type FoeModelKey =
   | "frigate"
   | "frigateElite"
   | "pylon"
-  | "varek";
+  | "varek"
+  | "lancer"
+  | "lancerElite"
+  | "bomber"
+  | "bomberElite"
+  | "jammer"
+  | "jammerElite"
+  | "mine"
+  | "hurlant";
 
 export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipModel> {
   return {
@@ -1057,5 +1154,13 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
     frigateElite: buildFrigate(flameTex, true),
     pylon: buildPylon(flameTex),
     varek: buildVarek(flameTex),
+    lancer: buildLancer(flameTex, false),
+    lancerElite: buildLancer(flameTex, true),
+    bomber: buildBomber(flameTex, false),
+    bomberElite: buildBomber(flameTex, true),
+    jammer: buildJammer(flameTex, false),
+    jammerElite: buildJammer(flameTex, true),
+    mine: buildMine(flameTex),
+    hurlant: buildHurlant(flameTex),
   };
 }

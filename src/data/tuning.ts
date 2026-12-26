@@ -96,7 +96,72 @@ export const FOES = {
   },
   /** Varek's flagship: broadsides, then cloaking with stealth reinforcements, then spirals of bolts. */
   varek: { hp: 300, keep: 300, bolt: 3.5, boltSpeed: 230, leash: 1100, radius: 40, xp: 40, aggro: 800, length: 130 },
+  /** Black Fleet fighter: flies in squadrons, makes strafing runs through the player, fires short pairs. */
+  lancer: {
+    hp: 44,
+    speed: 230,
+    pass: 380,
+    bolt: 3.4,
+    boltSpeed: 300,
+    cooldown: 0.9,
+    radius: 16,
+    xp: 12,
+    aggro: 380,
+    length: 44,
+  },
+  /** Black Fleet bomber: slow and armoured, keeps its distance and launches homing torpedoes. */
+  bomber: {
+    hp: 210,
+    speed: 58,
+    keep: 270,
+    torpedo: 14,
+    torpedoSpeed: 135,
+    turn: 0.9,
+    cooldown: 5.5,
+    escort: 2,
+    radius: 30,
+    xp: 36,
+    aggro: 460,
+    length: 92,
+  },
+  /**
+   * Jammer: runs from the player; its field shortens the ship's radar, and every few seconds a pulse drains the
+   * afterburner of a ship close by.
+   */
+  jammer: {
+    hp: 90,
+    speed: 120,
+    keep: 460,
+    field: 900,
+    lock: 0.7,
+    pulse: 4.5,
+    pulseRange: 520,
+    drain: 0.5,
+    radius: 22,
+    xp: 26,
+    aggro: 520,
+    length: 60,
+  },
+  /** Proximity mine: hidden past `seen`, arms when the ship comes within `trigger`, then blows up. */
+  mine: { hp: 18, seen: 260, trigger: 90, fuse: 0.7, blast: 150, damage: 7, radius: 12, xp: 6, aggro: 0, length: 26 },
+  /** Cruiser « Hurlant »: broadsides and torpedoes, then shields fed by jammers, then rings and a ram. */
+  hurlant: {
+    hp: 560,
+    keep: 340,
+    bolt: 3.6,
+    boltSpeed: 220,
+    leash: 1300,
+    shield: 0.2,
+    ram: 230,
+    radius: 62,
+    xp: 50,
+    aggro: 900,
+    length: 210,
+  },
 } as const;
+
+/** Mission 4.5: hold each relay of the line this long, within this radius, while the Black Fleet attacks. */
+export const HOLD = { radius: 320, time: 25, wave2: 12 } as const;
 
 /** Ash clouds of the nebula: inside one, the ship's lock range and the foes' detection both shrink. */
 export const ASH = { lock: 0.7, aggro: 0.7 } as const;
@@ -125,6 +190,7 @@ export const SITES = {
   turretRespawn: 240,
   nestRespawn: 300,
   pylonRespawn: 300,
+  mineRespawn: 180,
 } as const;
 
 export const WORLD = {

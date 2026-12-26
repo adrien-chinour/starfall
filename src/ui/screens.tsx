@@ -260,7 +260,7 @@ function Title({ store, a, game }: { store: Store; a: Actions; game: GameState }
       </div>
       <Settings store={store} a={a} />
       <p class="foot">
-        {`Version ${VERSION} · chapitres 1 à 3 · solo`}
+        {`Version ${VERSION} · chapitres 1 à 4 · solo`}
         <br />
         Statistiques de jeu anonymes (progression, morts, appareil), sans compte ni donnée personnelle : réglage
         ci-dessus.

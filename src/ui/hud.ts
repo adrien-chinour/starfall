@@ -3,6 +3,7 @@ import {
   CHAPTERS,
   DESTINATIONS,
   FORGE,
+  CITADEL,
   KAPPA,
   LUMEN,
   QUEST,
@@ -11,11 +12,11 @@ import {
   VIGILANT,
   type DestId,
 } from "../data/quest.ts";
-import { PLAYER, xpNeeded } from "../data/tuning.ts";
+import { HOLD, PLAYER, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
 import { combatLeft, destination, inCombat, lockRange } from "../game/player.ts";
-import { currentChapter, questOver } from "../game/progress.ts";
+import { activeMission, currentChapter, missionDone, questOver } from "../game/progress.ts";
 import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
@@ -79,6 +80,11 @@ const FOE_NAMES: Record<Foe["type"], string> = {
   frigate: "Frégate",
   pylon: "Pylône",
   varek: "Varek",
+  lancer: "Lancier",
+  bomber: "Bombardier",
+  jammer: "Brouilleur",
+  mine: "Mine",
+  hurlant: "Hurlant",
 };
 
 /** Label over a foe: boss name, elite affixes, or kind and level. */
@@ -92,7 +98,8 @@ export function foeLabel(f: Foe): string {
 const QUEST_END = [
   "L'avant-poste Kappa vous attend dans le Champ de débris.",
   "La cité Lumen vous attend à la lisière de la Nébuleuse Cendre.",
-  "La Rouille est brisée. La Frontière : suite au prochain jalon.",
+  "La Rouille est brisée. La Citadelle vous attend sur la Frontière.",
+  "L'Escadre noire recule vers l'Abysse. Suite au prochain jalon.",
 ];
 
 export class Hud {
@@ -182,7 +189,9 @@ export class Hud {
               ? "La Reine de l'essaim sort de son nid !"
               : boss?.type === "varek"
                 ? "Varek sort de la Forge sur le « Brasier » !"
-                : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
+                : boss?.type === "hurlant"
+                  ? "Le croiseur « Hurlant » lève l'ancre !"
+                  : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
           );
           break;
         }
@@ -422,16 +431,18 @@ export class Hud {
     c.textAlign = "center";
     c.fillStyle = COL.gold;
     font(c, 13);
-    const phased = b.type === "queen" || b.type === "varek";
-    const phase = phased ? (b.hp / b.max <= 0.3 ? " · phase 3" : b.hp / b.max <= 0.6 ? " · phase 2" : "") : "";
-    c.fillText(`${b.name} · niv. ${b.lv}${phase}`, W / 2, by - 4);
+    const phased = b.type === "queen" || b.type === "varek" || b.type === "hurlant";
+    const mid = b.type === "hurlant" ? 0.65 : 0.6;
+    const phase = phased ? (b.hp / b.max <= 0.3 ? " · phase 3" : b.hp / b.max <= mid ? " · phase 2" : "") : "";
+    const shielded = b.type === "hurlant" && s.foes.some((o) => o.pack === b.id && o.type === "jammer");
+    c.fillText(`${b.name} · niv. ${b.lv}${phase}${shielded ? " · boucliers" : ""}`, W / 2, by - 4);
     c.fillStyle = "#1a0f08";
     c.fillRect(bx, by + 2, bw, 8);
     c.fillStyle = COL.gold;
     c.fillRect(bx, by + 2, (bw * Math.max(0, b.hp)) / b.max, 8);
     if (phased) {
       c.fillStyle = "rgba(6,11,19,.9)";
-      for (const t of [0.3, 0.6]) c.fillRect(bx + bw * t - 1, by + 2, 2, 8);
+      for (const t of [0.3, mid]) c.fillRect(bx + bw * t - 1, by + 2, 2, 8);
     }
   }
 
@@ -475,7 +486,10 @@ export class Hud {
     fitText(c, z.name, 24, 34, compact ? 130 : 220, 18, 700);
     c.fillStyle = COL.mute;
     font(c, 13, 600);
-    if (s.inAsh) {
+    if (s.jammed) {
+      c.fillStyle = "#ff7aa0";
+      fitText(c, `Brouillage · radar ${Math.round(lockRange(s))} u`, 24, 52, compact ? 150 : 220, 13, 600);
+    } else if (s.inAsh) {
       c.fillStyle = "#e9a46a";
       fitText(c, `Nuage de cendre · radar ${Math.round(lockRange(s))} u`, 24, 52, compact ? 150 : 220, 13, 600);
     } else c.fillText(`Ennemis niv. ${levelAt(Math.max(d, 650))} · ${Math.round(d)} u`, 24, 52);
@@ -556,7 +570,8 @@ export class Hud {
     const ms = compact ? 84 : 124;
     const mx = W - ms - 18;
     const my = 18;
-    const reach = pr.level >= GRADES[4].level ? 16500 : 9000;
+    const frontier = missionDone(pr, "3.6");
+    const reach = frontier ? 26500 : pr.level >= GRADES[4].level ? 16500 : 9000;
     const sc = ms / 2 / reach;
     const ox = mx + ms / 2;
     const oy = my + ms / 2;
@@ -567,8 +582,8 @@ export class Hud {
     c.strokeStyle = "rgba(79,195,247,.4)";
     c.lineWidth = 1.5;
     c.stroke();
-    ZONES.slice(0, reach > 10000 ? 3 : 2).forEach((zz, i) => {
-      const open = i === 0 || pr.level >= GRADES[i === 1 ? 2 : 4].level;
+    ZONES.slice(0, frontier ? 4 : reach > 10000 ? 3 : 2).forEach((zz, i) => {
+      const open = i === 0 || i === 3 || pr.level >= GRADES[i === 1 ? 2 : 4].level;
       c.strokeStyle = open ? "rgba(79,195,247,.5)" : "rgba(229,72,59,.5)";
       c.lineWidth = 1;
       c.beginPath();
@@ -579,6 +594,9 @@ export class Hud {
     c.fillRect(ox - 2, oy - 2, 4, 4);
     c.fillStyle = COL.foe;
     for (const f of s.foes) if (!f.cloaked) c.fillRect(ox + f.x * sc - 1, oy + f.y * sc - 1, 2, 2);
+    // Jammers stand out on the minimap: the radar cannot lock them from inside their field.
+    c.fillStyle = "#ff7aa0";
+    for (const f of s.foes) if (f.type === "jammer") c.fillRect(ox + f.x * sc - 2, oy + f.y * sc - 2, 4, 4);
     c.fillStyle = pr.questIndex > 2 ? COL.cy : COL.gold;
     c.fillRect(ox + RELAY.x * sc - 1.5, oy + RELAY.y * sc - 1.5, 3, 3);
     if (pr.known.kappa) {
@@ -596,6 +614,10 @@ export class Hud {
     if (pr.known.forge) {
       c.fillStyle = "#ff8a2a";
       c.fillRect(ox + FORGE.x * sc - 2, oy + FORGE.y * sc - 2, 4, 4);
+    }
+    if (pr.known.citadel) {
+      c.fillStyle = "#ffb74d";
+      c.fillRect(ox + CITADEL.x * sc - 2.5, oy + CITADEL.y * sc - 2.5, 5, 5);
     }
     const qt = questTarget(s);
     if (qt) {
@@ -749,6 +771,27 @@ export class Hud {
       c.fillStyle = COL.cy;
       c.fillRect(bx + 12, by + 30, (bw - 24) * k, 7);
       return;
+    }
+    if (activeMission(s.progress)?.kind === "hold" && s.hold > 0) {
+      const bw = Math.min(W - 24, 300);
+      const bx = (W - bw) / 2;
+      const by = H * 0.22;
+      frame(c, bx, by, bw, 48, COL.gold);
+      c.textAlign = "left";
+      c.fillStyle = COL.gold;
+      fitText(
+        c,
+        `Relais ${s.progress.questProgress + 1} de la ligne · ${Math.floor(s.hold)} / ${HOLD.time} s`,
+        bx + 12,
+        by + 20,
+        bw - 24,
+        15,
+        700,
+      );
+      c.fillStyle = "#0a111b";
+      c.fillRect(bx + 12, by + 30, bw - 24, 7);
+      c.fillStyle = COL.gold;
+      c.fillRect(bx + 12, by + 30, ((bw - 24) * s.hold) / HOLD.time, 7);
     }
     const rows: { label: string; detail: string; action: UiAction; off?: boolean }[] = [];
     const near = nearestStation(s);
