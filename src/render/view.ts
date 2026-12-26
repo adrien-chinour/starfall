@@ -153,7 +153,7 @@ export class View {
   private player: ShipModel;
   private playerShip: ShipId = "moucheron";
   private playerGold = false;
-  private escorts: { model: ShipModel; flames: Mesh[] }[] = [];
+  private escorts: { model: ShipModel; flames: Mesh[]; spin?: Object3D }[] = [];
   private flameTex: Texture;
   private playerRoot = new Group();
   private playerFlames: Mesh[];
@@ -220,6 +220,8 @@ export class View {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.quality = quality;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    // Counted over the whole frame (scene, bloom, output), not only the last pass: reset in render().
+    this.renderer.info.autoReset = false;
     setupRenderer(this.renderer);
     lightScene(this.scene, this.renderer);
 
@@ -483,12 +485,12 @@ export class View {
     this.escorts = [];
   }
 
-  /** Escort drones around the ship: one model per drone of the state, banking toward their heading. */
+  /** Escort drones around the ship: one model per drone of the state, eye toward its heading, halo spinning. */
   private syncEscorts(s: GameState, visible: boolean): void {
     while (this.escorts.length < s.escorts.length) {
       const model = buildEscort(this.flameTex, this.playerGold);
       this.scene.add(model.root);
-      this.escorts.push({ model, flames: flamesIn(model.root) });
+      this.escorts.push({ model, flames: flamesIn(model.root), spin: model.root.getObjectByName("spin") });
     }
     while (this.escorts.length > s.escorts.length) {
       const e = this.escorts.pop();
@@ -500,7 +502,7 @@ export class View {
       if (!visible) return;
       e.model.root.position.set(d.x, 8 + Math.sin(this.time * 2.4 + i * 2) * 1.2, d.y);
       e.model.root.rotation.y = -d.a;
-      this.flames(e.flames, 0.6);
+      if (e.spin) e.spin.rotation.y = this.time * 2.6 + i * 1.3;
     });
   }
 
@@ -1254,7 +1256,14 @@ export class View {
     this.bloom.strength = BLOOM + (jumping ? 0.4 : 0);
   }
 
+  /** Draw calls and triangles of the last frame, all passes together. */
+  drawStats(): { calls: number; triangles: number } {
+    const r = this.renderer.info.render;
+    return { calls: r.calls, triangles: r.triangles };
+  }
+
   render(s: GameState, dt: number): void {
+    this.renderer.info.reset();
     this.time += dt;
     this.syncCamera(s, dt);
     this.syncPlayer(s, dt);

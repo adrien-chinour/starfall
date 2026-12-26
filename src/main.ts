@@ -23,7 +23,9 @@ import { adoptDoc, clear, load, migrate, save, SAVE_VERSION, type SaveData, type
 import { CloudSync } from "./save/sync.ts";
 import { randomId, Telemetry, FLUSH_EVERY } from "./telemetry/telemetry.ts";
 import { GameTracker } from "./telemetry/tracker.ts";
-import { Hud, type UiState } from "./ui/hud.ts";
+import { installed, setupInstall } from "./pwa/install.ts";
+import { FrameStats, ResolutionGovernor } from "./ui/perf.ts";
+import { FOLDS, Hud, type UiState } from "./ui/hud.ts";
 import { GUIDE_HASH, guideTabOf } from "./ui/guide.tsx";
 import { App, type Actions } from "./ui/screens.tsx";
 import { Store, type Settings } from "./ui/store.ts";
@@ -88,10 +90,13 @@ function readSettings(): Settings {
       bloom: raw.bloom ?? true,
       muted: raw.muted ?? false,
       stats: raw.stats ?? true,
+      perf: raw.perf ?? false,
+      folded: Array.isArray(raw.folded) ? FOLDS.filter((f) => raw.folded?.includes(f)) : mobile ? ["nav"] : [],
+      ...(typeof raw.seen === "string" ? { seen: raw.seen } : {}),
       ...(mobile && raw.bloom === undefined ? { bloom: true } : {}),
     };
   } catch {
-    return { bloom: true, muted: false, stats: true };
+    return { bloom: true, muted: false, stats: true, perf: false, folded: [] };
   }
 }
 
@@ -103,10 +108,15 @@ const hudCtx = hudCanvas.getContext("2d") as CanvasRenderingContext2D;
 
 const store = new Store(readSettings());
 const coarse = matchMedia("(pointer: coarse)").matches;
-const view = new View(worldCanvas, { bloom: store.settings.bloom, dpr: coarse ? 1.75 : 2 });
+// Render resolution: at most 1.75 device pixels per CSS pixel on a phone, 2 elsewhere; lowered while the game runs
+// slow, except under test automation, whose software renderer is always slow and whose captures should stay sharp.
+const governor = new ResolutionGovernor(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
+const autoQuality = !navigator.webdriver;
+const quality = () => ({ bloom: store.settings.bloom, dpr: governor.dpr });
+const view = new View(worldCanvas, quality());
 const hud = new Hud();
 hud.touch = coarse;
-const ui: UiState = { menu: null, buttons: [] };
+const ui: UiState = { menu: null, buttons: [], folded: store.settings.folded };
 const sound = new Sound();
 sound.muted = store.settings.muted;
 
@@ -129,6 +139,12 @@ const input = new Input(hudCanvas, view, () => game, ui, {
       store.go("map");
       telemetry.track("map_open");
     } else if (store.screen === "map") store.go("play");
+  },
+  fold: (panel) => {
+    const f = store.settings.folded;
+    store.settings.folded = f.includes(panel) ? f.filter((x) => x !== panel) : [...f, panel];
+    ui.folded = store.settings.folded;
+    saveSettings();
   },
   click: () => sound.click(),
   active: () => store.screen === "play",
@@ -189,13 +205,14 @@ telemetry.track("session_start", {
   h: Math.round(innerHeight),
   dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
   lang: (navigator.language || "").slice(0, 8),
-  standalone: matchMedia("(display-mode: standalone)").matches,
+  standalone: installed(),
   save: !!saved,
   level: game.progress.level,
   quest: game.progress.questIndex,
   bloom: store.settings.bloom,
   muted: store.settings.muted,
 });
+setupInstall(() => telemetry.track("app_installed", { level: game.progress.level }));
 let errors = 0;
 const trackError = (msg: string, src: string) => {
   if (++errors <= 5) telemetry.track("error", { msg: msg.slice(0, 160), src: src.slice(0, 120) });
@@ -386,9 +403,14 @@ const actions: Actions = {
   },
   toggleBloom: () => {
     store.settings.bloom = !store.settings.bloom;
-    view.setQuality({ bloom: store.settings.bloom, dpr: coarse ? 1.75 : 2 });
+    view.setQuality(quality());
     saveSettings();
     telemetry.track("settings", { muted: store.settings.muted, bloom: store.settings.bloom });
+    store.bump();
+  },
+  togglePerf: () => {
+    store.settings.perf = !store.settings.perf;
+    saveSettings();
     store.bump();
   },
   toggleStats: () => {
@@ -506,9 +528,70 @@ new ResizeObserver(resize).observe(stage);
 resize();
 
 let last = performance.now();
+const frames = new FrameStats(3000);
+const work = new FrameStats(3000);
+let perfClock = 0;
+let meterClock = 0;
+let meter: HTMLDivElement | null = null;
+
+/** Frame timing in flight: the resolution governor, the `perf` statistics event every 2 min, the on-screen meter. */
+function measure(ms: number, busy: number): void {
+  if (store.screen !== "play" || document.visibilityState !== "visible") {
+    meter?.remove();
+    meter = null;
+    return;
+  }
+  frames.add(ms);
+  work.add(busy);
+  if (autoQuality) {
+    const dpr = governor.frame(ms);
+    if (dpr !== null) {
+      view.setQuality(quality());
+      telemetry.track("quality_down", { dpr, fps: Math.round(frames.fps()) });
+    }
+  }
+  const draw = view.drawStats();
+  perfClock += ms;
+  if (perfClock >= 120_000) {
+    perfClock = 0;
+    telemetry.track("perf", {
+      fps: Math.round(frames.fps()),
+      p95: Math.round(frames.quantile(0.95)),
+      work: Math.round(work.quantile(0.5) * 10) / 10,
+      dpr: governor.dpr,
+      bloom: store.settings.bloom,
+      calls: draw.calls,
+      tris: Math.round(draw.triangles / 1000),
+      w: Math.round(innerWidth),
+      h: Math.round(innerHeight),
+    });
+  }
+  meterClock += ms;
+  if (!store.settings.perf) {
+    meter?.remove();
+    meter = null;
+    return;
+  }
+  if (meterClock < 500 && meter) return;
+  meterClock = 0;
+  if (!meter) {
+    meter = document.createElement("div");
+    meter.id = "perf";
+    stage.append(meter);
+  }
+  const px = `${Math.round(innerWidth * governor.dpr)}×${Math.round(innerHeight * governor.dpr)}`;
+  const num = (n: number, d = 0) => n.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  // Narrow screens (phone in portrait) keep one line: no triangles, no pixel size.
+  const wide = innerWidth >= 600;
+  meter.textContent =
+    `${num(frames.fps())} i/s · lentes ${num(frames.quantile(0.95))} ms · calcul ${num(work.quantile(0.5), 1)} ms · ` +
+    `${draw.calls} appels${wide ? ` · ${num(draw.triangles / 1000)} k tri` : ""} · ×${num(governor.dpr, 2)}` +
+    (wide ? ` (${px})` : "");
+}
 
 function tick(now: number): void {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const ms = now - last;
+  const dt = Math.min(0.1, ms / 1000);
   last = now;
   const running = store.screen === "play" || store.screen === "station";
   if (!running && store.screen !== "pause" && input.padConfirm()) {
@@ -562,9 +645,11 @@ function tick(now: number): void {
       persist();
     }
   }
+  const t0 = performance.now();
   view.render(game, store.screen === "pause" || store.screen === "map" ? 0 : dt);
   if (store.screen === "play") hud.draw(hudCtx, game, view, ui, dt, W, H);
   else hudCtx.clearRect(0, 0, W, H);
+  measure(ms, performance.now() - t0);
   sound.update(store.screen === "play" ? game.player.thr : 0, store.screen === "play" && game.jump?.phase === "jump");
   requestAnimationFrame(tick);
 }
@@ -595,6 +680,8 @@ declare global {
       store: Store;
       actions: Actions;
       telemetry: Telemetry;
+      /** HUD buttons and folded panels, for scripts that tap the HUD. */
+      ui: UiState;
       spawn(
         type: Foe["type"],
         x: number,
@@ -615,6 +702,7 @@ window.starfall = {
   store,
   actions,
   telemetry,
+  ui,
   /** Debug and screenshot scripts (scripts/essai): puts a foe at (x, y), aggressive if asked. */
   spawn(type, x, y, lv, opts = {}) {
     const f = makeFoe(game, type, x, y, lv, opts.elite ?? false);

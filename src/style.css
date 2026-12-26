@@ -90,6 +90,33 @@ button,
   text-shadow: 0 1px 3px #000;
 }
 
+/* Performance meter: a thin strip on the top edge, above the HUD panels (they start 12 px down). */
+#perf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: env(safe-area-inset-top);
+  width: fit-content;
+  max-width: calc(100% - 8px);
+  margin: 0 auto;
+  padding: 0 6px;
+  font-family: "Titillium Web", sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
+  color: #9ff6ff;
+  background: rgba(3, 6, 11, 0.78);
+  pointer-events: none;
+  text-align: center;
+  z-index: 5;
+}
+
+.title .install {
+  width: min(360px, 100%);
+  margin: 0;
+  text-align: center;
+}
+
 .logo {
   font-size: clamp(54px, 13vw, 128px);
   font-weight: 700;
@@ -660,11 +687,38 @@ td {
   overflow-y: auto;
 }
 
+.map-view {
+  position: relative;
+  min-height: 0;
+}
+
 .map-body canvas {
   width: 100%;
   height: 100%;
   min-height: 260px;
   display: block;
+  /* The map handles its own drag and pinch: the page neither scrolls nor zooms under the finger. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.map-body canvas:active {
+  cursor: grabbing;
+}
+
+.map-tools {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.map-tools button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 15px;
 }
 
 .map-body aside h3:first-child {

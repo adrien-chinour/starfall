@@ -42,7 +42,12 @@ export type UiAction =
   | { type: "map" }
   | { type: "pause" }
   | { type: "boost" }
+  | { type: "fold"; panel: Fold }
   | { type: "order"; order: OrderType; target: number };
+
+/** HUD panels the pilot can fold: navigation to a strip, quest and contract to one line each. */
+export type Fold = "nav" | "quest";
+export const FOLDS: readonly Fold[] = ["nav", "quest"];
 
 export interface Button {
   x: number;
@@ -53,9 +58,46 @@ export interface Button {
   round?: boolean;
 }
 
+/** A screen rectangle. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Distance from the screen centre, along angle a, at which an edge pointer (arrow, diamond, distance under it) clears
+ * every rectangle: r, its place on the edge, when free; else closer in, but not into the middle of the screen, where
+ * the ship flies. With no free place it keeps the edge.
+ */
+export function clearRadius(r: number, a: number, W: number, H: number, blocked: readonly Rect[]): number {
+  const hit = (d: number) => {
+    const x = W / 2 + Math.cos(a) * d;
+    const y = H / 2 + Math.sin(a) * d;
+    return blocked.some((b) => x + 26 > b.x && x - 26 < b.x + b.w && y + 34 > b.y && y - 26 < b.y + b.h);
+  };
+  const least = Math.max(90, r * 0.35);
+  for (let d = r; d >= least; d -= 4) if (!hit(d)) return d;
+  return r;
+}
+
 export interface UiState {
   menu: { target: number; t: number } | null;
   buttons: Button[];
+  /** Folded panels, kept in the settings. */
+  folded: Fold[];
+}
+
+/** Small chevron, pointing up (the panel unfolds upward) or down. */
+function chevron(c: CanvasRenderingContext2D, x: number, y: number, up: boolean, col: string): void {
+  c.strokeStyle = col;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(x - 5, y + (up ? 3 : -3));
+  c.lineTo(x, y + (up ? -3 : 3));
+  c.lineTo(x + 5, y + (up ? 3 : -3));
+  c.stroke();
 }
 
 export const MENU: readonly [OrderType, string, number][] = [
@@ -218,8 +260,18 @@ export class Hud {
   /** Left edge of the navigation panel, for the shortcut button. */
   private navX = 0;
   private time = 0;
+  /** Panels drawn this frame, in HUD units. */
+  private panels: Rect[] = [];
+  /** Panels and buttons of the last frame, in screen pixels: the edge pointers slide off them. */
+  private blocked: Rect[] = [];
   /** Touch screen: draws the held boost button. */
   touch = false;
+
+  /** A HUD panel: its frame, remembered so that the edge pointers stay clear of it. */
+  private panel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, accent?: string): void {
+    frame(c, x, y, w, h, accent);
+    this.panels.push({ x, y, w, h });
+  }
 
   say(text: string): void {
     this.toast = { text, life: 3 };
@@ -366,6 +418,7 @@ export class Hud {
   draw(c: CanvasRenderingContext2D, s: GameState, view: View, ui: UiState, dt: number, W: number, H: number): void {
     this.time += dt;
     ui.buttons = [];
+    this.panels = [];
     c.clearRect(0, 0, W, H);
     const P = s.player;
     const compact = W < 600 || H < 460;
@@ -397,6 +450,7 @@ export class Hud {
       b.w *= k;
       b.h *= k;
     }
+    this.blocked = [...this.panels.map((p) => ({ x: p.x * k, y: p.y * k, w: p.w * k, h: p.h * k })), ...ui.buttons];
     if (!alive) {
       c.textAlign = "center";
       c.fillStyle = COL.foe;
@@ -556,7 +610,10 @@ export class Hud {
       let py = p.y - 40 - Math.sin(this.time * 3) * 3;
       if (!on) {
         const a = view.screenAngle(qt.x, qt.y);
-        const r = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+        let r = Math.min((W / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+        // Slid toward the centre, along its own direction, until it clears the panels and buttons (BOOST in
+        // landscape): the arrow keeps pointing the right way.
+        r = clearRadius(r, a, W, H, this.blocked);
         px = W / 2 + Math.cos(a) * r;
         py = H / 2 + Math.sin(a) * r;
         c.save();
@@ -711,7 +768,7 @@ export class Hud {
     const d = Math.hypot(P.x, P.y);
     const z = zoneAt(d);
     const gi = gradeAt(pr.level);
-    frame(c, 12, 12, compact ? 190 : 250, compact ? 84 : 52);
+    this.panel(c, 12, 12, compact ? 190 : 250, compact ? 84 : 52);
     c.textAlign = "left";
     c.fillStyle = COL.ink;
     fitText(c, z.name, 24, 34, compact ? 130 : 220, 18, 700);
@@ -738,7 +795,7 @@ export class Hud {
     }
     const bw = compact ? 130 : 170;
     const by = H - 58;
-    frame(c, 12, by - 24, bw + 24, 70);
+    this.panel(c, 12, by - 24, bw + 24, 70);
     const mh = maxHull(pr);
     const low = P.hull / mh < 0.3;
     bar(c, 24, by, bw, P.hull, mh, low ? "#8f1f17" : "#8e9aa8", low ? COL.foe : "#eef3f8", "Coque");
@@ -780,7 +837,7 @@ export class Hud {
       const xw = Math.min(380, W - 640);
       const xx = (W - xw) / 2;
       if (xw > 140) {
-        frame(c, xx - 12, 12, xw + 24, 46);
+        this.panel(c, xx - 12, 12, xw + 24, 46);
         insignia(c, gi, xx + 12, 35, 34);
         const bx = xx + 36;
         const bw2 = xw - 36;
@@ -884,7 +941,7 @@ export class Hud {
     c.arc(ox + P.x * sc, oy + P.y * sc, 3, 0, TAU);
     c.fill();
     const pb = { x: mx - 50, y: 14, w: 36, h: 36 };
-    frame(c, pb.x, pb.y, pb.w, pb.h);
+    this.panel(c, pb.x, pb.y, pb.w, pb.h);
     c.fillStyle = COL.ink;
     c.fillRect(pb.x + 12, pb.y + 11, 4, 14);
     c.fillRect(pb.x + 20, pb.y + 11, 4, 14);
@@ -892,7 +949,7 @@ export class Hud {
     // The minimap opens the system map.
     ui.buttons.push({ x: mx - 6, y: my - 6, w: ms + 12, h: ms + 12, round: true, action: { type: "map" } });
     const mb = { x: mx - 50, y: 56, w: 36, h: 36 };
-    frame(c, mb.x, mb.y, mb.w, mb.h);
+    this.panel(c, mb.x, mb.y, mb.w, mb.h);
     c.strokeStyle = COL.ink;
     c.lineWidth = 1.6;
     c.beginPath();
@@ -916,50 +973,98 @@ export class Hud {
     const fy = my + ms + 16;
     const lx = W - fw;
     const mw = fw - 24;
-    frame(c, W - fw - 12, fy, fw, 76);
-    c.textAlign = "right";
-    font(c, 13);
-    c.fillStyle = COL.gold;
-    fitText(
-      c,
-      `${pr.credits} cr · ${pr.scrap} ferr.${pr.parts ? ` · ${pr.parts} p.` : ""}`,
-      W - 24,
-      fy + 19,
-      mw - 50,
-      13,
-    );
-    c.textAlign = "left";
-    c.fillStyle = COL.mute;
-    font(c, 11);
-    c.fillText("QUÊTE", lx, fy + 19);
-    if (q) {
-      c.fillStyle = COL.ink;
-      fitText(c, `${q.id} · ${q.name}`, lx, fy + 42, mw, compact ? 14 : 16, 700);
-      if (pr.level >= q.level) {
-        c.fillStyle = COL.cy;
-        const t =
-          q.goal > 1
-            ? `${q.text} · ${pr.questProgress} / ${q.goal}`
-            : qt
-              ? `${q.text} · ${fmtDist(Math.hypot(qt.x - P.x, qt.y - P.y))}`
-              : q.text;
-        fitText(c, t, lx, fy + 63, mw, compact ? 12 : 14);
-      } else {
-        c.fillStyle = COL.foe;
-        fitText(c, `Verrouillée · niveau ${q.level} requis`, lx, fy + 63, mw, compact ? 12 : 14);
-      }
-    } else {
-      c.fillStyle = COL.ink;
-      fitText(c, `Chapitre ${currentChapter(pr)} terminé`, lx, fy + 42, mw, 16, 700);
-      c.fillStyle = COL.mute;
-      fitText(c, questOver(pr) ? "Quête terminée · contrats en station" : "", lx, fy + 63, mw, 13);
-    }
+    const folded = ui.folded.includes("quest");
     // Contract, then in-flight incident, under the quest.
-    let y = fy + 84;
+    let y = fy;
+    if (folded) {
+      // One line: the step and its progress; credits wait for the station.
+      this.panel(c, W - fw - 12, fy, fw, 34);
+      let tail = "";
+      let tailCol = COL.cy;
+      if (q && pr.level < q.level) {
+        tail = `niv. ${q.level}`;
+        tailCol = COL.foe;
+      } else if (q && q.goal > 1) tail = `${pr.questProgress} / ${q.goal}`;
+      else if (q && qt) tail = fmtDist(Math.hypot(qt.x - P.x, qt.y - P.y));
+      c.textAlign = "right";
+      c.fillStyle = tailCol;
+      font(c, 13);
+      c.fillText(tail, W - 34, fy + 22);
+      const tw = tail ? c.measureText(tail).width + 10 : 0;
+      c.textAlign = "left";
+      c.fillStyle = COL.ink;
+      fitText(
+        c,
+        q ? `${q.id} · ${q.name}` : `Chapitre ${currentChapter(pr)} terminé`,
+        lx,
+        fy + 22,
+        mw - 22 - tw,
+        14,
+        700,
+      );
+      chevron(c, W - 23, fy + 17, false, COL.mute);
+      ui.buttons.push({ x: W - fw - 12, y: fy, w: fw, h: 34, action: { type: "fold", panel: "quest" } });
+      y += 42;
+    } else {
+      this.panel(c, W - fw - 12, fy, fw, 76);
+      c.textAlign = "right";
+      font(c, 13);
+      c.fillStyle = COL.gold;
+      fitText(
+        c,
+        `${pr.credits} cr · ${pr.scrap} ferr.${pr.parts ? ` · ${pr.parts} p.` : ""}`,
+        W - 24,
+        fy + 19,
+        mw - 50,
+        13,
+      );
+      c.textAlign = "left";
+      c.fillStyle = COL.mute;
+      font(c, 11);
+      c.fillText("QUÊTE", lx, fy + 19);
+      chevron(c, lx + c.measureText("QUÊTE").width + 12, fy + 15, true, COL.mute);
+      ui.buttons.push({ x: W - fw - 12, y: fy, w: fw, h: 76, action: { type: "fold", panel: "quest" } });
+      if (q) {
+        c.fillStyle = COL.ink;
+        fitText(c, `${q.id} · ${q.name}`, lx, fy + 42, mw, compact ? 14 : 16, 700);
+        if (pr.level >= q.level) {
+          c.fillStyle = COL.cy;
+          const t =
+            q.goal > 1
+              ? `${q.text} · ${pr.questProgress} / ${q.goal}`
+              : qt
+                ? `${q.text} · ${fmtDist(Math.hypot(qt.x - P.x, qt.y - P.y))}`
+                : q.text;
+          fitText(c, t, lx, fy + 63, mw, compact ? 12 : 14);
+        } else {
+          c.fillStyle = COL.foe;
+          fitText(c, `Verrouillée · niveau ${q.level} requis`, lx, fy + 63, mw, compact ? 12 : 14);
+        }
+      } else {
+        c.fillStyle = COL.ink;
+        fitText(c, `Chapitre ${currentChapter(pr)} terminé`, lx, fy + 42, mw, 16, 700);
+        c.fillStyle = COL.mute;
+        fitText(c, questOver(pr) ? "Quête terminée · contrats en station" : "", lx, fy + 63, mw, 13);
+      }
+      y += 84;
+    }
     // On a phone, a single panel: the incident, which runs against the clock, before the contract.
     const ctr = compact && s.incident ? null : pr.contract;
-    if (ctr) {
-      frame(c, W - fw - 12, y, fw, 50);
+    if (ctr && folded) {
+      const ct = contractTarget(s);
+      const tail =
+        ctr.goal > 1 ? `${ctr.progress} / ${ctr.goal}` : ct ? fmtDist(Math.hypot(ct.x - P.x, ct.y - P.y)) : "";
+      this.panel(c, W - fw - 12, y, fw, 34);
+      c.textAlign = "right";
+      c.fillStyle = CONTRACT_COL;
+      font(c, 13);
+      c.fillText(tail, W - 24, y + 22);
+      const tw = tail ? c.measureText(tail).width + 10 : 0;
+      c.textAlign = "left";
+      fitText(c, contractTitle(ctr), lx, y + 22, mw - tw, 13, 700);
+      y += 42;
+    } else if (ctr) {
+      this.panel(c, W - fw - 12, y, fw, 50);
       c.textAlign = "left";
       c.fillStyle = COL.mute;
       font(c, 11);
@@ -977,7 +1082,7 @@ export class Hud {
     }
     const ev = s.incident;
     if (ev) {
-      frame(c, W - fw - 12, y, fw, 50);
+      this.panel(c, W - fw - 12, y, fw, 50);
       c.textAlign = "left";
       c.fillStyle = INCIDENT_COL;
       font(c, 11);
@@ -1057,7 +1162,7 @@ export class Hud {
       const bw = Math.min(W - 24, 300);
       const bx = (W - bw) / 2;
       const by = H * 0.68;
-      frame(c, bx, by, bw, 48);
+      this.panel(c, bx, by, bw, 48);
       c.textAlign = "left";
       c.fillStyle = COL.cy;
       fitText(c, `Charge quantique · ${destination(j.dest).name}`, bx + 12, by + 20, bw - 24, 15, 700);
@@ -1073,7 +1178,7 @@ export class Hud {
       const bw = Math.min(W - 24, 300);
       const bx = (W - bw) / 2;
       const by = H * 0.22;
-      frame(c, bx, by, bw, 48, COL.gold);
+      this.panel(c, bx, by, bw, 48, COL.gold);
       c.textAlign = "left";
       c.fillStyle = COL.gold;
       fitText(
@@ -1099,7 +1204,7 @@ export class Hud {
       const bx = (W - bw) / 2;
       // Low on the screen, where the jump charge shows (a jump ends decoding): toasts sit up high.
       const by = H * 0.68;
-      frame(c, bx, by, bw, 48, EXPLORE_COL);
+      this.panel(c, bx, by, bw, 48, EXPLORE_COL);
       c.textAlign = "left";
       c.fillStyle = EXPLORE_COL;
       fitText(
@@ -1159,15 +1264,40 @@ export class Hud {
       });
     this.navX = W;
     if (!rows.length) return;
+    if (ui.folded.includes("nav")) {
+      // Folded: a strip in the corner, the count of choices (or the combat lock), a tap unfolds it.
+      const fw = compact ? 150 : 180;
+      const fh = 34;
+      const fx = W - fw - 12;
+      const fy = H - 12 - fh;
+      this.navX = fx;
+      this.panel(c, fx, fy, fw, fh);
+      c.textAlign = "left";
+      c.fillStyle = COL.ink;
+      font(c, 13);
+      c.fillText("NAVIGATION", fx + 12, fy + 22);
+      const lock = rows.find((r) => r.off && r.action.type === "pause");
+      c.textAlign = "right";
+      c.fillStyle = lock ? COL.foe : s.dockOnArrival ? COL.gold : COL.cy;
+      font(c, 12);
+      // Every choice the unfolded panel offers, the map's jumps included: the count does not change with the room.
+      const count = rows.filter((r) => !r.off && r.action.type !== "map").length + jumps.length - shown;
+      c.fillText(lock ? lock.detail : String(count), fx + fw - 28, fy + 22);
+      chevron(c, fx + fw - 15, fy + 17, true, COL.mute);
+      ui.buttons.push({ x: fx, y: fy, w: fw, h: fh, action: { type: "fold", panel: "nav" } });
+      return;
+    }
     const ph = 24 + rows.length * (bh + 6);
     const bx = W - bw - 12;
     const by = H - 12 - ph;
     this.navX = bx;
-    frame(c, bx, by, bw, ph);
+    this.panel(c, bx, by, bw, ph);
     c.textAlign = "left";
     c.fillStyle = COL.mute;
     font(c, 11);
     c.fillText("NAVIGATION", bx + 12, by + 17);
+    chevron(c, bx + bw - 18, by + 13, false, COL.mute);
+    ui.buttons.push({ x: bx, y: by, w: bw, h: 22, action: { type: "fold", panel: "nav" } });
     rows.forEach((r, i) => {
       const y = by + 24 + i * (bh + 6);
       const dock = r.action.type === "dock";

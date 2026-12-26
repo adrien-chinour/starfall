@@ -28,8 +28,9 @@ src/
   save/      sauvegarde versionnée et migrations
   render/    Three.js : vue et caméra, kit de construction des vaisseaux, décor, effets, textures procédurales
   input/     souris, toucher, clavier, manette → commandes
-  ui/        HUD canvas, carte du système, écrans Preact, store des écrans
+  ui/        HUD canvas, carte du système, écrans Preact, store des écrans, mesure des images (perf.ts)
   audio/     sons procéduraux
+  pwa/       jeu installable : icônes dessinées en Node (icon.ts), service worker (sw.js), installation (install.ts)
   design/    planche du système de design (design/index.html) : catalogue des modèles, visionneuse 3D
   main.ts    assemblage et boucle
 ```
@@ -150,6 +151,17 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
   dorée de l'Amiral (`buildPlayer(…, gold)`).
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
+- Mesure et résolution : `ui/perf.ts` tient les durées d'image sur une fenêtre glissante (`FrameStats`) et le
+  régulateur (`ResolutionGovernor`) qui baisse la résolution de rendu par crans de 0,25 si le jeu tourne lentement.
+  `main.ts` mesure en vol, page visible, envoie l'événement `perf` toutes les 2 min et affiche la mesure si le réglage
+  est actif ; `View.drawStats` donne appels de dessin et triangles de toute l'image (`renderer.info.autoReset` coupé,
+  remis à zéro à chaque `render`). Sous automatisation (`navigator.webdriver`), le régulateur est coupé : le rendu
+  logiciel des essais est toujours lent et leurs captures restent nettes.
+- HUD : les panneaux passent par `Hud.panel`, qui les dessine et retient leur rectangle ; les repères de bord d'écran
+  s'en écartent (`clearRadius`). Les panneaux Navigation et Quête se replient (`UiState.folded`, action `fold`), gardé
+  dans le réglage `folded` (navigation repliée par défaut sur un écran tactile).
+- Carte : `ui/map.ts` dessine à travers une vue (`MapView` : centre et zoom), bornée par `clampMapView` ; l'écran
+  `MapScreen` la déplace au glisser, la zoome au pincement, à la molette et aux boutons.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
 - `render/lumen.ts` construit la cité Lumen et son trafic décoratif (onze vaisseaux sur des trajets fixes, dessinés
   à moins de 2 600 u), `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
@@ -162,8 +174,13 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 
 Image Docker (`Dockerfile`) : build Vite+, puis `node:24-alpine` qui lance `server/main.ts` sur le port 3000, en
 utilisateur `node`, avec le volume `/data` pour la base et ses copies. Cache long sur `assets/` (noms hachés), aucun
-cache sur `index.html`. Déployé par Coolify, projet Starfall, sur <https://starfall.chinour.fr> ; contrôle de santé
-`/api/health`. L'image construit aussi le système de design (`dist/design/`, servi sous `/design/`).
+cache sur `index.html`. Le jeu est installable : `public/manifest.webmanifest`, icônes PNG produites au build par le
+plugin `installable` de `vite.config.ts` (`src/pwa/icon.ts`, servies aussi par le serveur de dev), et `sw.js`, émis au
+build avec la version dans le nom de son cache. Le service worker précharge la page et les fichiers qu'elle nomme,
+sert les pages réseau d'abord (cache si hors ligne), les fichiers hachés et les polices cache d'abord, et laisse
+passer `/api`. Il n'est enregistré qu'en production (`setupInstall`). Déployé par Coolify, projet Starfall, sur
+<https://starfall.chinour.fr> ; contrôle de santé `/api/health`. L'image construit aussi le système de design
+(`dist/design/`, servi sous `/design/`).
 
 Intégration et livraison (`.github/workflows/`) : `ci` sur chaque PR et sur `main` (qualité, builds, image Docker
 construite depuis le même contexte que Coolify, lint) ; `deploy` à la publication d'une release `vX.Y.Z` dont le

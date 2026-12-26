@@ -36,14 +36,72 @@ export const mapRadius = (p: Progress): number =>
 
 const HIVE_MISSION = QUEST.findIndex((q) => q.boss?.kind === "queen");
 
+/** What the map shows: its centre, in world units, and its zoom (1: the whole system fits). */
+export interface MapView {
+  cx: number;
+  cy: number;
+  zoom: number;
+}
+
+/** Pixels per world unit at zoom 1: the whole system fits the canvas. */
+const baseScale = (W: number, H: number, radius: number): number => Math.max(1, Math.min(W, H) / 2 - 18) / radius;
+
+/** Pixels per world unit for a view. */
+export const mapScale = (W: number, H: number, radius: number, v: MapView): number => baseScale(W, H, radius) * v.zoom;
+
+/** Scale from which the labels of neighbouring stations and jump points stop overlapping. */
+const LEGIBLE_SCALE = 0.022;
+/** Half the canvas, in world units, at the closest zoom. */
+const CLOSEST = 700;
+
+/** Keeps a view inside the system: zoom between the whole system and CLOSEST, centre no further out than the edge. */
+export function clampMapView(v: MapView, W: number, H: number, radius: number): MapView {
+  const zoom = Math.min(Math.max(v.zoom, 1), Math.max(1, radius / CLOSEST));
+  const seen = Math.max(1, Math.min(W, H) / 2 - 18) / (baseScale(W, H, radius) * zoom);
+  const room = Math.max(0, radius - seen);
+  const d = Math.hypot(v.cx, v.cy);
+  const k = d > room ? room / d : 1;
+  return { cx: v.cx * k, cy: v.cy * k, zoom };
+}
+
+/** The view the map opens on: centred on the ship, close enough for labels to read, the whole system if it fits. */
+export function initialMapView(s: GameState, W: number, H: number): MapView {
+  const radius = mapRadius(s.progress);
+  const zoom = LEGIBLE_SCALE / baseScale(W, H, radius);
+  return clampMapView({ cx: s.player.x, cy: s.player.y, zoom }, W, H, radius);
+}
+
+/** Zooms by a factor around a canvas point, which keeps the world point under it. */
+export function zoomMapAt(v: MapView, factor: number, px: number, py: number, W: number, H: number, radius: number) {
+  const s0 = mapScale(W, H, radius, v);
+  const wx = v.cx + (px - W / 2) / s0;
+  const wy = v.cy + (py - H / 2) / s0;
+  const z = clampMapView({ ...v, zoom: v.zoom * factor }, W, H, radius).zoom;
+  const s1 = mapScale(W, H, radius, { ...v, zoom: z });
+  return clampMapView({ cx: wx - (px - W / 2) / s1, cy: wy - (py - H / 2) / s1, zoom: z }, W, H, radius);
+}
+
+/** Moves the view by a drag of (dx, dy) canvas pixels: the map follows the finger. */
+export function panMap(v: MapView, dx: number, dy: number, W: number, H: number, radius: number): MapView {
+  const sc = mapScale(W, H, radius, v);
+  return clampMapView({ cx: v.cx - dx / sc, cy: v.cy - dy / sc, zoom: v.zoom }, W, H, radius);
+}
+
 /** The system seen from above: zones, wreck clouds, stations, known jump points, the quest target and the ship. */
-export function drawSystemMap(c: CanvasRenderingContext2D, s: GameState, W: number, H: number, time: number): void {
+export function drawSystemMap(
+  c: CanvasRenderingContext2D,
+  s: GameState,
+  W: number,
+  H: number,
+  time: number,
+  view: MapView = { cx: 0, cy: 0, zoom: 1 },
+): void {
   const P = s.player;
   const pr = s.progress;
   const MAP_RADIUS = mapRadius(pr);
-  const sc = (Math.min(W, H) / 2 - 18) / MAP_RADIUS;
-  const ox = W / 2;
-  const oy = H / 2;
+  const sc = mapScale(W, H, MAP_RADIUS, view);
+  const ox = W / 2 - view.cx * sc;
+  const oy = H / 2 - view.cy * sc;
   const X = (x: number) => ox + x * sc;
   const Y = (y: number) => oy + y * sc;
   c.clearRect(0, 0, W, H);

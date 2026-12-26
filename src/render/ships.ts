@@ -169,47 +169,30 @@ export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron", gold 
 /** Escort drone of the pilot: a small arrowhead with a glowing core, swept fins and one engine. */
 export function buildEscort(flameTex: Texture, gold = false): ShipModel {
   const mats = playerMats(gold);
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x7fd8ff);
+  // Body: a round hull, its glowing equator, dark poles, an antenna, and the eye it fires from, forward (+x).
   const k = new Kit();
-  k.slab(
-    sym([
-      [50, 0],
-      [18, 9],
-      [-22, 30],
-      [-40, 32],
-      [-30, 12],
-      [-38, 0],
-    ]),
-    0,
-    7,
-    "hull",
-  );
-  k.slab(
-    sym([
-      [36, 0],
-      [10, 6],
-      [-26, 7],
-      [-26, 0],
-    ]),
-    7,
-    4,
-    "dark",
-  );
-  k.pair(
-    [
-      [-14, 22],
-      [-34, 30],
-      [-36, 26],
-      [-18, 18],
-    ],
-    7,
-    1,
-    "accent",
-    0.3,
-  );
-  k.ball(6, 0, 12, 7, "glow", 0.7);
-  for (const s of [-1, 1]) k.ball(-36, s * 29, 5, 3, "glow");
-  k.engine(-34, -20, 0, 6, 6);
-  const root = k.build(mats, flameMaterial(flameTex, gold ? 0xffc45a : 0x7fd8ff), ESCORT.length / 100);
+  k.ball(0, 0, 0, 24, "hull", 0.86);
+  k.ring(0, 0, 0, 23.6, 1.7, "glow", 48);
+  k.ball(0, 0, 17.5, 10, "dark", 0.45);
+  k.ball(0, 0, -17.5, 10, "dark", 0.45);
+  k.post(0, 0, 19, 9, 1.1, "metal", 8);
+  k.ball(0, 0, 29, 2.8, "glow");
+  k.ball(17.5, 0, 3, 9, "metal", 0.9);
+  k.ball(21.5, 0, 3, 6.4, "glass");
+  k.ball(25.6, 0, 3, 3.2, "glow");
+  const root = k.build(mats, flame, ESCORT.size / 100);
+  // Halo: a ring with four lights, tilted, that the view spins while the drone orbits.
+  const h = new Kit();
+  h.ring(0, 0, 0, 36, 2.4, "accent", 56);
+  for (let i = 0; i < 4; i++)
+    h.ball(Math.cos((i * Math.PI) / 2) * 36, Math.sin((i * Math.PI) / 2) * 36, 0, 3.6, "glow");
+  const spin = h.build(mats, flame, 1);
+  spin.name = "spin";
+  const tilt = new Group();
+  tilt.rotation.z = 0.32;
+  tilt.add(spin);
+  root.add(tilt);
   return { root };
 }
 

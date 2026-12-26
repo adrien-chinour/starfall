@@ -74,12 +74,25 @@ met plusieurs secondes à faire demi-tour.
 Caméra : le zoom de base s'adapte à l'écran pour montrer partout la même surface de monde, environ 235 000 u²
 (710 × 330 u sur un écran large, 380 × 610 u sur un téléphone en portrait) ; le joueur l'ajuste de 55 % à 145 %. Elle
 suit le vaisseau avec un léger retard et une avance dans le sens de la marche. Un ennemi hors champ qui approche est
-signalé par une flèche rouge en bord d'écran, l'objectif de quête par un losange doré avec sa distance.
+signalé par une flèche rouge en bord d'écran, l'objectif de quête par un losange doré avec sa distance. Ces repères
+de bord d'écran glissent vers le centre quand un bouton ou un panneau du HUD les cacherait (BOOST en paysage).
 
 **Mobile** : le jeu se joue au doigt sur téléphone, en portrait comme en paysage. La zone de jeu occupe presque tout
 l'écran, le HUD passe en version compacte, et la surface visible constante garde le combat à l'écran (les pillards
-restent à 180 u, la demi-largeur visible en portrait est d'environ 190 u). À terme : application web installable,
-en plein écran.
+restent à 180 u, la demi-largeur visible en portrait est d'environ 190 u). Sur téléphone, le panneau Navigation est
+replié par défaut en un bandeau « Navigation » et son nombre de choix (ou le compte à rebours du combat) ; un toucher
+le déplie, un toucher sur son en-tête le replie. Le panneau de quête se replie de même en une ligne (étape et
+progression ; le contrat passe aussi sur une ligne, l'incident reste entier). Le choix est gardé dans les réglages ; sur
+ordinateur, les deux panneaux sont dépliés par défaut et se replient d'un clic.
+
+**Jeu installable** : le jeu s'installe comme une application (bouton « Installer le jeu » à l'écran titre sur Android
+et ordinateur, « Partager › Sur l'écran d'accueil » indiqué sur iPhone) ; il se lance alors en plein écran depuis son
+icône, et ses fichiers restent en cache : il démarre sans réseau, la sauvegarde en ligne attend le retour du réseau.
+
+**Résolution adaptée** : sur téléphone, le rendu se fait à 1,75 pixel par point au plus (2 sur ordinateur). Si le jeu
+tourne sous 40 images par seconde pendant 6 s d'affilée, la résolution baisse d'un cran (0,25) jusqu'à 1, sans
+remonter dans la session. Le réglage « Mesure des performances » affiche en haut de l'écran les images par seconde,
+les images lentes, le temps de calcul, les appels de dessin et la résolution.
 
 **Guide** : à l'écran titre et en pause, un guide en quatre onglets présente le jeu, liste le contenu (quête,
 vaisseaux, équipement, grades, ennemis par zone, zones et stations, activités), répond aux questions fréquentes et
@@ -147,7 +160,10 @@ Commandant, elle s'élargit à la Nébuleuse Cendre : nuages de cendre, balises 
 localisée. Une fois Varek abattu, elle s'élargit à la Frontière : Citadelle, relais de la ligne (tenus ou non),
 champs de mines, mouillage du Hurlant après la mission 4.6. Une fois le Hurlant abattu, elle s'élargit à l'Abysse :
 Phare, failles (sondées ou non), fragments restants, Puits. La minicarte suit la même échelle. Elle suspend le vol et
-permet de lancer un saut quantique vers une destination connue, à plus de 500 u.
+permet de lancer un saut quantique vers une destination connue, à plus de 500 u. Elle s'ouvre centrée sur le vaisseau,
+à une échelle lisible ; on la déplace au doigt ou à la souris et on zoome au pincement, à la molette ou aux boutons
++ et −, jusqu'à 700 u de rayon visible. Les boutons « Vaisseau » et « Système » recentrent sur le vaisseau ou montrent
+tout le système.
 
 Le contenu est généré à partir d'une graine fixe : astéroïdes, épaves et balises restent aux mêmes endroits d'une
 partie à l'autre ; les ennemis réapparaissent par vagues autour de points de spawn.
@@ -215,7 +231,7 @@ seuil de niveau de ce contenu tombe sur le niveau d'un grade.
 
 La Frontière et L'Abysse s'ouvrent avec la quête (Varek, puis le Hurlant abattus), pas avec un grade.
 
-**Drones d'escorte.** Dès Capitaine de frégate, un drone tourne autour du vaisseau (20 u au-delà de sa coque, un tour
+**Drones d'escorte.** Dès Capitaine de frégate, un drone, un orbe cerclé d'un halo qui tourne sur lui-même, tourne autour du vaisseau (20 u au-delà de sa coque, un tour
 en 5 s) et tire sur la cible du pilote quand elle est à moins de 340 u de lui : un trait toutes les 0,8 s, qui ajoute
 12 % des dégâts par seconde du vaisseau, surcharge comprise. Un second drone le rejoint au grade de Commodore, à
 l'opposé. Ils prennent la cible du pilote sans en choisir d'autre, ne peuvent pas être touchés et ne coûtent rien ;
@@ -598,8 +614,8 @@ infligé) il y a moins de 8 s, ou un ennemi agressif et visible à moins de 1 20
 alors ses lignes de saut par « Saut verrouillé · combat » et le compte à rebours (ou « ennemi »), et la carte grise ses boutons de
 saut. Hors combat, le panneau liste les quatre destinations connues les plus proches (trois sur téléphone), moins s'il
 manque de place sous les panneaux de droite, et, s'il y en a d'autres, une ligne « Autres sauts · carte » qui ouvre
-la carte, où elles sont toutes. Le panneau Navigation se tient en bas à droite, sur ordinateur comme sur téléphone ;
-l'amarrage et le rayon sont sur le bouton d'action. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
+la carte, où elles sont toutes. Le panneau Navigation se tient en bas à droite, sur ordinateur comme sur téléphone, et
+se replie (voir **Mobile**) ; l'amarrage et le rayon sont sur le bouton d'action. Le vaisseau s'aligne et charge 3 s ; un dégât pendant la charge l'interrompt. Le saut file jusqu'à 2 600 u/s, sans collision ni combat,
 puis le vaisseau ressort à 140 u/s. Pas de carburant dans la version 0.1 ; la portée dépendra du propulseur
 quantique (composants).
 

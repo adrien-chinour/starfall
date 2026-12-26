@@ -27,7 +27,10 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 
 | Type | Quand | Données |
 |---|---|---|
-| `session_start` | chargement de la page | `touch`, `w`, `h`, `dpr`, `lang`, `standalone`, `save`, `level`, `quest`, `bloom`, `muted` |
+| `session_start` | chargement de la page | `touch`, `w`, `h`, `dpr`, `lang`, `standalone` (lancé depuis l'icône installée : plein écran ou fenêtre d'application), `save`, `level`, `quest`, `bloom`, `muted` |
+| `app_installed` | jeu installé sur l'appareil (bouton « Installer le jeu » ou menu du navigateur) | `level` |
+| `perf` | toutes les 2 min de vol, page visible | `fps` (images par seconde, d'après l'image médiane), `p95` (ms, les images lentes), `work` (ms de calcul et de rendu par image, médiane), `dpr` (résolution de rendu), `bloom`, `calls` (appels de dessin), `tris` (milliers de triangles), `w`, `h` |
+| `quality_down` | la résolution de rendu baisse, le jeu tournant sous 40 i/s | `dpr` (nouvelle résolution), `fps` |
 | `session_end` | fermeture de la page | `secs` (durée de la page), `play` (secondes de vol) |
 | `heartbeat` | chaque minute de vol | `screen`, `x`, `y`, `zone`, `level`, `credits`, `play`, `ship` (vaisseau piloté), `ash` (dans un nuage de cendre), `k_<type>` (ennemis détruits depuis le précédent, `k_elite`), `boosts` (boosts lancés depuis le précédent, absent si aucun) |
 | `new_game`, `continue` | écran titre | `had` ; `level`, `quest` |

@@ -4,6 +4,22 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
 section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
 
+## 0.11.0 · 2026-12-26 · Confort sur téléphone
+
+- Le jeu s'installe comme une application : bouton « Installer le jeu » à l'écran titre (Android, ordinateur), ou
+  « Partager › Sur l'écran d'accueil » sur iPhone. Lancé depuis son icône, il s'ouvre en plein écran et démarre même
+  sans réseau.
+- La carte s'ouvre centrée sur le vaisseau, à une échelle lisible : on la déplace au doigt ou à la souris, on zoome
+  au pincement, à la molette ou aux boutons + et −, et « Système » montre tout.
+- Sur téléphone, le panneau Navigation se replie en un bandeau (replié par défaut) et le panneau de quête en une
+  ligne : un toucher les déplie ou les replie, le choix est gardé.
+- Les pointeurs hors écran glissent vers le centre au lieu de passer sous le bouton BOOST ou un panneau.
+- Les drones d'escorte deviennent des orbes ronds, cerclés d'un halo qui tourne pendant qu'ils orbitent autour du
+  vaisseau.
+- Le jeu baisse sa résolution de lui-même sur un appareil qui peine. Nouveau réglage « Mesure des performances » :
+  images par seconde, images lentes, temps de calcul et résolution, en haut de l'écran.
+- L'écran titre ne signale plus « Nouveautés » à chaque lancement une fois le journal des versions lu.
+
 ## 0.9.0 · 2026-12-26 · Industrie
 
 - Minage dès le niveau 3 : le rayon de récupération sert de laser minier sur les rochers. Quatre minerais selon la
