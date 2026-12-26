@@ -80,9 +80,13 @@ jobs:
       - name: Wait for the site to serve the version
         run: |
           set -euo pipefail
+          # Each page is read whole before grep: `curl | grep -q` stops reading at the first match, curl then fails
+          # to write (exit 23) and pipefail turns a found version into a miss (0.12.0 release).
           for _ in $(seq 1 80); do
             bundle=$(curl -fsS "$SITE/" | grep -o 'assets/index-[^"]*\.js' | head -n 1 || true)
-            if [ -n "$bundle" ] && curl -fsS "$SITE/$bundle" | grep -qE "[\"'\`]${VERSION//./\\.}[\"'\`]"; then
+            code=""
+            [ -n "$bundle" ] && code=$(curl -fsS "$SITE/$bundle" || true)
+            if [ -n "$code" ] && grep -qE "[\"'\`]${VERSION//./\\.}[\"'\`]" <<<"$code"; then
               echo "Version $VERSION servie ($bundle)."
               exit 0
             fi
@@ -94,7 +98,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(curl -fsS "$SITE/api/health")" = '{"ok":true}'
-          curl -fsS "$SITE/design/" | grep -q "système de design"
+          design=$(curl -fsS "$SITE/design/")
+          grep -q "système de design" <<<"$design"
           # The statistics API answers and refuses an empty batch.
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SITE/api/events" -H 'content-type: text/plain' --data '{}')" = 400
           echo "Santé, système de design et API de statistiques : OK."
