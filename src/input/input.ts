@@ -82,6 +82,7 @@ export class Input {
     if (a.type === "jump") this.pending.jump = a.dest;
     else if (a.type === "dock") this.pending.dock = true;
     else if (a.type === "salvage") this.pending.salvageNearest = true;
+    else if (a.type === "probe") this.pending.probe = true;
     else if (a.type === "map") this.hooks.map();
     else if (a.type === "pause") this.hooks.pause();
     else if (a.type === "boost") return;
@@ -226,6 +227,7 @@ export class Input {
       if (e.code === "Space") this.pending.lockNearest = true;
       if (e.code === "KeyE") this.pending.dock = true;
       if (e.code === "KeyR") this.pending.salvageNearest = true;
+      if (e.code === "KeyF") this.pending.probe = true;
       if (e.code === "Equal" || e.code === "NumpadAdd") this.zoomBy(1.12);
       if (e.code === "Minus" || e.code === "NumpadSubtract") this.zoomBy(1 / 1.12);
       const n = ["Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code);
@@ -320,6 +322,7 @@ export class Input {
       if (pad.b[4]) this.zoomBy(1 - dt * 1.2);
       if (pad.b[5]) this.zoomBy(1 + dt * 1.2);
       if (edge(9)) this.hooks.pause();
+      if (edge(6)) cmd.probe = true;
       if (edge(8)) this.hooks.map();
       this.padPrev = pad.b;
     }

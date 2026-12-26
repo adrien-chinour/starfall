@@ -3,7 +3,16 @@
  * docs/game-design.md, « Journalières et boss errants ».
  */
 
-export type DailyKind = "hunt" | "elite" | "named" | "salvage" | "incident" | "contract" | "travel" | "scrap";
+export type DailyKind =
+  | "hunt"
+  | "elite"
+  | "named"
+  | "salvage"
+  | "incident"
+  | "contract"
+  | "travel"
+  | "scrap"
+  | "explore";
 
 export interface DailySpec {
   kind: DailyKind;
@@ -28,6 +37,7 @@ export const DAILY_POOL: readonly DailySpec[] = [
   { kind: "contract", level: 1, goal: [2, 3], text: "Remplir {n} contrats" },
   { kind: "travel", level: 1, goal: [15000, 15000], perLevel: 400, text: "Parcourir {n} u" },
   { kind: "scrap", level: 1, goal: [60, 60], perLevel: 12, text: "Ramasser {n} ferrailles" },
+  { kind: "explore", level: 5, goal: [2, 2], text: "Décoder {n} sites cachés" },
 ];
 
 export const DAILY = {

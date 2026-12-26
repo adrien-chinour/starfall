@@ -2,8 +2,10 @@ import type { Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import type { ContractKind, IncidentKind } from "../data/contracts.ts";
 import type { DailyKind } from "../data/endgame.ts";
+import type { SiteKind } from "../data/exploration.ts";
 import type { DestId, StationId } from "../data/quest.ts";
 import type { GearSlot, ShipId } from "../data/ships.ts";
+import { EXPLORE } from "../data/exploration.ts";
 import { PLAYER, WORLD } from "../data/tuning.ts";
 import { maxHull, maxShield } from "./ship.ts";
 import { buildGrid, generateField, type Cloud, type Rock, type RockGrid, type Site } from "./world.ts";
@@ -100,6 +102,23 @@ export interface Foe {
   incident?: boolean;
   /** A roaming boss (endgame): bigger, tougher, rich loot. */
   rover?: boolean;
+}
+
+/** A hidden site of the day. Drawn from the day number, never saved: only which are done is. */
+export interface HiddenSite {
+  index: number;
+  kind: SiteKind;
+  zone: number;
+  x: number;
+  y: number;
+}
+
+/** A probe launched by the ship. */
+export interface Probe {
+  x: number;
+  y: number;
+  /** Seconds left. */
+  life: number;
 }
 
 /** A daily mission. */
@@ -245,6 +264,10 @@ export interface Progress {
   dailies: Dailies;
   /** Roaming bosses brought down. */
   rovers: number;
+  /** Hidden sites of the day already decoded, sites decoded in all, archives read. */
+  explored: { day: number; done: number[] };
+  sites: number;
+  archives: number;
 }
 
 export type GameEvent =
@@ -271,6 +294,10 @@ export type GameEvent =
   | { type: "dailyDone"; kind: DailyKind; index: number }
   | { type: "dailyAll"; streak: number; insignes: number }
   | { type: "roverSpawn"; id: number; name: string; zone: number }
+  | { type: "probe"; x: number; y: number }
+  | { type: "siteSignal"; index: number }
+  | { type: "siteDecode"; index: number; ambush: boolean }
+  | { type: "siteDone"; index: number; kind: SiteKind; zone: number; x: number; y: number; ambush: boolean }
   | { type: "roverKill"; name: string; zone: number; insignes: number; credits: number }
   | { type: "explode"; x: number; y: number; size: number; kind: "foe" | "player" | "drone" }
   | { type: "aggro"; id: number }
@@ -338,6 +365,12 @@ export interface GameState {
   /** Flight time toward the next roaming boss roll, and distance flown not yet counted for the dailies. */
   roverT: number;
   travel: number;
+  /** Probes out, probes in the hold, time toward the next one; site being decoded; signals already heard. */
+  probes: Probe[];
+  probeStock: number;
+  probeT: number;
+  decode: { index: number; t: number; ambush: boolean } | null;
+  heard: number[];
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -388,6 +421,9 @@ export const newProgress = (): Progress => ({
   contractsDone: 0,
   dailies: { day: 0, list: [], streak: 0, lastFull: 0 },
   rovers: 0,
+  explored: { day: 0, done: [] },
+  sites: 0,
+  archives: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -442,6 +478,11 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     today: 0,
     roverT: 0,
     travel: 0,
+    probes: [],
+    probeStock: EXPLORE.probes,
+    probeT: 0,
+    decode: null,
+    heard: [],
     dockOnArrival: null,
     port: progress.home,
     order: null,

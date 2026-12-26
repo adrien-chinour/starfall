@@ -127,6 +127,9 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
 - `game/dailies.ts` tire les journalières du jour local (`GameState.today`, posé par `main.ts` à chaque image : la
   simulation ne lit pas l'horloge) et compte leur progression ; `game/rovers.ts` tire et récompense les boss errants.
   Tables dans `data/endgame.ts`.
+- `game/exploration.ts` tire les sites cachés du jour (`sitesOf`, mémoïsé par jour et portée), suit les sondes, le
+  cercle d'incertitude (`siteFuzz`, `siteGuess`) et le décodage ; seuls les sites décodés du jour sont sauvegardés
+  (`progress.explored`). Tables dans `data/exploration.ts`, rendu dans `render/exploration.ts`.
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
@@ -134,7 +137,8 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
   à moins de 2 600 u), `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
   Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3, `render/frontier.ts` la Citadelle et les relais,
   `render/legion.ts` l'Escadre noire du chapitre 4, `render/abyss.ts` le Phare, les failles, les fragments, le Puits,
-  les rayons et les entités du chapitre 5, `render/incidents.ts` le cargo en détresse, la cache et le point de relevé.
+  les rayons et les entités du chapitre 5, `render/incidents.ts` le cargo en détresse, la cache et le point de relevé, `render/exploration.ts` les sondes et les
+  sites cachés.
 
 ## Hébergement
 
