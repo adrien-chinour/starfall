@@ -8,6 +8,7 @@ import { stepContract } from "./contracts.ts";
 import { stepIncidents } from "./incidents.ts";
 import { rollDailies, stepTravel } from "./dailies.ts";
 import { stepRovers } from "./rovers.ts";
+import { launchProbe, stepExplore } from "./exploration.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
@@ -34,11 +35,14 @@ export interface Command {
   salvageNearest?: boolean;
   /** Afterburner, held. */
   boost?: boolean;
+  /** Launch a probe where the ship is. */
+  probe?: boolean;
 }
 
 export const STEP = 1 / 60;
 
 function applyCommand(s: GameState, cmd: Command): void {
+  if (cmd.probe) launchProbe(s);
   if (s.jump) {
     if (cmd.dest === null && s.jump.phase === "charge") {
       s.jump = null;
@@ -193,6 +197,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
     stepTravel(s, dt);
   }
   rollDailies(s);
+  stepExplore(s, dt);
   stepIncidents(s, dt);
   stepRovers(s, dt);
   const active = pl.dead <= 0 && !pl.docked;

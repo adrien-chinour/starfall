@@ -194,6 +194,12 @@ export class GameTracker {
       case "incidentEnd":
         t.track("incident_end", { kind: e.kind, ok: e.ok, credits: e.credits, level: p.level });
         break;
+      case "probe":
+        t.track("probe", { zone: zoneName(e.x, e.y), level: p.level });
+        break;
+      case "siteDone":
+        t.track("site_done", { kind: e.kind, zone: e.zone, level: p.level, ambush: e.ambush });
+        break;
       case "dailyDone":
         t.track("daily_done", { kind: e.kind, index: e.index, level: p.level });
         break;

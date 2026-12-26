@@ -47,6 +47,7 @@ import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
 import { beamsOf } from "../game/abyss.ts";
 import { IncidentProps } from "./incidents.ts";
+import { ExploreProps } from "./exploration.ts";
 import { ROVERS } from "../data/endgame.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
@@ -183,6 +184,7 @@ export class View {
   private fragments: Fragment[];
   private well: Well;
   private incidents: IncidentProps;
+  private explore: ExploreProps;
   private beams = new Beams();
   private ash: AshClouds | null = null;
   private nebulaBase = new Color(0x6e7a90);
@@ -340,6 +342,8 @@ export class View {
     this.scene.add(this.well.group);
     this.incidents = new IncidentProps(this.glow, flame);
     this.scene.add(this.incidents.group);
+    this.explore = new ExploreProps(this.glow);
+    this.scene.add(this.explore.group);
     this.scene.add(this.beams.group);
     this.dust = debrisDust(900, 2400, 15);
     this.scene.add(this.dust);
@@ -1160,6 +1164,10 @@ export class View {
       .lerp(this.nebulaAsh, far)
       .lerp(this.nebulaFrontier, frontier)
       .lerp(this.nebulaAbyss, abyss);
+    // The backdrop is far below and only 56 000 u wide: it drifts with the camera, slower (parallax), so that its
+    // edge never shows, out to the rim of the system (38 000 u).
+    this.nebula.position.x = this.cam.x * 0.6;
+    this.nebula.position.z = this.cam.z * 0.6;
     this.phare.beam.rotation.y += dt * 0.7;
     this.phare.lamp.visible = Math.sin(this.time * 1.4) > -0.6;
     const probed = riftsProbed(s.progress);
@@ -1254,6 +1262,7 @@ export class View {
     this.syncMarkers(s);
     this.syncScenery(s, dt);
     this.incidents.sync(s, this.time);
+    this.explore.sync(s, this.time);
     this.bolts.set(s.bolts);
     this.particles.update(dt);
     this.bursts.update(dt);

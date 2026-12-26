@@ -22,7 +22,9 @@ import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
 import { contractTarget, contractText, contractTitle } from "../game/contracts.ts";
+import { lastArchive, openSites, siteFuzz, siteGuess, siteSpec } from "../game/exploration.ts";
 import { questTarget } from "../game/targets.ts";
+import { EXPLORE, SITES_KINDS } from "../data/exploration.ts";
 import { rockRadius } from "../game/world.ts";
 import type { View } from "../render/view.ts";
 import { bar, COL, fitText, fmtDist, font, frame, insignia, tacticIcon, TAU } from "./draw.ts";
@@ -31,6 +33,7 @@ export type UiAction =
   | { type: "jump"; dest: DestId }
   | { type: "dock" }
   | { type: "salvage" }
+  | { type: "probe" }
   | { type: "map" }
   | { type: "pause" }
   | { type: "boost" }
@@ -68,6 +71,7 @@ interface Floater {
 
 type Banner =
   | { kind: "promo"; grade: number; life: number; max: number }
+  | { kind: "site"; title: string; line: string; life: number; max: number }
   | { kind: "quest"; index: number; life: number; max: number }
   | { kind: "chapter"; chapter: number; life: number; max: number };
 
@@ -96,6 +100,7 @@ const FOE_NAMES: Record<Foe["type"], string> = {
 const CONTRACT_COL = "#c39bff";
 const INCIDENT_COL = "#ffab40";
 const ROVER_COL = "#ff6e6e";
+const EXPLORE_COL = "#5ff2d6";
 const INCIDENT_NAMES = { distress: "Signal de détresse", cache: "Cache d'épave", ambush: "Embuscade" } as const;
 
 /** Label over a foe: boss name, named elite, elite affixes, or kind and level. */
@@ -165,6 +170,21 @@ export class Hud {
         case "chapterDone":
           this.banners.push({ kind: "chapter", chapter: e.chapter, life: 5, max: 5 });
           break;
+        case "siteDone": {
+          const spec = SITES_KINDS.find((k) => k.kind === e.kind);
+          const line =
+            e.kind === "archive"
+              ? `« ${lastArchive(s.progress)} »`
+              : `+${(spec?.credits ?? 0) * s.progress.level} crédits · +${(spec?.parts ?? 0) + Math.floor(s.progress.level / 10)} pièces${spec?.insignes ? ` · +${spec.insignes} insigne` : ""}`;
+          this.banners.push({
+            kind: "site",
+            title: spec?.name ?? "Site",
+            line,
+            life: e.kind === "archive" ? 8 : 4,
+            max: e.kind === "archive" ? 8 : 4,
+          });
+          break;
+        }
         case "unlock":
           this.say(
             e.what === "forge"
@@ -362,6 +382,26 @@ export class Hud {
       this.drawPointer(c, view, W, H, inc, Math.hypot(inc.x - P.x, inc.y - P.y), INCIDENT_COL);
     const rv = s.foes.find((f) => f.rover);
     if (rv) this.drawPointer(c, view, W, H, rv, Math.hypot(rv.x - P.x, rv.y - P.y), ROVER_COL);
+    // Hidden sites: the spot once known, else the circle the probes narrowed it down to.
+    for (const site of openSites(s)) {
+      const fz = siteFuzz(s, site);
+      if (fz === null) continue;
+      const g = siteGuess(site, fz);
+      if (fz === 0) {
+        this.drawPointer(c, view, W, H, site, Math.hypot(site.x - P.x, site.y - P.y), EXPLORE_COL);
+        continue;
+      }
+      const p = view.project(g.x, g.y);
+      c.strokeStyle = "rgba(95,242,214,.55)";
+      c.lineWidth = 1.5;
+      c.setLineDash([8, 7]);
+      c.lineDashOffset = -this.time * 10;
+      c.beginPath();
+      c.arc(p.x, p.y, fz * k, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+      this.drawPointer(c, view, W, H, g, Math.hypot(g.x - P.x, g.y - P.y), EXPLORE_COL, "?");
+    }
     void ui;
   }
 
@@ -374,6 +414,7 @@ export class Hud {
     qt: { x: number; y: number },
     dist: number,
     color: string,
+    mark = "",
   ): void {
     {
       const p = view.project(qt.x, qt.y);
@@ -411,6 +452,10 @@ export class Hud {
       font(c, 12);
       c.textAlign = "center";
       c.fillText(fmtDist(dist), px, py + 25);
+      if (mark) {
+        font(c, 12, 800);
+        c.fillText(mark, px, py + 4);
+      }
     }
   }
 
@@ -675,6 +720,10 @@ export class Hud {
       [ct, CONTRACT_COL],
       [inc, INCIDENT_COL],
       [s.foes.find((f) => f.rover), ROVER_COL],
+      ...openSites(s)
+        .map((x) => ({ x, fz: siteFuzz(s, x) }))
+        .filter((o) => o.fz !== null)
+        .map((o) => [siteGuess(o.x, o.fz ?? 0), EXPLORE_COL] as const),
     ] as const) {
       if (!t) continue;
       c.save();
@@ -897,6 +946,30 @@ export class Hud {
       c.fillStyle = COL.gold;
       c.fillRect(bx + 12, by + 30, ((bw - 24) * s.hold) / total, 7);
     }
+    const dec = s.decode;
+    const site = dec ? openSites(s).find((x) => x.index === dec.index) : undefined;
+    if (dec && site) {
+      const bw = Math.min(W - 24, 300);
+      const bx = (W - bw) / 2;
+      // Low on the screen, where the jump charge shows (a jump ends decoding): toasts sit up high.
+      const by = H * 0.68;
+      frame(c, bx, by, bw, 48, EXPLORE_COL);
+      c.textAlign = "left";
+      c.fillStyle = EXPLORE_COL;
+      fitText(
+        c,
+        `Décodage · ${siteSpec(site).name} · ${Math.floor(dec.t)} / ${EXPLORE.decode} s`,
+        bx + 12,
+        by + 20,
+        bw - 24,
+        15,
+        700,
+      );
+      c.fillStyle = "#0a111b";
+      c.fillRect(bx + 12, by + 30, bw - 24, 7);
+      c.fillStyle = EXPLORE_COL;
+      c.fillRect(bx + 12, by + 30, ((bw - 24) * dec.t) / EXPLORE.decode, 7);
+    }
     const rows: { label: string; detail: string; action: UiAction; off?: boolean }[] = [];
     const near = nearestStation(s);
     if (near.d < near.st.dock + 440)
@@ -916,6 +989,13 @@ export class Hud {
         });
       }
     }
+    if (s.progress.level >= EXPLORE.level)
+      rows.push({
+        label: "Lancer une sonde",
+        detail: s.probeStock ? `${s.probeStock} / ${EXPLORE.probes}` : "recharge",
+        action: { type: "probe" },
+        off: !s.probeStock,
+      });
     // In combat the quantum drive is locked: the jump rows fold into one greyed line with the countdown.
     const fight = inCombat(s);
     if (fight) {
@@ -1007,7 +1087,11 @@ export class Hud {
         c.lineTo(bx + 59, by + 39);
         c.stroke();
         c.lineCap = "butt";
-        if (bn.kind === "quest") {
+        if (bn.kind === "site") {
+          label = "SITE CACHÉ DÉCODÉ";
+          title = bn.title;
+          line = bn.line;
+        } else if (bn.kind === "quest") {
           const q = QUEST[bn.index];
           label = `MISSION ACCOMPLIE · ${q.id}`;
           title = q.name;
@@ -1025,7 +1109,15 @@ export class Hud {
       c.fillStyle = gold ? COL.gold : COL.cy;
       fitText(c, title, bx + 92, by + 56, bw - 104, 27, 700);
       c.fillStyle = COL.ink;
-      fitText(c, line, bx + 92, by + 80, bw - 104, 14);
+      // Long lines (archives) wrap on two lines rather than shrink.
+      font(c, 13);
+      if (c.measureText(line).width > bw - 104) {
+        const words = line.split(" ");
+        let cut = Math.ceil(words.length / 2);
+        while (cut > 1 && c.measureText(words.slice(0, cut).join(" ")).width > bw - 104) cut--;
+        fitText(c, words.slice(0, cut).join(" "), bx + 92, by + 74, bw - 104, 13);
+        fitText(c, words.slice(cut).join(" "), bx + 92, by + 90, bw - 104, 13);
+      } else fitText(c, line, bx + 92, by + 80, bw - 104, 14);
       c.globalAlpha = 1;
     }
     if (this.toast.life > 0) {
