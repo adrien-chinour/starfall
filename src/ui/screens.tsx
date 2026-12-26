@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { gradeAt, GRADES } from "../data/grades.ts";
+import { gradeUnlocks } from "../data/unlocks.ts";
 import { CHAPTERS, DESTINATIONS, QUEST, stationDef, type DestId } from "../data/quest.ts";
 import { GEAR, GEAR_TIERS, SHIPS, shipClass, type GearSlot, type ShipClass, type ShipId } from "../data/ships.ts";
 import { SALVAGE, xpNeeded } from "../data/tuning.ts";
@@ -1012,6 +1013,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
                 Niveau {p.level} · {Math.floor(p.xp)} / {xpNeeded(p.level)} XP
               </span>
               {next && <span class="mute">{`Prochain : ${next.name} au niveau ${next.level}`}</span>}
+              {next && <span class="mute small">{`Débloque : ${gradeUnlocks(gi + 1).join(", ")}`}</span>}
             </div>
           </div>
         </section>

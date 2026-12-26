@@ -195,20 +195,34 @@ Les stats d'un vaisseau valent : base du pilote (niveau) × multiplicateurs de l
 
 Dix grades, de Cadet à Amiral. Atteindre le niveau requis promeut le pilote : bannière « Promotion » en vol, galons
 mis à jour dans le HUD. Chaque grade débloque quelque chose de concret ; un vaisseau demande en plus des insignes,
-gagnés en mission.
+gagnés en mission. La bannière et le panneau du hangar (« Prochain : … ») lisent ce qu'ouvre un grade dans les tables
+du contenu (`gradeUnlocks`, `src/data/unlocks.ts`) : vaisseaux, zones, paliers d'équipement, laser minier,
+consommables, sondes, plans, drones d'escorte, livrée. Un test exige que chaque grade ouvre quelque chose et que chaque
+seuil de niveau de ce contenu tombe sur le niveau d'un grade.
 
 | Grade | Niveau | Galons | Débloque |
 |---|---|---|---|
-| Cadet | 1 | 1 chevron d'argent | Moucheron, Ceinture d'Origine |
-| Enseigne | 3 | 2 chevrons d'argent | laser minier et Atelier |
-| Lieutenant | 5 | 3 chevrons d'argent | Faucon, Champ de débris |
-| Capitaine | 8 | 2 galons d'or | contrat hebdomadaire contre le boss de zone |
-| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre |
-| Capitaine de frégate | 16 | 4 galons d'or | drone d'escorte |
-| Capitaine de vaisseau | 20 | 5 galons d'or | Héron, Frontière |
-| Commodore | 25 | 1 étoile | équipement épique au marché |
-| Contre-amiral | 30 | 2 étoiles | Léviathan, L'Abysse |
-| Amiral | 40 | 3 étoiles et lauriers | livrée dorée, contrats de boss errants |
+| Cadet | 1 | 1 chevron d'argent | Moucheron, Ceinture d'Origine, équipement Mk II |
+| Enseigne | 3 | 2 chevrons d'argent | laser minier, Atelier, nanites de réparation |
+| Lieutenant | 5 | 3 chevrons d'argent | Faucon, Champ de débris, sondes d'exploration |
+| Capitaine | 8 | 2 galons d'or | équipement Mk III, cellule de bouclier |
+| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre, équipement Mk IV |
+| Capitaine de frégate | 16 | 4 galons d'or | surcharge de canons, drone d'escorte |
+| Capitaine de vaisseau | 20 | 5 galons d'or | Héron, charge IEM, plans Mk V |
+| Commodore | 25 | 1 étoile | second drone d'escorte |
+| Contre-amiral | 30 | 2 étoiles | Léviathan |
+| Amiral | 40 | 3 étoiles et lauriers | livrée dorée |
+
+La Frontière et L'Abysse s'ouvrent avec la quête (Varek, puis le Hurlant abattus), pas avec un grade.
+
+**Drones d'escorte.** Dès Capitaine de frégate, un drone tourne autour du vaisseau (20 u au-delà de sa coque, un tour
+en 5 s) et tire sur la cible du pilote quand elle est à moins de 340 u de lui : un trait toutes les 0,8 s, qui ajoute
+12 % des dégâts par seconde du vaisseau, surcharge comprise. Un second drone le rejoint au grade de Commodore, à
+l'opposé. Ils prennent la cible du pilote sans en choisir d'autre, ne peuvent pas être touchés et ne coûtent rien ;
+ils suivent le vaisseau pendant le saut et disparaissent au quai. Réglages : `ESCORT`, `src/data/tuning.ts`.
+
+**Livrée dorée.** Au grade d'Amiral, les vaisseaux du pilote et ses drones prennent une livrée or : liserés, lumières
+et verrière dorés, éclairs de tir dorés.
 
 Le grade ne se perd jamais. Le niveau continue de monter entre deux grades (points de compétence, coque, bouclier).
 
@@ -640,7 +654,7 @@ un ou par trois.
 |---|---|---|---|---|---|---|
 | Nanites de réparation | 3 | 40 % de la coque en 5 s | 20 ferrailles, 8 ferrite | 1 min | 5 | 15 s |
 | Cellule de bouclier | 8 | bouclier plein d'un coup | 10 ferrailles, 1 pièce, 6 ferrite, 4 cendrite | 1 min 30 | 5 | 20 s |
-| Surcharge de canons | 14 | +50 % de dégâts pendant 12 s | 2 pièces, 6 cendrite, 3 iridium | 3 min | 3 | 30 s |
+| Surcharge de canons | 16 | +50 % de dégâts pendant 12 s | 2 pièces, 6 cendrite, 3 iridium | 3 min | 3 | 30 s |
 | Charge IEM | 20 | onde de 320 u : 25 % de la coque des ennemis touchés, 4 % pour un boss | 3 pièces, 4 iridium, 3 abyssite | 4 min | 3 | 30 s |
 
 Une seconde sépare deux consommables, quels qu'ils soient ; on ne s'en sert ni à quai ni pendant un saut.

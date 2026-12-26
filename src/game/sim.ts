@@ -10,6 +10,7 @@ import { rollDailies, stepTravel } from "./dailies.ts";
 import { stepRovers } from "./rovers.ts";
 import { launchProbe, stepExplore } from "./exploration.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
+import { stepEscorts } from "./escort.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
 import { startSalvage, stepSalvage } from "./salvage.ts";
@@ -197,6 +198,7 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
   } else {
     applyCommand(s, cmd);
     stepPlayer(s, dt);
+    stepEscorts(s, dt);
     stepRifts(s, dt);
     stepSalvage(s, dt);
     checkWorld(s, dt);

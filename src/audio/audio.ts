@@ -190,7 +190,9 @@ export class Sound {
     for (const e of evs) {
       switch (e.type) {
         case "fire":
-          if (this.throttle("fire", 0.05)) this.tone("square", 1400, 420, 0.09, 0.05);
+          if (e.escort) {
+            if (this.throttle("escort", 0.12)) this.tone("square", 2100, 900, 0.05, 0.02);
+          } else if (this.throttle("fire", 0.05)) this.tone("square", 1400, 420, 0.09, 0.05);
           break;
         case "foeFire":
           if (this.throttle("foeFire", 0.08)) this.tone("sawtooth", 520, 160, 0.16, 0.05);

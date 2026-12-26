@@ -178,6 +178,16 @@ export interface Incident {
   trapped: boolean;
 }
 
+/** Escort drone, granted by grade: placed around the ship each step, it fires on the pilot's target. */
+export interface Escort {
+  x: number;
+  y: number;
+  /** Heading, rad. */
+  a: number;
+  /** Seconds before its next shot. */
+  cd: number;
+}
+
 export interface Bolt {
   x: number;
   y: number;
@@ -290,7 +300,7 @@ export interface Progress {
 }
 
 export type GameEvent =
-  | { type: "fire"; x: number; y: number; a: number }
+  | { type: "fire"; x: number; y: number; a: number; escort?: boolean }
   | { type: "foeFire"; x: number; y: number; a: number }
   | { type: "hit"; x: number; y: number; amount: number; crit: boolean; onPlayer: boolean; shield: boolean }
   | { type: "rockHit"; x: number; y: number }
@@ -356,6 +366,7 @@ export interface GameState {
   player: Player;
   foes: Foe[];
   bolts: Bolt[];
+  escorts: Escort[];
   loot: Loot[];
   rocks: Rock[];
   grid: RockGrid;
@@ -491,6 +502,7 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     },
     foes: [],
     bolts: [],
+    escorts: [],
     loot: [],
     rocks,
     grid: buildGrid(rocks),

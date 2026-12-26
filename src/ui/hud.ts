@@ -1,7 +1,8 @@
 import { ITEMS, ORES, type ItemId, type OreKind } from "../data/industry.ts";
 import { nearAction } from "../game/actions.ts";
 import { holdMax, holdUsed, rockOre } from "../game/industry.ts";
-import { gradeAt, GRADES } from "../data/grades.ts";
+import { gradeAt, GRADES, ZONE_GRADES } from "../data/grades.ts";
+import { gradeUnlocks } from "../data/unlocks.ts";
 import {
   CHAPTERS,
   DESTINATIONS,
@@ -769,7 +770,7 @@ export class Hud {
     const my = 18;
     const frontier = missionDone(pr, "3.6");
     const abyss = missionDone(pr, "4.7");
-    const reach = abyss ? 38500 : frontier ? 26500 : pr.level >= GRADES[4].level ? 16500 : 9000;
+    const reach = abyss ? 38500 : frontier ? 26500 : pr.level >= GRADES[ZONE_GRADES[2]].level ? 16500 : 9000;
     const sc = ms / 2 / reach;
     const ox = mx + ms / 2;
     const oy = my + ms / 2;
@@ -781,7 +782,7 @@ export class Hud {
     c.lineWidth = 1.5;
     c.stroke();
     ZONES.slice(0, abyss ? 5 : frontier ? 4 : reach > 10000 ? 3 : 2).forEach((zz, i) => {
-      const open = i === 0 || i >= 3 || pr.level >= GRADES[i === 1 ? 2 : 4].level;
+      const open = i >= ZONE_GRADES.length || pr.level >= GRADES[ZONE_GRADES[i]].level;
       c.strokeStyle = open ? "rgba(79,195,247,.5)" : "rgba(229,72,59,.5)";
       c.lineWidth = 1;
       c.beginPath();
@@ -1277,11 +1278,10 @@ export class Hud {
       let title: string;
       let line: string;
       if (bn.kind === "promo") {
-        const g = GRADES[bn.grade];
         insignia(c, bn.grade, bx + 46, by + 48, 68);
         label = "PROMOTION";
-        title = g.name;
-        line = `Débloque : ${g.unlock}`;
+        title = GRADES[bn.grade].name;
+        line = `Débloque : ${gradeUnlocks(bn.grade).join(", ")}`;
       } else {
         c.save();
         c.translate(bx + 46, by + 48);

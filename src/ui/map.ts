@@ -1,4 +1,4 @@
-import { GRADES } from "../data/grades.ts";
+import { GRADES, ZONE_GRADES } from "../data/grades.ts";
 import {
   BEACONS,
   DESTINATIONS,
@@ -26,7 +26,13 @@ import { COL, font, TAU } from "./draw.ts";
 
 /** Radius of the system shown by the map, in world units: the nebula shows once a Commandant may enter it. */
 export const mapRadius = (p: Progress): number =>
-  missionDone(p, "4.7") ? 38400 : missionDone(p, "3.6") ? 26400 : p.level >= GRADES[4].level ? 16400 : 8600;
+  missionDone(p, "4.7")
+    ? 38400
+    : missionDone(p, "3.6")
+      ? 26400
+      : p.level >= GRADES[ZONE_GRADES[2]].level
+        ? 16400
+        : 8600;
 
 const HIVE_MISSION = QUEST.findIndex((q) => q.boss?.kind === "queen");
 

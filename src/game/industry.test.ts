@@ -141,7 +141,7 @@ describe("workshop", () => {
     s.progress.scrap = 1000;
     s.progress.ore.ferrite = 100;
     expect(canCraftItem(s, "nanites", 3).ok).toBe(false);
-    expect(canCraftItem(s, "overcharge", 1)).toEqual({ ok: false, why: "Niveau 14 requis" });
+    expect(canCraftItem(s, "overcharge", 1)).toEqual({ ok: false, why: "Niveau 16 requis" });
     expect(canCraftItem(s, "cell", 1)).toEqual({ ok: false, why: "Pièces insuffisantes" });
   });
 
@@ -213,12 +213,11 @@ describe("consumables", () => {
     const f = makeFoe(s, "raider", s.player.x + 150, s.player.y, 30, false);
     f.hp = f.max = 1e9;
     s.foes.push(f);
-    let bolt = s.bolts.find((b) => !b.hostile);
-    for (let t = 0; t < 3 && !bolt; t += STEP) {
-      step(s, {});
-      bolt = s.bolts.find((b) => !b.hostile);
-    }
-    expect(bolt?.dmg).toBeCloseTo(shipStats(s.progress).damage * EFFECTS.overcharge.damage, 5);
+    // The turret's bolts, not the escort drones' (a level 30 pilot flies two).
+    const want = shipStats(s.progress).damage * EFFECTS.overcharge.damage;
+    const turret = () => s.bolts.find((b) => !b.hostile && Math.abs(b.dmg - want) < 1e-5);
+    for (let t = 0; t < 3 && !turret(); t += STEP) step(s, {});
+    expect(turret()).toBeDefined();
   });
 
   it("an EMP takes a quarter of the hull of foes around, a sliver of a boss's", () => {

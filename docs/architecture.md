@@ -141,6 +141,10 @@ serveur dans `server/events.ts`, rapport par `node server/stats.ts`. Catalogue, 
   la soute, l'Atelier (commandes datées en temps réel par `GameState.clock`, posé par `main.ts` comme `today`), les
   consommables et les plans. `game/actions.ts` choisit l'action à portée du bouton de raccourci (`nearAction`) :
   amarrer, vider une épave, miner. Tables dans `data/industry.ts`.
+- `data/unlocks.ts` déduit ce qu'ouvre chaque grade des tables du contenu (`gradeUnlocks`) ; les grades ne portent
+  aucun texte figé. `game/escort.ts` place les drones d'escorte autour du vaisseau à chaque pas (dérivés du grade,
+  jamais sauvegardés) et tire des traits ordinaires du joueur ; `render/view.ts` les dessine et pose la livrée
+  dorée de l'Amiral (`buildPlayer(…, gold)`).
 - `game/sites.ts` fait apparaître les tourelles et les nids quand le joueur passe à moins de 1 700 u, les retire
   au-delà de 2 600 u et gère leur retour après destruction.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).

@@ -94,7 +94,7 @@ export const ITEMS: readonly ItemDef[] = [
     name: "Surcharge de canons",
     short: "Surcharge",
     effect: "+50 % de dégâts pendant 12 s",
-    level: 14,
+    level: 16,
     max: 3,
     cooldown: 30,
     cost: { parts: 2, ore: { cendrite: 6, iridium: 3 } },
