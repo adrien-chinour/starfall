@@ -1,7 +1,7 @@
 import { angDiff, clamp, type Vec } from "../core/math.ts";
 import { GRADES } from "../data/grades.ts";
 import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/quest.ts";
-import { ASH, JUMP, PLAYER, STATION_RULES } from "../data/tuning.ts";
+import { ASH, BOOST, COMBAT, JUMP, PLAYER } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { visible } from "./combat.ts";
 import { activeMission, questEvent } from "./progress.ts";
@@ -78,11 +78,40 @@ export function steer(s: GameState, dir: Vec | null): void {
   }
 }
 
+/** Whether the quantum drive is locked by combat: shots exchanged lately, or an aggressive foe close by. */
+export function inCombat(s: GameState): boolean {
+  const pl = s.player;
+  if (pl.sinceFight < COMBAT.calm) return true;
+  return s.foes.some((f) => f.aggro && !f.cloaked && Math.hypot(f.x - pl.x, f.y - pl.y) < COMBAT.radius);
+}
+
+/** Seconds before the drive unlocks, when only the recent exchange of fire holds it. */
+export const combatLeft = (s: GameState): number => Math.max(0, COMBAT.calm - s.player.sinceFight);
+
+function boostStep(s: GameState, st: ShipStats, dt: number): void {
+  const pl = s.player;
+  const want = s.boostHeld && !pl.drained && pl.energy > 0;
+  if (want && !pl.boosting) s.events.push({ type: "boost" });
+  pl.boosting = want;
+  if (want) {
+    pl.energy = Math.max(0, pl.energy - dt / st.boost);
+    pl.sinceBoost = 0;
+    if (pl.energy <= 0) pl.drained = true;
+  } else {
+    pl.sinceBoost += dt;
+    if (pl.sinceBoost > BOOST.regenDelay) pl.energy = Math.min(1, pl.energy + BOOST.regen * dt);
+    if (pl.drained && pl.energy >= BOOST.restart) pl.drained = false;
+  }
+}
+
 function fly(s: GameState, st: ShipStats, dt: number): void {
   const pl = s.player;
   let thr = 0;
   const sp = Math.hypot(pl.vx, pl.vy);
-  if (s.dest) {
+  const speed = st.speed * (pl.boosting ? BOOST.speed : 1);
+  const accel = st.accel * (pl.boosting ? BOOST.accel : 1);
+  if (pl.boosting && !s.dest) thr = 1;
+  else if (s.dest) {
     const dx = s.dest.x - pl.x;
     const dy = s.dest.y - pl.y;
     const d = Math.hypot(dx, dy);
@@ -91,12 +120,12 @@ function fly(s: GameState, st: ShipStats, dt: number): void {
       const da = angDiff(Math.atan2(dy, dx), pl.a);
       pl.a += clamp(da, -st.turn * dt, st.turn * dt);
       const al = Math.cos(da);
-      const want = st.speed * Math.min(1, d / 240);
+      const want = speed * Math.min(1, d / (pl.boosting ? 420 : 240));
       if (al > 0 && sp < want) thr = al * al;
     }
   }
-  pl.vx += Math.cos(pl.a) * st.accel * thr * dt;
-  pl.vy += Math.sin(pl.a) * st.accel * thr * dt;
+  pl.vx += Math.cos(pl.a) * accel * thr * dt;
+  pl.vy += Math.sin(pl.a) * accel * thr * dt;
   const fx = Math.cos(pl.a);
   const fy = Math.sin(pl.a);
   const vf = (pl.vx * fx + pl.vy * fy) * Math.exp(-(thr > 0 ? 0.5 : 1.4) * dt);
@@ -104,9 +133,12 @@ function fly(s: GameState, st: ShipStats, dt: number): void {
   pl.vx = vf * fx - vl * fy;
   pl.vy = vf * fy + vl * fx;
   const v = Math.hypot(pl.vx, pl.vy);
-  if (v > st.speed) {
-    pl.vx *= st.speed / v;
-    pl.vy *= st.speed / v;
+  if (v > speed) {
+    // Right after a boost, bleed the extra speed off over a second instead of snapping back.
+    const soft = !pl.boosting && pl.sinceBoost < 1.5;
+    const k = soft ? (speed + (v - speed) * Math.exp(-3 * dt)) / v : speed / v;
+    pl.vx *= k;
+    pl.vy *= k;
   }
   pl.x += pl.vx * dt;
   pl.y += pl.vy * dt;
@@ -217,8 +249,12 @@ export function startJump(s: GameState, id: DestId): void {
     s.events.push({ type: "toast", text: `${D.name} est déjà à portée` });
     return;
   }
-  if (s.foes.some((f) => f.aggro && Math.hypot(f.x - pl.x, f.y - pl.y) < JUMP.blockRadius)) {
-    s.events.push({ type: "toast", text: `Saut impossible : ennemi à moins de ${JUMP.blockRadius} u` });
+  if (inCombat(s)) {
+    const left = Math.ceil(combatLeft(s));
+    s.events.push({
+      type: "toast",
+      text: left > 0 ? `Saut impossible en combat · encore ${left} s` : "Saut impossible : ennemi à portée",
+    });
     return;
   }
   s.jump = { dest: id, phase: "charge", t: 0 };
@@ -283,17 +319,20 @@ export function stepPlayer(s: GameState, dt: number): void {
   if (s.jump) jumpStep(s, dt);
   else {
     orderDest(s);
+    boostStep(s, st, dt);
     fly(s, st, dt);
     collideRocks(s, Math.round(st.radius * 0.62));
     enforceLimit(s, dt);
   }
   s.inAsh = cloudAt(s.clouds, pl.x, pl.y) !== undefined;
   aimAndFire(s, st, dt);
+  if (s.jump) pl.boosting = false;
   pl.sinceHit += dt;
+  pl.sinceFight += dt;
   if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(st.maxShield, pl.shield + st.shieldRegen * dt);
   if (s.dockOnArrival) {
     const st = stationDef(s.dockOnArrival);
-    if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < STATION_RULES.dockRadius) {
+    if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < st.dock) {
       const id = s.dockOnArrival;
       s.dockOnArrival = null;
       dockNow(s, id);
@@ -306,6 +345,9 @@ export function dockNow(s: GameState, id: StationId = s.port): void {
   const pl = s.player;
   const st = stationDef(id);
   pl.docked = true;
+  pl.energy = 1;
+  pl.drained = false;
+  pl.boosting = false;
   pl.vx = 0;
   pl.vy = 0;
   pl.x = st.at.x + st.berth.x;

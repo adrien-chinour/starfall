@@ -154,7 +154,37 @@ export const JUMP = {
   charge: 3,
   maxSpeed: 2600,
   accel: 4000,
-  blockRadius: 400,
   minDistance: 500,
   discoverRadius: 500,
 } as const;
+
+/** Afterburner: held, it drains the energy gauge (in the ship's boost time) and refills after a short pause. */
+export const BOOST = {
+  speed: 1.8,
+  accel: 2,
+  /** Seconds without boosting before the gauge refills. */
+  regenDelay: 1,
+  /** Gauge refilled per second. */
+  regen: 0.2,
+  /** Share of the gauge needed to boost again once it ran dry. */
+  restart: 0.25,
+} as const;
+
+/** Harvest drone: gathers scrap and parts in real time, game open or closed, and unloads at a station. */
+export const DRONE = {
+  /** Credits worth per hour at Mk I: base + perLevel × pilot level. */
+  base: 30,
+  perLevel: 10,
+  /** Share of the haul in parts; the rest is scrap. */
+  partsShare: 0.3,
+  /** Each tier: yield factor, hours its hold covers, price. */
+  tiers: [
+    { name: "Mk I", rate: 1, hours: 6, cost: 0 },
+    { name: "Mk II", rate: 1.5, hours: 8, cost: 1500 },
+    { name: "Mk III", rate: 2.25, hours: 10, cost: 4000 },
+    { name: "Mk IV", rate: 3.4, hours: 12, cost: 9000 },
+  ],
+} as const;
+
+/** In combat, the quantum drive is locked: shots exchanged in the last `calm` s, or an aggressive foe this close. */
+export const COMBAT = { calm: 8, radius: 1200 } as const;

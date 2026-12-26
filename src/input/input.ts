@@ -28,6 +28,8 @@ export class Input {
   /** Screen point of the finger or button that guides the ship, re-aimed every step while held. */
   private drag: { id: number; at: Vec } | null = null;
   private padPrev: boolean[] = [];
+  /** Pointer holding the on-screen boost button; kept out of the touches so it never starts a pinch. */
+  private boostId: number | null = null;
   device: "pointer" | "keys" | "pad" = "pointer";
 
   private el: HTMLElement;
@@ -60,7 +62,10 @@ export class Input {
     );
     window.addEventListener("keydown", (e) => this.key(e, true));
     window.addEventListener("keyup", (e) => this.key(e, false));
-    window.addEventListener("blur", () => this.keys.clear());
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      this.boostId = null;
+    });
   }
 
   private pos(e: PointerEvent): Vec {
@@ -79,6 +84,7 @@ export class Input {
     else if (a.type === "salvage") this.pending.salvageNearest = true;
     else if (a.type === "map") this.hooks.map();
     else if (a.type === "pause") this.hooks.pause();
+    else if (a.type === "boost") return;
     else {
       this.pending.order = { type: a.order, target: a.target };
       this.ui.menu = null;
@@ -102,6 +108,12 @@ export class Input {
     if (!this.hooks.active()) return;
     this.el.setPointerCapture(e.pointerId);
     const p = this.pos(e);
+    const boost = this.ui.buttons.find((b) => b.action.type === "boost");
+    if (boost && Math.hypot(p.x - (boost.x + boost.w / 2), p.y - (boost.y + boost.h / 2)) < boost.w / 2 + 6) {
+      this.boostId = e.pointerId;
+      this.device = "pointer";
+      return;
+    }
     this.touches.set(e.pointerId, p);
     this.device = "pointer";
     if (this.touches.size === 2) {
@@ -184,6 +196,10 @@ export class Input {
   }
 
   private up(e: PointerEvent): void {
+    if (e.pointerId === this.boostId) {
+      this.boostId = null;
+      return;
+    }
     this.touches.delete(e.pointerId);
     if (this.touches.size < 2) this.pinch = null;
     if (this.drag?.id === e.pointerId) this.drag = null;
@@ -292,7 +308,8 @@ export class Input {
       if (edge(3)) {
         const s = this.state();
         const P = s.player;
-        if (nearestStation(s).d < 700) cmd.dock = true;
+        const near = nearestStation(s);
+        if (near.d < near.st.dock + 440) cmd.dock = true;
         else {
           const far = DESTINATIONS.filter(
             (D) => s.progress.known[D.id] && Math.hypot(D.at.x - P.x, D.at.y - P.y) > 500,
@@ -307,6 +324,7 @@ export class Input {
       this.padPrev = pad.b;
     }
     if (steer || this.device !== "pointer") cmd.steer = steer;
+    if (k.has("ShiftLeft") || k.has("ShiftRight") || this.boostId !== null || !!pad?.b[7]) cmd.boost = true;
     return cmd;
   }
 }

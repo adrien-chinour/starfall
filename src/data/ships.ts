@@ -26,6 +26,8 @@ export interface ShipClass {
   speed: number;
   accel: number;
   turn: number;
+  /** Seconds of afterburner on a full gauge. */
+  boost: number;
   /** Radius hit by hostile bolts. */
   radius: number;
   /** Length of the model, u. */
@@ -51,6 +53,7 @@ export const SHIPS: readonly ShipClass[] = [
     speed: 160,
     accel: 260,
     turn: 1.8,
+    boost: 3.6,
     radius: 16,
     length: 54,
   },
@@ -72,6 +75,7 @@ export const SHIPS: readonly ShipClass[] = [
     speed: 152,
     accel: 240,
     turn: 1.65,
+    boost: 3,
     radius: 19,
     length: 64,
   },
@@ -93,6 +97,7 @@ export const SHIPS: readonly ShipClass[] = [
     speed: 128,
     accel: 180,
     turn: 1.2,
+    boost: 2.4,
     radius: 24,
     length: 82,
   },
@@ -129,7 +134,12 @@ export const GEAR_TIERS: readonly GearTier[] = [
 export const GEAR: readonly GearDef[] = [
   { id: "weapon", name: "Canons", effect: "+12 % de dégâts par niveau", per: 0.12 },
   { id: "shield", name: "Bouclier", effect: "+15 % de capacité et de recharge par niveau", per: 0.15 },
-  { id: "engine", name: "Propulseurs", effect: "+6 % de vitesse, +10 % de poussée et de virage par niveau", per: 0.06 },
+  {
+    id: "engine",
+    name: "Propulseurs",
+    effect: "+6 % de vitesse, +10 % de poussée, de virage et de durée du boost par niveau",
+    per: 0.06,
+  },
   { id: "armor", name: "Blindage", effect: "+12 % de coque par niveau", per: 0.12 },
 ];
 

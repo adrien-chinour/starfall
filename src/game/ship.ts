@@ -17,6 +17,8 @@ export interface ShipStats {
   speed: number;
   accel: number;
   turn: number;
+  /** Seconds of afterburner on a full gauge. */
+  boost: number;
   radius: number;
 }
 
@@ -38,6 +40,7 @@ export function shipStats(p: Progress): ShipStats {
     speed: c.speed * engine,
     accel: c.accel * thrust,
     turn: c.turn * thrust,
+    boost: c.boost * thrust,
     radius: c.radius,
   };
 }

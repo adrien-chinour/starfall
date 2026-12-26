@@ -11,10 +11,10 @@ import {
   VIGILANT,
   type DestId,
 } from "../data/quest.ts";
-import { PLAYER, STATION_RULES, xpNeeded } from "../data/tuning.ts";
+import { PLAYER, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
-import { destination, lockRange } from "../game/player.ts";
+import { combatLeft, destination, inCombat, lockRange } from "../game/player.ts";
 import { currentChapter, questOver } from "../game/progress.ts";
 import { nearestWreck, salvageable, salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
@@ -30,6 +30,7 @@ export type UiAction =
   | { type: "salvage" }
   | { type: "map" }
   | { type: "pause" }
+  | { type: "boost" }
   | { type: "order"; order: OrderType; target: number };
 
 export interface Button {
@@ -99,6 +100,8 @@ export class Hud {
   private banners: Banner[] = [];
   private toast = { text: "", life: 0 };
   private time = 0;
+  /** Touch screen: draws the held boost button. */
+  touch = false;
 
   say(text: string): void {
     this.toast = { text, life: 3 };
@@ -310,7 +313,7 @@ export class Hud {
       }
     }
     const near = nearestStation(s);
-    if (near.d < 900) {
+    if (near.d < near.st.dock + 640) {
       const at = near.st.at;
       const p = view.project(at.x, at.y, -40);
       c.textAlign = "center";
@@ -320,11 +323,7 @@ export class Hud {
       c.fillText(near.st.name, p.x, p.y - lift);
       c.fillStyle = COL.mute;
       font(c, 12, 600);
-      c.fillText(
-        near.d < STATION_RULES.dockRadius ? "Zone d'amarrage" : "Toucher la station pour amarrer",
-        p.x,
-        p.y - lift + 15,
-      );
+      c.fillText(near.d < near.st.dock ? "Zone d'amarrage" : "Toucher la station pour amarrer", p.x, p.y - lift + 15);
     }
     this.drawSalvage(c, s, view);
     const qt = questTarget(s);
@@ -490,12 +489,45 @@ export class Hud {
       insignia(c, gi, 176, 54, 30);
     }
     const bw = compact ? 130 : 170;
-    const by = H - 50;
-    frame(c, 12, by - 24, bw + 24, 62);
+    const by = H - 58;
+    frame(c, 12, by - 24, bw + 24, 70);
     const mh = maxHull(pr);
     const low = P.hull / mh < 0.3;
     bar(c, 24, by, bw, P.hull, mh, low ? "#8f1f17" : "#8e9aa8", low ? COL.foe : "#eef3f8", "Coque");
     bar(c, 24, by + 24, bw, P.shield, maxShield(pr), "#1f7fb0", COL.cy, "Bouclier");
+    // Afterburner gauge: amber, red while it refills after running dry.
+    const ew = bw - 46;
+    c.fillStyle = "#0a111b";
+    c.fillRect(24, by + 38, ew, 4);
+    c.fillStyle = P.drained ? COL.foe : P.boosting ? "#ffe08a" : COL.gold;
+    c.fillRect(24, by + 38, ew * P.energy, 4);
+    c.fillStyle = P.boosting ? "#ffe08a" : COL.mute;
+    font(c, 10);
+    c.textAlign = "right";
+    c.fillText(this.touch ? "BOOST" : "BOOST ⇧", 24 + bw, by + 43);
+    if (this.touch && P.dead <= 0) {
+      // Held on-screen button, above the hull panel: the input layer tracks the finger that holds it.
+      const r = 30;
+      const cx = 12 + r + 4;
+      const cy = by - 24 - r - 14;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.fillStyle = P.boosting ? "rgba(255,224,138,.28)" : "rgba(10,17,27,.6)";
+      c.fill();
+      c.lineWidth = 2;
+      c.strokeStyle = P.drained ? COL.foe : COL.gold;
+      c.stroke();
+      c.beginPath();
+      c.arc(cx, cy, r - 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * P.energy);
+      c.strokeStyle = P.boosting ? "#ffe08a" : "rgba(233,182,90,.7)";
+      c.lineWidth = 3;
+      c.stroke();
+      c.fillStyle = P.drained ? COL.mute : "#ffe08a";
+      c.textAlign = "center";
+      font(c, 11, 700);
+      c.fillText("BOOST", cx, cy + 4);
+      ui.buttons.push({ x: cx - r, y: cy - r, w: r * 2, h: r * 2, round: true, action: { type: "boost" } });
+    }
     if (!compact) {
       const xw = Math.min(380, W - 640);
       const xx = (W - xw) / 2;
@@ -718,9 +750,9 @@ export class Hud {
       c.fillRect(bx + 12, by + 30, (bw - 24) * k, 7);
       return;
     }
-    const rows: { label: string; detail: string; action: UiAction }[] = [];
+    const rows: { label: string; detail: string; action: UiAction; off?: boolean }[] = [];
     const near = nearestStation(s);
-    if (near.d < 700)
+    if (near.d < near.st.dock + 440)
       rows.push({
         label: s.dockOnArrival ? "Approche de la station…" : `Amarrer · ${near.st.name}`,
         detail: fmtDist(near.d),
@@ -737,8 +769,17 @@ export class Hud {
         });
       }
     }
-    // In a boss fight the jump rows fold away: the camera leans toward the boss and the ship would sit under them.
-    const fight = s.foes.some((f) => f.boss && f.aggro && Math.hypot(f.x - P.x, f.y - P.y) < 900);
+    // In combat the quantum drive is locked: the jump rows fold into one greyed line with the countdown.
+    const fight = inCombat(s);
+    if (fight) {
+      const left = Math.ceil(combatLeft(s));
+      rows.push({
+        label: "Saut verrouillé · combat",
+        detail: left > 0 ? `${left} s` : "ennemi",
+        action: { type: "pause" },
+        off: true,
+      });
+    }
     for (const D of fight ? [] : DESTINATIONS) {
       const dd = Math.hypot(D.at.x - P.x, D.at.y - P.y);
       if (s.progress.known[D.id] && dd > 500)
@@ -758,19 +799,19 @@ export class Hud {
     rows.forEach((r, i) => {
       const y = by + 24 + i * (bh + 6);
       const dock = r.action.type === "dock" || r.action.type === "salvage";
-      c.fillStyle = dock ? "rgba(233,182,90,.12)" : "rgba(79,195,247,.1)";
+      c.fillStyle = r.off ? "rgba(239,83,80,.08)" : dock ? "rgba(233,182,90,.12)" : "rgba(79,195,247,.1)";
       c.fillRect(bx + 8, y, bw - 16, bh);
-      c.strokeStyle = dock ? "rgba(233,182,90,.55)" : "rgba(79,195,247,.45)";
+      c.strokeStyle = r.off ? "rgba(239,83,80,.4)" : dock ? "rgba(233,182,90,.55)" : "rgba(79,195,247,.45)";
       c.lineWidth = 1;
       c.strokeRect(bx + 8.5, y + 0.5, bw - 17, bh - 1);
-      c.fillStyle = COL.ink;
+      c.fillStyle = r.off ? COL.mute : COL.ink;
       c.textAlign = "left";
-      fitText(c, `» ${r.label}`, bx + 16, y + bh / 2 + 5, bw - 96, compact ? 13 : 15, 700);
+      fitText(c, r.off ? r.label : `» ${r.label}`, bx + 16, y + bh / 2 + 5, bw - 96, compact ? 13 : 15, 700);
       c.textAlign = "right";
-      c.fillStyle = dock ? COL.gold : COL.cy;
+      c.fillStyle = r.off ? COL.foe : dock ? COL.gold : COL.cy;
       font(c, 12);
       c.fillText(r.detail, bx + bw - 16, y + bh / 2 + 5);
-      ui.buttons.push({ x: bx + 8, y, w: bw - 16, h: bh, action: r.action });
+      if (!r.off) ui.buttons.push({ x: bx + 8, y, w: bw - 16, h: bh, action: r.action });
     });
   }
 

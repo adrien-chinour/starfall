@@ -373,7 +373,7 @@ export const DESTINATIONS: readonly Destination[] = [
     near: VIGILANT,
     reveal: 900,
   },
-  { id: "lumen", name: "Cité Lumen", at: { x: LUMEN.x, y: LUMEN.y + 520 }, near: LUMEN, reveal: 1300 },
+  { id: "lumen", name: "Cité Lumen", at: { x: LUMEN.x, y: LUMEN.y + 1000 }, near: LUMEN, reveal: 1800 },
   { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
 ];
 
@@ -392,6 +392,8 @@ export interface StationDef {
   city: boolean;
   /** Where a docked ship rests, relative to the station. */
   berth: Vec;
+  /** Docking happens inside this distance from the station's center. */
+  dock: number;
   /** Jump destination that serves the station. */
   dest: DestId;
 }
@@ -406,6 +408,7 @@ export const STATIONS: readonly StationDef[] = [
     safe: 650,
     city: false,
     berth: { x: 0, y: 150 },
+    dock: 260,
     dest: "origin",
   },
   {
@@ -417,6 +420,7 @@ export const STATIONS: readonly StationDef[] = [
     safe: 650,
     city: false,
     berth: { x: 0, y: 130 },
+    dock: 260,
     dest: "kappa",
   },
   {
@@ -424,10 +428,11 @@ export const STATIONS: readonly StationDef[] = [
     name: "Cité Lumen",
     subtitle: "Lisière de la Nébuleuse Cendre · cité marchande, chantier naval et équipementier",
     at: LUMEN,
-    guard: 760,
-    safe: 1150,
+    guard: 1250,
+    safe: 1600,
     city: true,
-    berth: { x: 0, y: 210 },
+    berth: { x: 0, y: 420 },
+    dock: 500,
     dest: "lumen",
   },
 ];

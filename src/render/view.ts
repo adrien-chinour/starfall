@@ -134,6 +134,7 @@ export class View {
   private playerRoot = new Group();
   private playerFlames: Mesh[];
   private playerRoll = 0;
+  private boostGlow = 0;
   private playerPrevA = 0;
   private shield: Mesh;
   private shieldHit = 0;
@@ -885,30 +886,33 @@ export class View {
     this.playerRoot.rotation.y = -P.a;
     this.player.root.rotation.x = this.playerRoll;
     for (const t of this.player.turrets ?? []) t.rotation.y = -(P.turretA - P.a);
-    this.flames(this.playerFlames, P.thr);
+    this.boostGlow += ((P.boosting ? 1 : 0) - this.boostGlow) * Math.min(1, 6 * dt);
+    this.flames(this.playerFlames, P.thr * (1 + this.boostGlow * 1.6));
     this.shieldHit = Math.max(0, this.shieldHit - dt * 2.5);
     (this.shield.material as ShaderMaterial).uniforms.uHit.value = this.shieldHit * 0.7;
     this.shield.visible = P.shield > 0;
-    if (P.thr > 0.05 && Math.random() < P.thr) {
-      for (const fl of this.playerFlames) {
-        this.tmp.copy(fl.position);
-        this.player.root.localToWorld(this.tmp);
-        const back = -P.a;
-        this.particles.emit(
-          this.tmp.x,
-          this.tmp.y,
-          this.tmp.z,
-          -Math.cos(-back) * 40 + P.vx * 0.3,
-          0,
-          -Math.sin(-back) * 40 + P.vy * 0.3,
-          0.35,
-          2.2,
-          C(0x6fd0ff, 1.4),
-          3,
-          2,
-        );
+    const puffs = this.boostGlow > 0.5 ? 2 : 1;
+    for (let n = 0; n < puffs; n++)
+      if (P.thr > 0.05 && Math.random() < P.thr + this.boostGlow) {
+        for (const fl of this.playerFlames) {
+          this.tmp.copy(fl.position);
+          this.player.root.localToWorld(this.tmp);
+          const back = -P.a;
+          this.particles.emit(
+            this.tmp.x,
+            this.tmp.y,
+            this.tmp.z,
+            -Math.cos(-back) * 40 + P.vx * 0.3,
+            0,
+            -Math.sin(-back) * 40 + P.vy * 0.3,
+            0.35,
+            2.2 + this.boostGlow * 2,
+            this.boostGlow > 0.5 ? C(0xffd27a, 2.2) : C(0x6fd0ff, 1.4),
+            3 + this.boostGlow * 3,
+            2,
+          );
+        }
       }
-    }
     const hullRatio = P.hull / maxHull(s.progress);
     if (hullRatio < 0.35 && Math.random() < (0.35 - hullRatio) * 3) {
       this.particles.emit(
@@ -948,7 +952,8 @@ export class View {
     }
     const near = nearestStation(s);
     this.dockRing.position.set(near.st.at.x, 1, near.st.at.y);
-    this.dockRing.visible = !P.docked && P.dead <= 0 && near.d < 700;
+    this.dockRing.visible = !P.docked && P.dead <= 0 && near.d < near.st.dock + 440;
+    this.dockRing.scale.setScalar(near.st.dock / STATION_RULES.dockRadius);
     (this.dockRing.material as MeshBasicMaterial).opacity =
       0.18 + 0.12 * Math.sin(this.time * 3) + (s.dockOnArrival ? 0.25 : 0);
     const j = s.jump;

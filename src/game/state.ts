@@ -35,6 +35,14 @@ export interface Player {
   hull: number;
   shield: number;
   sinceHit: number;
+  /** Seconds since shots were last exchanged with a foe: the quantum drive is locked while it is short. */
+  sinceFight: number;
+  /** Afterburner gauge, 0 to 1. */
+  energy: number;
+  boosting: boolean;
+  /** The gauge ran dry: no boost until it refills to BOOST.restart. */
+  drained: boolean;
+  sinceBoost: number;
   /** Seconds left before respawn; 0 when alive. */
   dead: number;
   docked: boolean;
@@ -153,6 +161,10 @@ export interface Progress {
   ships: ShipId[];
   /** Gear level per slot, 0 (Mk I) to 3 (Mk IV): it follows the pilot from ship to ship. */
   gear: Record<GearSlot, number>;
+  /** Harvest drone tier, 0 (Mk I) to 3 (Mk IV). */
+  drone: number;
+  /** Wall-clock time (ms) of the drone's last unload; 0 until the game first sees the save. */
+  droneSince: number;
 }
 
 export type GameEvent =
@@ -160,6 +172,7 @@ export type GameEvent =
   | { type: "foeFire"; x: number; y: number; a: number }
   | { type: "hit"; x: number; y: number; amount: number; crit: boolean; onPlayer: boolean; shield: boolean }
   | { type: "rockHit"; x: number; y: number }
+  | { type: "boost" }
   | { type: "explode"; x: number; y: number; size: number; kind: "foe" | "player" | "drone" }
   | { type: "aggro"; id: number }
   | { type: "pickup"; kind: LootKind; value: number }
@@ -205,6 +218,8 @@ export interface GameState {
   inAsh: boolean;
   dest: Vec | null;
   steering: boolean;
+  /** The boost control is held this step. */
+  boostHeld: boolean;
   /** Station to dock at once the autopilot gets there. */
   dockOnArrival: StationId | null;
   /** Station the ship is docked at, or last left. */
@@ -239,6 +254,8 @@ export const newProgress = (): Progress => ({
   ship: "moucheron",
   ships: ["moucheron"],
   gear: { weapon: 0, shield: 0, engine: 0, armor: 0 },
+  drone: 0,
+  droneSince: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -261,6 +278,11 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
       hull: maxHull(progress) * hullRatio,
       shield: maxShield(progress),
       sinceHit: 99,
+      sinceFight: 99,
+      energy: 1,
+      boosting: false,
+      drained: false,
+      sinceBoost: 99,
       dead: 0,
       docked: false,
     },
@@ -275,6 +297,7 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     inAsh: false,
     dest: null,
     steering: false,
+    boostHeld: false,
     dockOnArrival: null,
     port: progress.home,
     order: null,
