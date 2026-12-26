@@ -586,6 +586,19 @@ export class View {
     return { x: ((this.tmp.x + 1) / 2) * this.W, y: ((1 - this.tmp.y) / 2) * this.H, on: this.tmp.z < 1 };
   }
 
+  /**
+   * Screen angle from the screen's center toward a point of the play plane. Projecting the point itself fails once it
+   * lies behind the camera (south of the view, far off): the projection flips. A short step toward it from the
+   * point under the screen's center stays in front.
+   */
+  screenAngle(x: number, y: number): number {
+    const o = this.pick(this.W / 2, this.H / 2) ?? { x: this.cam.x, y: this.cam.z };
+    const d = Math.hypot(x - o.x, y - o.y) || 1;
+    const a = this.project(o.x, o.y);
+    const b = this.project(o.x + ((x - o.x) / d) * 50, o.y + ((y - o.y) / d) * 50);
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  }
+
   /** CSS pixels to a point on the play plane. */
   pick(sx: number, sy: number): Vec | null {
     this.raycaster.setFromCamera(new Vector2((sx / this.W) * 2 - 1, -(sy / this.H) * 2 + 1), this.camera);
