@@ -56,6 +56,7 @@ import { rockRadius } from "../game/world.ts";
 import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
 import { BLOOM, bloomPass, lightScene, setupRenderer } from "./lighting.ts";
 import { buildCity, Traffic, type City } from "./lumen.ts";
+import { coverFade, Showroom } from "./showroom.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
 import {
@@ -179,6 +180,7 @@ export class View {
   private hive: Group;
   private city: City;
   private traffic: Traffic;
+  private showroom: Showroom;
   private beacons: Beacon[];
   private forge: Forge;
   private citadel: Citadel;
@@ -276,8 +278,11 @@ export class View {
     this.scene.add(this.hive);
     this.city = buildCity(this.glow, flame);
     this.scene.add(this.city.group);
+    this.scene.add(this.city.spire.group);
     this.traffic = new Traffic(flame);
     this.scene.add(this.traffic.group);
+    this.showroom = new Showroom(this.glow, flame);
+    this.scene.add(this.showroom.group);
     this.beacons = buildBeacons(this.glow, flame);
     for (const b of this.beacons) this.scene.add(b.group);
     this.forge = buildForge(this.glow, flame);
@@ -1144,6 +1149,8 @@ export class View {
       if (i < 8) l.visible = Math.sin(this.time * 1.8 + i * 0.8) > -0.3;
     });
     this.traffic.update(this.time, this.cam.x, this.cam.z);
+    this.showroom.update(this.time, this.camera.position, s.player.x, s.player.y);
+    this.fadeSpire(s);
     this.ash?.update(dt, this.cam.x, this.cam.z);
     const lit = beaconsLit(s.progress);
     this.beacons.forEach((b, i) => {
@@ -1254,6 +1261,26 @@ export class View {
     for (const p of this.planets)
       p.group.position.set(p.base.x + this.cam.x * 0.92, p.base.y, p.base.z + this.cam.z * 0.92);
     this.bloom.strength = BLOOM + (jumping ? 0.4 : 0);
+  }
+
+  /** The Lumen spire rises toward the camera: it turns see-through while the ship flies under it. */
+  private fadeSpire(s: GameState): void {
+    const sp = this.city.spire;
+    const cam = this.camera.position;
+    const o = Math.min(
+      coverFade(cam, sp.at.x, sp.at.y, 60, 150, s.player.x, s.player.y, 0.03),
+      coverFade(cam, sp.at.x, sp.at.y, 150, 90, s.player.x, s.player.y, 0.03),
+      coverFade(cam, sp.at.x, sp.at.y, 200, 30, s.player.x, s.player.y, 0.03),
+    );
+    const see = o < 0.99;
+    sp.crown.opacity = o * o;
+    for (const m of sp.mats) {
+      if (m.transparent !== see) {
+        m.transparent = see;
+        m.needsUpdate = true;
+      }
+      m.opacity = o;
+    }
   }
 
   /** Draw calls and triangles of the last frame, all passes together. */

@@ -534,15 +534,30 @@ qui entre dans un rayon de 520 u (Origine), 440 u (Kappa), 1 250 u (Lumen), 820 
 
 La **Citadelle** est la forteresse de la ligne : un donjon hexagonal sur un bastion en étoile, six tours de canons,
 un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle a, comme Lumen, un chantier naval
-(qui vend le Héron et le Léviathan) et un équipementier. Le **Phare**, sans chantier, est un poste avancé : une
+(qui vend le Héron et le Léviathan) et un équipementier ; trois pistes, au pied du bastion, exposent un Bastion, un
+Héron et un Léviathan (voir la vitrine des cités, plus bas). Le **Phare**, sans chantier, est un poste avancé : une
 plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse.
 
 La **cité Lumen** est une grande cité marchande, de 1 700 u de diamètre à l'anneau d'amarrage : flèche centrale,
-tours du marché, anneau d'habitat, huit bras d'amarrage, voiles solaires, et un couloir d'approche balisé de feux
-qui mène au quai, au sud. Trente-six vaisseaux amicaux l'animent : un vaisseau à quai au bout de chaque bras, une
-navette qui va et vient depuis chaque bras, des cargos sur six routes (dont deux vers Kappa), des navettes entre la
-flèche et l'anneau d'habitat et le long de l'anneau d'amarrage, deux patrouilles en formation. Ce trafic est
-décoratif, sans collision. À quai, l'écran de toute station a trois onglets, **Quai** (ses services), **Contrats**
+tours du marché (blocs à gradins, tours de verre hexagonales, tours jumelles à passerelle, tours d'atterrissage),
+anneau d'habitat, huit bras d'amarrage, voiles solaires, et un couloir d'approche balisé de feux qui mène au quai, au
+sud. La flèche s'élève au-dessus du plan de vol, vers la caméra : elle glisse sur la cité quand on se déplace et
+s'efface quand le vaisseau passe dessous. Vingt-huit vaisseaux amicaux l'animent : une navette qui va et vient depuis
+chaque bras, des cargos sur six routes (dont deux vers Kappa), des navettes entre la flèche et l'anneau d'habitat et
+le long de l'anneau d'amarrage, deux patrouilles en formation. Ce trafic est décoratif, sans collision.
+
+**Vitrine des cités.** Les deux cités à chantier naval exposent les vaisseaux du joueur, à l'échelle. Au bout de
+chacun des huit bras de Lumen, une piste éclairée porte un Faucon, un Bastion, un Héron ou un Léviathan (un Faucon et
+un Héron en livrée dorée), deux sur plateau tournant ; au-dessus du marché, le hall du chantier présente un Léviathan
+doré qui tourne sur un pont octogonal, ses deux drones d'escorte en orbite. La Citadelle expose ses trois pistes.
+Sous chaque vaisseau exposé, à moins de 1 100 u, une étiquette donne sa classe et ce qu'il faut pour l'avoir :
+« À bord », « Au hangar », « En vente » avec ses insignes et son prix quand le grade le permet, sinon le grade exigé
+et les insignes. Ces vaisseaux sont du décor : on n'achète qu'au chantier naval.
+
+Entre la caméra et le plan de vol, des éléments passent au premier plan près des deux cités : affiches holographiques
+du chantier, portiques sur le couloir d'approche, Faucons et Hérons qui croisent en altitude, un convoi de trois
+cargos qui traverse l'approche de Lumen, une poussière lumineuse en suspension. Plus ils sont hauts, plus ils glissent
+vite quand la caméra bouge ; ils s'effacent en passant au-dessus du vaisseau du joueur pour ne jamais le cacher. À quai, l'écran de toute station a trois onglets, **Quai** (ses services), **Contrats**
 (le tableau des contrats) et **Atelier** (fabrication, voir Industrie) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et
 **Équipementier** (amélioration des quatre emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le bouton d'action (autopilote jusqu'au quai,
