@@ -27,7 +27,7 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 
 ## Jalon 2 — Missions, hangar et compétences
 
-- Trois missions journalières, série, insignes.
+- [x] Trois missions journalières, série, insignes (version 0.7).
 - Hangar à composants (réacteur, bouclier, propulseurs, refroidisseur, armes), budget d'énergie et chaleur.
 - Compétences en temps réel : file, six branches, progression hors ligne.
 - ~~Achat du Faucon (grade Lieutenant, insignes)~~ : livré avec le chapitre 3, au chantier naval de Lumen ; reste
@@ -73,6 +73,12 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Contrats de station : primes, primes nommées, récupération, livraison, relevés ; trois offres par tableau.
 - [x] Élites nommés, avec butin et insignes.
 - [x] Incidents en vol : signal de détresse, cache d'épave (parfois piégée), embuscade.
+
+## Journalières et boss errants (version 0.7)
+
+- [x] Trois journalières par jour, série et bonus d'insignes.
+- [x] Un boss errant par zone, une fois son chapitre fini.
+- [x] Liste de sauts du HUD limitée aux plus proches.
 
 ## Jalon 4 — Industrie et fret
 

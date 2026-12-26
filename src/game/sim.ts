@@ -6,6 +6,8 @@ import { flushBurn, probeRift, stepRifts, takeFragment } from "./abyss.ts";
 import { makeFoe, stepBolts, stepLoot } from "./combat.ts";
 import { stepContract } from "./contracts.ts";
 import { stepIncidents } from "./incidents.ts";
+import { rollDailies, stepTravel } from "./dailies.ts";
+import { stepRovers } from "./rovers.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
 import { activeMission, questEvent } from "./progress.ts";
@@ -188,8 +190,11 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
     stepSalvage(s, dt);
     checkWorld(s, dt);
     stepContract(s);
+    stepTravel(s, dt);
   }
+  rollDailies(s);
   stepIncidents(s, dt);
+  stepRovers(s, dt);
   const active = pl.dead <= 0 && !pl.docked;
   if (active) spawnBoss(s);
   stepSites(s);

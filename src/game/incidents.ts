@@ -3,6 +3,7 @@ import { INCIDENTS, NAMED, ROSTER, type IncidentKind } from "../data/contracts.t
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { makeFoe } from "./combat.ts";
 import { nameFoe } from "./contracts.ts";
+import { dailyEvent } from "./dailies.ts";
 import { inSafeZone } from "./foes.ts";
 import { flightLimit } from "./player.ts";
 import type { FoeType, GameState } from "./state.ts";
@@ -105,6 +106,7 @@ function endIncident(s: GameState, ok: boolean, credits: number, text: string): 
   s.progress.credits += credits;
   for (const f of s.foes) f.incident = false;
   s.events.push({ type: "incidentEnd", kind: inc.kind, ok, credits });
+  if (ok) dailyEvent(s, "incident");
   s.events.push({ type: "toast", text });
 }
 

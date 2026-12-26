@@ -70,6 +70,18 @@ describe("save", () => {
     expect(m.progress.droneSince).toBe(0);
   });
 
+  it("migrates a version 5 save: dailies not drawn yet, no roaming boss down", () => {
+    const v5 = { v: 5, hullRatio: 1, savedAt: 9, progress: { ...newProgress(), level: 30, contractsDone: 4 } };
+    const raw = JSON.parse(JSON.stringify(v5)) as { progress: Record<string, unknown> };
+    delete raw.progress.dailies;
+    delete raw.progress.rovers;
+    const m = migrate(raw as unknown as Record<string, unknown>);
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.contractsDone).toBe(4);
+    expect(m.progress.dailies).toEqual({ day: 0, list: [], streak: 0, lastFull: 0 });
+    expect(m.progress.rovers).toBe(0);
+  });
+
   it("migrates a version 4 save: no contract yet, the boards at their first offers", () => {
     const v4 = { v: 4, hullRatio: 1, savedAt: 9, progress: { ...newProgress(), level: 22, credits: 900 } };
     const raw = JSON.parse(JSON.stringify(v4)) as { progress: Record<string, unknown> };

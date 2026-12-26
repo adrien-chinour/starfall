@@ -95,11 +95,13 @@ const FOE_NAMES: Record<Foe["type"], string> = {
 
 const CONTRACT_COL = "#c39bff";
 const INCIDENT_COL = "#ffab40";
+const ROVER_COL = "#ff6e6e";
 const INCIDENT_NAMES = { distress: "Signal de détresse", cache: "Cache d'épave", ambush: "Embuscade" } as const;
 
 /** Label over a foe: boss name, named elite, elite affixes, or kind and level. */
 export function foeLabel(f: Foe): string {
   if (f.boss) return `« ${f.name} » · niv. ${f.lv}`;
+  if (f.rover) return `« ${f.name} » · boss errant · niv. ${f.lv}`;
   if (f.name) return `« ${f.name} » · ${FOE_NAMES[f.type]} élite · niv. ${f.lv}`;
   if (f.elite) return `Élite ${affixNames(f)} · niv. ${f.lv}`;
   return `${FOE_NAMES[f.type]} · niv. ${f.lv}`;
@@ -358,6 +360,8 @@ export class Hud {
     const inc = s.incident;
     if (inc && inc.kind !== "ambush")
       this.drawPointer(c, view, W, H, inc, Math.hypot(inc.x - P.x, inc.y - P.y), INCIDENT_COL);
+    const rv = s.foes.find((f) => f.rover);
+    if (rv) this.drawPointer(c, view, W, H, rv, Math.hypot(rv.x - P.x, rv.y - P.y), ROVER_COL);
     void ui;
   }
 
@@ -454,7 +458,7 @@ export class Hud {
   /** Large health bar of the boss at the top of the screen, once it is close or awake. */
   private drawBoss(c: CanvasRenderingContext2D, s: GameState, W: number, compact: boolean): void {
     const P = s.player;
-    const b = s.foes.find((f) => f.boss && (f.aggro || Math.hypot(f.x - P.x, f.y - P.y) < 1400));
+    const b = s.foes.find((f) => (f.boss || f.rover) && (f.aggro || Math.hypot(f.x - P.x, f.y - P.y) < 1400));
     if (!b) return;
     const bw = Math.min(W - 40, compact ? 300 : 440);
     const bx = (W - bw) / 2;
@@ -470,7 +474,8 @@ export class Hud {
     const low = b.type === "watcher" ? 0.25 : 0.3;
     const phase = phased ? (b.hp / b.max <= low ? " · phase 3" : b.hp / b.max <= mid ? " · phase 2" : "") : "";
     const shielded = b.type === "hurlant" && s.foes.some((o) => o.pack === b.id && o.type === "jammer");
-    c.fillText(`${b.name} · niv. ${b.lv}${phase}${shielded ? " · boucliers" : ""}`, W / 2, by - 4);
+    const title = b.rover ? `« ${b.name} » · boss errant` : b.name;
+    c.fillText(`${title} · niv. ${b.lv}${phase}${shielded ? " · boucliers" : ""}`, W / 2, by - 4);
     c.fillStyle = "#1a0f08";
     c.fillRect(bx, by + 2, bw, 8);
     c.fillStyle = COL.gold;
@@ -669,6 +674,7 @@ export class Hud {
       [qt, COL.gold],
       [ct, CONTRACT_COL],
       [inc, INCIDENT_COL],
+      [s.foes.find((f) => f.rover), ROVER_COL],
     ] as const) {
       if (!t) continue;
       c.save();
@@ -921,11 +927,16 @@ export class Hud {
         off: true,
       });
     }
-    for (const D of fight ? [] : DESTINATIONS) {
-      const dd = Math.hypot(D.at.x - P.x, D.at.y - P.y);
-      if (s.progress.known[D.id] && dd > 500)
-        rows.push({ label: `Saut · ${D.name}`, detail: fmtDist(dd), action: { type: "jump", dest: D.id } });
-    }
+    // Late in the game every destination is known: only the nearest are listed, the map has them all.
+    const jumps = (fight ? [] : DESTINATIONS)
+      .map((D) => ({ D, dd: Math.hypot(D.at.x - P.x, D.at.y - P.y) }))
+      .filter(({ D, dd }) => s.progress.known[D.id] && dd > 500)
+      .sort((a, b) => a.dd - b.dd);
+    const shown = compact ? 3 : 4;
+    for (const { D, dd } of jumps.slice(0, shown))
+      rows.push({ label: `Saut · ${D.name}`, detail: fmtDist(dd), action: { type: "jump", dest: D.id } });
+    if (jumps.length > shown)
+      rows.push({ label: "Autres sauts · carte", detail: `+${jumps.length - shown}`, action: { type: "map" } });
     if (!rows.length) return;
     const bw = compact ? 190 : 250;
     const bh = compact ? 32 : 36;

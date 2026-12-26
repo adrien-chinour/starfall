@@ -47,6 +47,7 @@ import { PLAYER, STATION_RULES } from "../data/tuning.ts";
 import { foeRadius } from "../game/combat.ts";
 import { beamsOf } from "../game/abyss.ts";
 import { IncidentProps } from "./incidents.ts";
+import { ROVERS } from "../data/endgame.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { salvageTime } from "../game/salvage.ts";
@@ -856,6 +857,7 @@ export class View {
             c.material = m;
             fadeMats.push(m);
           });
+        if (f.rover) model.scale.multiplyScalar(ROVERS.scale);
         obj.add(model);
         const hit = new Sprite(
           new SpriteMaterial({
