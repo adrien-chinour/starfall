@@ -6,7 +6,7 @@ import { activeMission } from "./progress.ts";
 import { NAMED } from "../data/contracts.ts";
 import { sentinelAi, shardAi, spawnAbyss, watcherAi, wraithAi } from "./abyss.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
-import { nameFoe } from "./contracts.ts";
+import { freeName, nameFoe } from "./contracts.ts";
 import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
@@ -51,8 +51,8 @@ export function spawnFoes(s: GameState): void {
   // Now and then, a roaming elite carries a name, and better loot.
   const f = s.foes.slice(before).find((o) => o.elite && o.type !== "swarm");
   if (f && s.rng() < NAMED.chance) {
-    const names = NAMED.names[zoneIndexAt(Math.hypot(f.x, f.y))];
-    nameFoe(s, f, names[Math.floor(s.rng() * names.length)]);
+    const name = freeName(s, zoneIndexAt(Math.hypot(f.x, f.y)));
+    if (name) nameFoe(s, f, name);
   }
 }
 
@@ -849,11 +849,11 @@ export function stepFoes(s: GameState, dt: number): void {
     const d = Math.hypot(dx, dy) || 1;
     f.hitT = Math.max(0, f.hitT - dt);
     f.calm += dt;
-    if (f.site < 0 && !f.boss && !f.incident && (d > WORLD.despawn || (hidden && d > 900))) {
+    if (f.site < 0 && !f.boss && !f.incident && !f.rover && (d > WORLD.despawn || (hidden && d > 900))) {
       s.foes.splice(i, 1);
       continue;
     }
-    if (f.boss && d > 3200) {
+    if ((f.boss || f.rover) && d > 3200) {
       // A boss left behind goes back to its lair and will rise again, whole.
       s.foes.splice(i, 1);
       continue;

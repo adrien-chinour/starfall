@@ -4,12 +4,15 @@ import { CHAPTERS, DESTINATIONS, QUEST, stationDef, type DestId } from "../data/
 import { GEAR, GEAR_TIERS, SHIPS, shipClass, type GearSlot, type ShipClass, type ShipId } from "../data/ships.ts";
 import { SALVAGE, xpNeeded } from "../data/tuning.ts";
 import { VERSION } from "../data/version.ts";
-import { zoneAt } from "../data/zones.ts";
+import { zoneAt, ZONES } from "../data/zones.ts";
 import { combatLeft, inCombat } from "../game/player.ts";
 import { currentChapter } from "../game/progress.ts";
 import { droneHaul, droneNext, droneRate, droneTier, fmtHours } from "../game/drone.ts";
 import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
 import { contractText, contractTitle, offers, rerollCost } from "../game/contracts.ts";
+import { dailyReward, dailyText } from "../game/dailies.ts";
+import { roverOpen } from "../game/rovers.ts";
+import { DAILY, ROVERS } from "../data/endgame.ts";
 import type { Contract, GameState } from "../game/state.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
@@ -593,6 +596,63 @@ function rewardLine(c: Contract): string {
 }
 
 /** The station board: the contract under way, three offers, and new offers for a few credits. */
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+/** Today's three missions, the streak, and the roaming bosses of the zones whose chapter is over. */
+function DailiesPanel({ game }: { game: GameState }) {
+  const p = game.progress;
+  const d = p.dailies;
+  const today = d.day === game.today;
+  const r = dailyReward(p);
+  const bonus = Math.min(DAILY.streakCap, d.lastFull === game.today ? d.streak : d.streak + 1);
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const left = Math.max(0, midnight - now.getTime());
+  const hours = Math.floor(left / 3_600_000);
+  const minutes = Math.floor((left % 3_600_000) / 60_000);
+  return (
+    <section class="panel">
+      <h3>Journalières</h3>
+      {today && d.list.length ? (
+        d.list.map((x) => (
+          <div key={x.kind}>
+            <div class="stat">
+              <span class={x.done ? "ok" : ""}>{dailyText(x)}</span>
+              <b class={x.done ? "ok" : ""}>{x.done ? "Remplie" : `${num(x.progress)} / ${num(x.goal)}`}</b>
+            </div>
+            <Meter v={x.progress} m={x.goal} cls="drone" />
+          </div>
+        ))
+      ) : (
+        <p class="mute small">Les missions du jour arrivent au décollage.</p>
+      )}
+      <div class="stat">
+        <span>Chacune</span>
+        <b class="gold">{`${num(r.credits)} cr · ${num(r.xp)} XP · ${r.insignes} insignes`}</b>
+      </div>
+      <div class="stat">
+        <span>Série</span>
+        <b>
+          {plural(d.streak, "jour")} <small class="mute">· bonus {plural(bonus, "insigne")}</small>
+        </b>
+      </div>
+      <p class="mute small">
+        {`Renouvelées à minuit, dans ${hours} h ${String(minutes).padStart(2, "0")}. Les trois remplies dans la journée donnent un bonus d'insignes qui grandit chaque jour d'affilée (${DAILY.streakCap} au plus).`}
+      </p>
+      <h3>Boss errants</h3>
+      {ROVERS.bosses.map((b, z) => (
+        <div key={b.name} class="stat">
+          <span class={roverOpen(p, z) ? "" : "mute"}>{`« ${b.name} » · ${ZONES[z].name}`}</span>
+          <b class={roverOpen(p, z) ? "gold" : "mute"}>
+            {roverOpen(p, z) ? `${ROVERS.insignes[z]} insignes` : `après le chapitre ${z + 1}`}
+          </b>
+        </div>
+      ))}
+      <p class="mute small">{`Abattus : ${p.rovers}. Un boss errant rôde parfois, escorté, dans une zone dont le chapitre est fini.`}</p>
+    </section>
+  );
+}
+
 function Contracts({ game, a }: { game: GameState; a: Actions }) {
   const p = game.progress;
   const cur = p.contract;
@@ -600,6 +660,7 @@ function Contracts({ game, a }: { game: GameState; a: Actions }) {
   const cost = rerollCost(p);
   return (
     <div class="cols">
+      <DailiesPanel game={game} />
       <section class="panel">
         <h3>Contrat en cours</h3>
         {cur ? (

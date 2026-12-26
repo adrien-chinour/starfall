@@ -16,6 +16,7 @@ import { levelAt, ZONES, zoneIndexAt } from "../data/zones.ts";
 import { makeFoe } from "./combat.ts";
 import { inSafeZone } from "./foes.ts";
 import { flightLimit } from "./player.ts";
+import { dailyEvent } from "./dailies.ts";
 import { gainXp } from "./progress.ts";
 import type { Contract, Foe, GameState, Progress } from "./state.ts";
 
@@ -204,6 +205,7 @@ function completeContract(s: GameState): void {
   p.insignes += c.insignes;
   p.parts += c.parts;
   s.events.push({ type: "contractDone", kind: c.kind, credits: c.credits, xp: c.xp, insignes: c.insignes });
+  dailyEvent(s, "contract");
   s.events.push({
     type: "toast",
     text: `Contrat rempli : +${c.credits} crédits${c.insignes ? ` · +${c.insignes} insigne` : ""}${c.parts ? ` · +${c.parts} pièces` : ""}`,
@@ -226,6 +228,7 @@ export function contractKill(s: GameState, f: Foe): void {
 }
 
 export function contractSalvage(s: GameState): void {
+  dailyEvent(s, "salvage");
   const c = s.progress.contract;
   if (c?.kind === "salvage" && zoneIndexAt(Math.hypot(s.player.x, s.player.y)) === c.zone) advance(s, c);
 }
@@ -233,6 +236,17 @@ export function contractSalvage(s: GameState): void {
 export function contractDock(s: GameState, id: StationId): void {
   const c = s.progress.contract;
   if (c?.kind === "delivery" && c.to === id) advance(s, c);
+}
+
+/**
+ * A name of the zone for a new named elite, none of those in use: alive, or the target of the contract under way.
+ * Null when all are taken.
+ */
+export function freeName(s: GameState, zone: number): string | null {
+  const taken = new Set(s.foes.filter((f) => f.name).map((f) => f.name));
+  if (s.progress.contract?.name) taken.add(s.progress.contract.name);
+  const free = NAMED.names[zone].filter((n) => !taken.has(n));
+  return free.length ? free[Math.floor(s.rng() * free.length)] : null;
 }
 
 /** Gives a foe a name: a tougher elite with two affixes, and loot when it falls. */

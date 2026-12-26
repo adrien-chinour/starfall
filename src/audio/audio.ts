@@ -335,6 +335,20 @@ export class Sound {
           if (e.ok) [659, 988, 1318].forEach((f, i) => this.tone("sine", f, f, 0.2, 0.08, i * 0.08));
           else this.tone("triangle", 330, 165, 0.5, 0.07);
           break;
+        case "dailyDone":
+          [880, 1175, 1568].forEach((f, i) => this.tone("triangle", f, f, 0.25, 0.1, i * 0.08));
+          break;
+        case "dailyAll":
+          [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => this.tone("triangle", f, f * 1.002, 0.4, 0.09, i * 0.1));
+          break;
+        case "roverSpawn":
+          this.tone("sawtooth", 98, 49, 1.6, 0.18);
+          this.tone("sawtooth", 147, 73, 1.4, 0.1, 0.2);
+          break;
+        case "roverKill":
+          [392, 523, 659, 784, 1046].forEach((f, i) => this.tone("sawtooth", f, f * 1.003, 0.45, 0.07, i * 0.1));
+          this.burst(1, 0.2, 2000, 200, 0.2);
+          break;
         case "namedKill":
           [523, 784, 1046, 1568].forEach((f, i) => this.tone("sawtooth", f, f * 1.003, 0.3, 0.05, i * 0.08));
           this.burst(0.5, 0.15, 2400, 400, 0.2);
