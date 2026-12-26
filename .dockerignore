@@ -1,7 +1,14 @@
 node_modules
 dist
+dist-design
 .git
-design
+.github
+.claude
 docs
 data
+scripts
+# Markdown stays out, except the changelog the game's guide imports (src/data/changelog.ts).
 *.md
+!CHANGELOG.md
+# design/ stays in: the image builds the design board served under /design/.
+design/fondations.html
