@@ -1,11 +1,8 @@
 import {
-  ACESFilmicToneMapping,
   AdditiveBlending,
-  AmbientLight,
   BoxGeometry,
   BufferGeometry,
   Color,
-  DirectionalLight,
   DodecahedronGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -21,7 +18,6 @@ import {
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  PMREMGenerator,
   type Points,
   Raycaster,
   RingGeometry,
@@ -30,7 +26,6 @@ import {
   SphereGeometry,
   Sprite,
   SpriteMaterial,
-  SRGBColorSpace,
   type Texture,
   Vector2,
   Vector3,
@@ -39,7 +34,7 @@ import {
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import type { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { clamp, type Vec } from "../core/math.ts";
 import { HIVE, KAPPA, RELAY, stationDef, VIGILANT } from "../data/quest.ts";
 import type { ShipId } from "../data/ships.ts";
@@ -59,7 +54,7 @@ import type { Foe, GameEvent, GameState } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
 import { rockRadius } from "../game/world.ts";
 import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
-import { shipMaterials } from "./kit.ts";
+import { BLOOM, bloomPass, lightScene, setupRenderer } from "./lighting.ts";
 import { buildCity, Traffic, type City } from "./lumen.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
@@ -79,7 +74,7 @@ import {
   buildEscort,
   buildFoeTemplates,
   buildPlayer,
-  chitinTextures,
+  lairMaterials,
   type FoeModelKey,
   type ShipModel,
 } from "./ships.ts";
@@ -88,6 +83,7 @@ import {
   buildHive,
   buildOutpost,
   buildPlanet,
+  PLANETS,
   buildRelay,
   buildStation,
   buildVigilant,
@@ -106,8 +102,6 @@ import { boltTexture, flameTexture, glowTexture, ringTexture } from "./textures.
 const FOV = 38;
 const TILT = 0.42;
 const VIEW_AREA = 235000;
-/** Glow strength: soft, so that lights read without blooming over the scene. */
-const BLOOM = 0.5;
 
 interface FoeView {
   obj: Group;
@@ -226,18 +220,8 @@ export class View {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.quality = quality;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-    this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.97;
-    this.renderer.setClearColor(0x02040a);
-    this.scene.environment = this.makeEnvironment();
-    this.scene.environmentIntensity = 0.9;
-    const sun = new DirectionalLight(0xfff1dc, 3.2);
-    sun.position.set(-0.7, 1, -0.55);
-    this.scene.add(sun, new AmbientLight(0x30486a, 0.35));
-    const rim = new DirectionalLight(0x5aa0ff, 0.8);
-    rim.position.set(0.6, 0.4, 0.8);
-    this.scene.add(rim);
+    setupRenderer(this.renderer);
+    lightScene(this.scene, this.renderer);
 
     this.glow = glowTexture();
     const flame = flameTexture();
@@ -256,45 +240,11 @@ export class View {
       this.stars.push(p);
       this.scene.add(p);
     }
-    const giant = buildPlanet(
-      3,
-      [
-        [38, 60, 96],
-        [92, 132, 170],
-        [170, 196, 214],
-        [70, 98, 140],
-        [210, 196, 170],
-        [120, 150, 190],
-      ],
-      2000,
-      0x6ab8ff,
-    );
-    giant.group.position.set(6200, -9000, -7400);
-    const rust = buildPlanet(
-      9,
-      [
-        [90, 40, 28],
-        [150, 80, 50],
-        [200, 140, 90],
-        [110, 56, 40],
-        [60, 30, 24],
-      ],
-      1500,
-      0xff9a6a,
-    );
-    rust.group.position.set(-9000, -7000, 8200);
-    const moon = buildPlanet(
-      21,
-      [
-        [90, 92, 98],
-        [140, 142, 148],
-        [70, 72, 78],
-      ],
-      420,
-      0x9ab0c8,
-    );
-    moon.group.position.set(2600, -5200, -5600);
-    for (const p of [giant, rust, moon]) this.planets.push({ ...p, base: p.group.position.clone() });
+    for (const def of PLANETS) {
+      const p = buildPlanet(def.seed, def.palette, def.radius, def.atmo);
+      p.group.position.set(...def.at);
+      this.planets.push({ ...p, base: p.group.position.clone() });
+    }
     const eye = new Vector3(0, 500, 300);
     for (const p of this.planets) {
       // Keep the poles out of sight: the axis is perpendicular to the line of sight, bands read horizontal.
@@ -318,17 +268,7 @@ export class View {
     this.vigilant.group.position.x = VIGILANT.x;
     this.vigilant.group.position.z = VIGILANT.y;
     this.scene.add(this.vigilant.group);
-    // Dim on purpose: the lair is a backdrop, the queen and her swarm must read over it.
-    const hiveMats = shipMaterials({
-      ...chitinTextures(181),
-      accent: 0x2a1a32,
-      glow: 0x3a6a12,
-      hot: 0x4a7a1a,
-      glass: 0x1a2a06,
-    });
-    for (const m of [hiveMats.hull, hiveMats.dark, hiveMats.accent])
-      (m as MeshStandardMaterial).emissiveIntensity = 0.35;
-    this.hive = buildHive(this.glow, flame, hiveMats);
+    this.hive = buildHive(this.glow, flame, lairMaterials());
     this.hive.position.x = HIVE.x;
     this.hive.position.z = HIVE.y;
     this.scene.add(this.hive);
@@ -514,31 +454,10 @@ export class View {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    // Threshold above 1: only HDR lights (engines, beacons, energy lines) bloom, not sunlit hulls.
-    this.bloom = new UnrealBloomPass(new Vector2(256, 256), BLOOM, 0.45, 1.1);
+    this.bloom = bloomPass();
     this.bloom.enabled = quality.bloom;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
-  }
-
-  /** Dark studio for metal reflections: warm key from the sun side, cool fill from the planet side. */
-  private makeEnvironment(): Texture {
-    const env = new Scene();
-    env.background = new Color(0x010204);
-    const panel = (color: Color, x: number, y: number, z: number, s: number) => {
-      const m = new Mesh(new PlaneGeometry(s, s), new MeshBasicMaterial({ color, side: DoubleSide }));
-      m.position.set(x, y, z);
-      m.lookAt(0, 0, 0);
-      env.add(m);
-    };
-    panel(C(0xfff0dc, 7), -6, 9, -5, 7);
-    panel(C(0x4a7ab8, 1.6), 8, 1, 7, 12);
-    panel(C(0x9ac8ff, 2.2), 0, 3, 10, 5);
-    panel(C(0x1a2436, 1), 0, -10, 0, 30);
-    const pm = new PMREMGenerator(this.renderer);
-    const t = pm.fromScene(env, 0.03).texture;
-    pm.dispose();
-    return t;
   }
 
   setRocks(state: GameState): void {

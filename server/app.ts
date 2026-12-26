@@ -187,11 +187,17 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     if (target !== root && !target.startsWith(root + sep)) throw new HttpError(404, "not found");
     let info = await stat(target).catch(() => null);
     if (info?.isDirectory()) {
+      // A page in a folder (/design/) loads its files by relative path: it needs the trailing slash.
+      if (!path.endsWith("/")) {
+        res.writeHead(301, { Location: `${path}/`, "Cache-Control": "no-cache" });
+        return void res.end();
+      }
       target = join(target, "index.html");
       info = await stat(target).catch(() => null);
     }
     if (!info?.isFile()) throw new HttpError(404, "not found");
-    const hashed = path.startsWith("/assets/");
+    // Hashed bundles: the game's (/assets/) and the design board's (/design/assets/).
+    const hashed = /^\/(design\/)?assets\//.test(path);
     res.writeHead(200, {
       "Content-Type": TYPES[extname(target)] ?? "application/octet-stream",
       "Content-Length": info.size,

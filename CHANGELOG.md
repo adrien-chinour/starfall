@@ -28,6 +28,7 @@ section `## À venir` en tête recueille ce qui est fusionné avant le prochain 
   Échap ferme le guide et l'écran des commandes.
 - Le Bastion prend deux ailes rondes soudées à sa coque, prolongées vers l'avant par des mandibules armées.
 - Les pointeurs hors écran indiquent la bonne direction, y compris vers le sud.
+- Le système de design du jeu en ligne sur /design/ : chaque vaisseau, ennemi et station en 3D, à faire tourner.
 
 ## 0.8.0 · 2026-12-26 · Exploration
 

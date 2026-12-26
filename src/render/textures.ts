@@ -17,7 +17,7 @@ export type Livery =
   | "citadel"
   | "abyss";
 
-interface Palette {
+export interface Palette {
   base: [number, number, number];
   panel: number;
   line: string;
@@ -27,7 +27,7 @@ interface Palette {
   grime: number;
 }
 
-const PALETTES: Record<Livery, Palette> = {
+export const PALETTES: Record<Livery, Palette> = {
   abyss: {
     base: [36, 42, 56],
     panel: 0.07,

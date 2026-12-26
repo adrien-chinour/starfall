@@ -1,11 +1,11 @@
-# Build: Vite+ produces the static game in dist/.
+# Build: Vite+ produces the static game in dist/, and the design board in dist/design/ (served under /design/).
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 RUN npm install -g pnpm@12.30.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build
+RUN pnpm build && pnpm run design
 
 # Run: Node serves the game and the save API (server/, TypeScript run as is, no dependency).
 # Alpine brings wget, which the Coolify health check needs.
