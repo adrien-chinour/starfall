@@ -192,7 +192,7 @@ quatre postes, chacun autour de son repère, dans une ceinture d'épaves.
 | Brise-Lame | (−23 500, −1 100) | 25 | 4 tourelles, 2 pillards, 2 chasseurs furtifs | « Mère Cendrier », frégate |
 
 - **Prise** : la garnison se lève à 1 500 u et se relève entière si on s'éloigne à plus de 1 950 u avant la fin. Le chef
-  est un élite nommé à la coque renforcée (×3 pour les petits, ×1,4 pour les frégates) ; il ne lâche rien lui-même.
+  est un élite nommé à la coque renforcée (×4 pour les petits, ×2,2 pour les frégates) ; il ne lâche rien lui-même.
   Garnison abattue, rester 6 s à moins de 330 u prend le poste : 1 insigne, 60 crédits par niveau de la zone, et les
   chances de plan d'un élite nommé.
 - **Tenu** : le poste est un quai et une destination de saut, avec zone sûre (1 100 u) et canons (460 u). Aucune
