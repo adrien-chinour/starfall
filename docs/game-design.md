@@ -597,8 +597,8 @@ panneau « Sauvegarde en ligne » de la station donne :
   le renouveler invalide l'ancien.
 
 Récupérer une partie remplace celle de l'appareil, après confirmation. Si deux appareils ont progressé chacun de
-leur côté, le jeu montre les deux versions (grade, niveau, mission, date) et le joueur garde celle qu'il veut ; le
-serveur conserve les 20 dernières révisions. « Nouvelle partie » détache l'appareil de sa sauvegarde en ligne, qui
+leur côté, le jeu montre les deux versions (grade, niveau, mission, date) et le joueur garde celle qu'il veut ; deux
+versions au contenu identique ne sont jamais un conflit. Le serveur conserve les 20 dernières révisions. « Nouvelle partie » détache l'appareil de sa sauvegarde en ligne, qui
 reste récupérable avec son code de secours. Sans réseau, le jeu continue sur la sauvegarde locale.
 
 ## Mort

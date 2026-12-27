@@ -4,6 +4,11 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
 section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
 
+## À venir
+
+- Le choix « Deux versions de la partie » n'apparaît plus quand les deux versions sont identiques : il venait de la
+  double sauvegarde envoyée à la fermeture du jeu.
+
 ## 0.12.0 · 2026-12-26 · Vitrine des cités
 
 - Les cités exposent les vaisseaux qu'on peut piloter : à Lumen, un vaisseau sur une piste éclairée au bout de chaque

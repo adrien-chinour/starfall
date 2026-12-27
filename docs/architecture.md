@@ -101,7 +101,10 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 - **Client** : `save/cloud.ts` (client HTTP, règle `decide`, résumé d'une partie) et `save/sync.ts` (`CloudSync`),
   appelés par `main.ts` après chaque sauvegarde locale ; la simulation n'en sait rien. Le serveur ne lit pas la
   progression : les migrations restent dans le client. Seul un vrai changement de contenu (`contentKey`) marque la
-  partie à envoyer, pour que les sauvegardes périodiques ne créent pas de faux conflits. L'API est cherchée sur
+  partie à envoyer, pour que les sauvegardes périodiques ne créent pas de faux conflits ; un serveur qui tient déjà
+  le contenu de l'appareil n'en crée pas non plus, quelles que soient les révisions (deux envois à la fermeture de la
+  page, `visibilitychange` puis `pagehide`, ou un envoi ordinaire qui croise celui de la fermeture). À la fermeture,
+  rien ne part sans changement à envoyer, ni deux fois le même contenu. L'API est cherchée sur
   l'origine de la page (`/api`), puis sur `VITE_STARFALL_API` (production par défaut) si la page n'a pas d'API.
 
 ## Statistiques de jeu
