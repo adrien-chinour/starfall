@@ -29,6 +29,12 @@ export interface Report {
   levels: { level: number; players: number }[];
   errors: { msg: string; count: number }[];
   cloud: Record<string, number>;
+  /** Days with events (UTC day number = ms / 86 400 000), oldest first. */
+  daily: { day: number; devices: number; sessions: number }[];
+  /** Game versions, by sessions. */
+  versions: { version: string; sessions: number }[];
+  /** Frame-rate samples (`perf` events) and resolution drops. */
+  perf: { samples: number; medianFps: number; slowShare: number; qualityDown: number };
 }
 
 /** Everything the report shows, for events received since `since` (ms). */
@@ -70,6 +76,9 @@ export function report(db: EventStore, since: number): Report {
     }
     bosses.set(String(r.name), b);
   }
+  const fps = q(`SELECT json_extract(data, '$.fps') AS fps FROM events WHERE received_at >= ? AND type = 'perf'`)
+    .map((r) => num(r.fps))
+    .filter((f) => f > 0);
   const cloud: Record<string, number> = {};
   for (const r of q(
     `SELECT type, COUNT(*) AS n FROM events WHERE received_at >= ? AND type LIKE 'cloud_%' GROUP BY type`,
@@ -119,6 +128,21 @@ export function report(db: EventStore, since: number): Report {
        WHERE received_at >= ? AND type = 'error' GROUP BY msg ORDER BY n DESC LIMIT 10`,
     ).map((r) => ({ msg: String(r.msg), count: num(r.n) })),
     cloud,
+    daily: q(
+      `SELECT CAST(received_at / 86400000 AS INTEGER) AS day, COUNT(DISTINCT device) AS devices,
+              COUNT(DISTINCT session) AS sessions
+       FROM events WHERE received_at >= ? GROUP BY day ORDER BY day`,
+    ).map((r) => ({ day: num(r.day), devices: num(r.devices), sessions: num(r.sessions) })),
+    versions: q(
+      `SELECT version, COUNT(DISTINCT session) AS n FROM events WHERE received_at >= ?
+       GROUP BY version ORDER BY n DESC, version DESC`,
+    ).map((r) => ({ version: String(r.version), sessions: num(r.n) })),
+    perf: {
+      samples: fps.length,
+      medianFps: Math.round(median(fps)),
+      slowShare: fps.length ? Math.round((fps.filter((f) => f < 40).length / fps.length) * 100) / 100 : 0,
+      qualityDown: one(`SELECT COUNT(*) FROM events WHERE received_at >= ? AND type = 'quality_down'`),
+    },
   };
 }
 
@@ -135,6 +159,12 @@ export function format(r: Report): string {
   line(`Appareils : ${r.devices} · sessions : ${r.sessions} · temps de jeu : ${r.playMinutes} min`);
   line(`Session médiane : ${r.medianSessionMinutes} min`);
   line(`Entrées : tactile ${r.inputs.touch} · souris ${r.inputs.mouse} · manette ${r.inputs.gamepad}`);
+  if (r.versions.length) line(`Versions : ${r.versions.map((v) => `${v.version} ${v.sessions}`).join(" · ")}`);
+  if (r.perf.samples)
+    line(
+      `Images par seconde : ${r.perf.medianFps} en médiane · ${Math.round(r.perf.slowShare * 100)} % des mesures sous 40 · ` +
+        `${r.perf.qualityDown} baisses de résolution`,
+    );
   if (r.missions.length) {
     line();
     line("Missions terminées");

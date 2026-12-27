@@ -2,7 +2,9 @@ import { readFile, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import type { CloudDoc } from "../src/save/protocol.ts";
+import { checkBasic, parseDays, renderAdmin, type AdminCreds } from "./admin.ts";
 import { InvalidBatch, parseBatch, type EventStore } from "./events.ts";
+import { report } from "./stats.ts";
 import type { SaveStore } from "./store.ts";
 
 export const MAX_BODY = 64 * 1024;
@@ -26,6 +28,8 @@ const LIMITS = {
   claim: [30, 600_000],
   api: [1200, 600_000],
   events: [120, 600_000],
+  /** Wrong admin passwords: past this, every attempt is refused for the rest of the window, right or wrong. */
+  admin: [10, 600_000],
 } as const;
 type Bucket = keyof typeof LIMITS;
 
@@ -33,10 +37,15 @@ export interface AppOptions {
   store: SaveStore;
   /** Game statistics; without it POST /api/events answers 404. */
   events?: EventStore;
+  /** Admin dashboard credentials (ADMIN_USER, ADMIN_PASSWORD); without them /admin does not exist. */
+  admin?: AdminCreds;
   /** Built game (dist/); without it only the API answers. */
   staticDir?: string;
   now?: () => number;
 }
+
+/** Plain-text bodies of the errors outside the API. */
+const TEXT: Record<number, string> = { 401: "Unauthorized", 404: "Not found", 429: "Too many requests" };
 
 class HttpError extends Error {
   status: number;
@@ -114,6 +123,12 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     if (++h.n > max) throw new HttpError(429, "too many requests");
   };
 
+  /** The bucket is full: refuse without even looking at the request. */
+  const exhausted = (bucket: Bucket, ip: string): boolean => {
+    const h = hits.get(`${bucket}:${ip}`);
+    return !!h && h.until >= now() && h.n >= LIMITS[bucket][0];
+  };
+
   const auth = (req: IncomingMessage): string => {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
     const id = m ? o.store.auth(m[1], now()) : null;
@@ -175,6 +190,40 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     }
   }
 
+  /** GET /admin: HTTP Basic, then the dashboard for ?days=N. */
+  function admin(req: IncomingMessage, res: ServerResponse, url: URL): void {
+    if (!o.admin || (req.method !== "GET" && req.method !== "HEAD")) throw new HttpError(404, "not found");
+    const ip = clientIp(req);
+    const given = req.headers.authorization;
+    if (given !== undefined && exhausted("admin", ip)) throw new HttpError(429, "too many requests");
+    if (!checkBasic(given, o.admin)) {
+      // A request without credentials is the browser asking what to send: only wrong ones count.
+      if (given !== undefined) limit("admin", ip);
+      res.setHeader("WWW-Authenticate", 'Basic realm="Starfall admin", charset="UTF-8"');
+      throw new HttpError(401, "unauthorized");
+    }
+    const t = now();
+    const days = parseDays(url.searchParams.get("days"));
+    const since = t - days * 86_400_000;
+    const html = renderAdmin({
+      report: o.events ? report(o.events, since) : null,
+      saves: o.store.summary(since),
+      days,
+      now: t,
+    });
+    res.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Length": Buffer.byteLength(html),
+      "Cache-Control": "no-store",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex",
+      "Referrer-Policy": "no-referrer",
+    });
+    res.end(req.method === "HEAD" ? undefined : html);
+  }
+
   async function file(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     if (!o.staticDir || (req.method !== "GET" && req.method !== "HEAD")) throw new HttpError(404, "not found");
     const root = normalize(o.staticDir);
@@ -210,8 +259,10 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
   }
 
   return (req, res) => {
-    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const url = new URL(req.url ?? "/", "http://x");
+    const path = url.pathname;
     const isApi = path === "/api" || path.startsWith("/api/");
+    const isAdmin = path === "/admin" || path === "/admin/";
     if (isApi) {
       // Bearer tokens, no cookies: any page (local build, other host) may call the API.
       res.setHeader("Access-Control-Allow-Origin", "*");
@@ -223,14 +274,19 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
         return void res.end();
       }
     }
-    (isApi ? api(req, res, path) : file(req, res, path)).catch((e: unknown) => {
+    (isApi
+      ? api(req, res, path)
+      : isAdmin
+        ? Promise.resolve().then(() => admin(req, res, url))
+        : file(req, res, path)
+    ).catch((e: unknown) => {
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
       if (res.headersSent) return void res.end();
       if (isApi) send(res, status, { error: e instanceof HttpError ? e.message : "server error" });
       else {
         res.writeHead(status, { "Content-Type": "text/plain; charset=utf-8" });
-        res.end(status === 404 ? "Not found" : "Server error");
+        res.end(TEXT[status] ?? "Server error");
       }
     });
   };
