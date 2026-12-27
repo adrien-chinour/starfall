@@ -12,9 +12,10 @@ import {
   RELAY,
   RIFTS,
   STATIONS,
+  type StationId,
   WELL,
 } from "../data/quest.ts";
-import { CRUISERS, REGIONS } from "../data/regions.ts";
+import { CRUISERS, FIEFS, REGIONS, RODS, STORM, STORM_SPOTS } from "../data/regions.ts";
 import { RIFT } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { beaconsLit, currentChapter, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
@@ -22,6 +23,8 @@ import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
 import { contractTarget, contractTitle } from "../game/contracts.ts";
 import { openSites, siteFuzz, siteGuess, siteSpec } from "../game/exploration.ts";
+import { fiefLevel, fiefName, holds } from "../game/fiefs.ts";
+import { openRelics } from "../game/storm.ts";
 import { weeklyWreck } from "../game/regions.ts";
 import { questTarget } from "../game/targets.ts";
 import { COL, font, TAU } from "./draw.ts";
@@ -196,7 +199,11 @@ export function drawSystemMap(
     citadel: "#ffb74d",
     phare: "#9ff6ff",
     comptoir: "#ffb74d",
-  } as const;
+    ecluse: COL.cy,
+    grandclou: COL.cy,
+    scorie: COL.cy,
+    briselame: COL.cy,
+  } as const satisfies Record<StationId, string>;
   // Regions of the west: their outline once their relay is back on, the dead relay before that.
   for (const rg of REGIONS) {
     if (Math.hypot(rg.relay.x, rg.relay.y) > MAP_RADIUS) continue;
@@ -211,7 +218,7 @@ export function drawSystemMap(
       c.stroke();
       c.setLineDash([]);
       c.globalAlpha = 1;
-      if (rg.id === "cimetiere") label(rg.at.x, rg.at.y + rg.radius, rg.name, rg.color, true);
+      if (rg.id !== "carrieres") label(rg.at.x, rg.at.y + rg.radius, rg.name, rg.color, true);
     }
     c.fillStyle = on ? COL.cy : "rgba(255,138,90,.9)";
     c.beginPath();
@@ -224,6 +231,22 @@ export function drawSystemMap(
     const w = CRUISERS[week];
     square(w.at.x, w.at.y, 7, COL.gold);
     label(w.at.x, w.at.y, `Épave de la semaine · « ${w.name} »`, COL.gold);
+  }
+  if (pr.known.fiefs)
+    FIEFS.forEach((f, i) => {
+      if (holds(pr, i)) return;
+      square(f.at.x, f.at.y, 8, "#ff5a1e");
+      label(f.at.x, f.at.y, `${fiefName(i)} · niv. ${fiefLevel(i)}`, "#ff8a5c");
+    });
+  if (pr.known.orage) {
+    c.strokeStyle = "rgba(127,232,255,.8)";
+    c.lineWidth = 1.2;
+    for (const r of RODS) {
+      c.beginPath();
+      c.arc(X(r.x), Y(r.y), Math.max(3, STORM.shelter * sc), 0, TAU);
+      c.stroke();
+    }
+    for (const i of openRelics(s)) square(STORM_SPOTS[i].x, STORM_SPOTS[i].y, 6, "#d8b0ff");
   }
   for (const st of STATIONS) {
     const known = st.id === "origin" || pr.known[st.dest];
@@ -324,6 +347,7 @@ export function drawSystemMap(
     [s.incident, "#ffab40", s.incident ? "Incident" : ""],
     [questTarget(s), COL.gold, ""],
   ];
+  if (s.assault) marks.push([FIEFS[s.assault.post].at, "#ff6e6e", "Fief attaqué"]);
   const rv = s.foes.find((f) => f.rover);
   if (rv) marks.push([rv, "#ff6e6e", `« ${rv.name} »`]);
   // Hidden sites the probes found: a circle as wide as the doubt, or the spot.

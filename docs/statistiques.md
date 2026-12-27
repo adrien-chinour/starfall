@@ -72,6 +72,11 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `site_done` | site caché décodé | `kind` (`relic`, `stash`, `archive`), `zone` (0 à 4), `level`, `ambush` (embuscade au décodage) |
 | `weekly_wreck` | épave de la semaine fouillée (Cimetière de la Flotte) | `name` (croiseur), `level` |
 | `quarry_raid` | pillards attirés par le laser aux Carrières | `level` |
+| `fief_taken` | poste des Fiefs pris | `post` (`ecluse`, `grandclou`, `scorie`, `briselame`), `held` (postes tenus, 0 à 4), `level` |
+| `fief_assault` | la Rouille menace un poste tenu | `post`, `held`, `level` |
+| `fief_saved`, `fief_lost` | assaut repoussé ; poste perdu | `post`, `level` ; et `held` |
+| `tribute` | tribut des fiefs encaissé | `credits`, `held`, `level` |
+| `storm_relic` | relique de l'Orage décodée | `index` (emplacement, 0 à 5), `level` |
 | `named_kill` | élite nommé abattu | `name`, `credits`, `insigne` (un insigne tombé), `level` |
 
 Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans la même PR.

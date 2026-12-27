@@ -1,3 +1,5 @@
+import { FIEFS } from "../data/regions.ts";
+import { heldCount } from "../game/fiefs.ts";
 import { QUEST } from "../data/quest.ts";
 import { zoneAt } from "../data/zones.ts";
 import { activeMission } from "../game/progress.ts";
@@ -158,6 +160,24 @@ export class GameTracker {
         break;
       case "weeklyWreck":
         t.track("weekly_wreck", { name: e.name, level: p.level });
+        break;
+      case "fiefTaken":
+        t.track("fief_taken", { post: FIEFS[e.post].id, held: e.held, level: p.level });
+        break;
+      case "fiefAssault":
+        t.track("fief_assault", { post: FIEFS[e.post].id, held: heldCount(p), level: p.level });
+        break;
+      case "fiefSaved":
+        t.track("fief_saved", { post: FIEFS[e.post].id, level: p.level });
+        break;
+      case "fiefLost":
+        t.track("fief_lost", { post: FIEFS[e.post].id, held: heldCount(p), level: p.level });
+        break;
+      case "tribute":
+        t.track("tribute", { credits: e.credits, held: heldCount(p), level: p.level });
+        break;
+      case "stormRelic":
+        t.track("storm_relic", { index: e.index, level: p.level });
         break;
       case "raid":
         t.track("quarry_raid", { level: p.level });

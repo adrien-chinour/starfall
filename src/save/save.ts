@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface SaveData {
   v: number;
@@ -103,6 +103,22 @@ const MIGRATIONS: Migration[] = [
     const p = (raw.progress ?? {}) as Record<string, unknown>;
     const known = { carrieres: false, cimetiere: false, ...(p.known as Record<string, boolean> | undefined) };
     return { ...raw, v: 9, progress: { ...p, known, weekly: typeof p.weekly === "number" ? p.weekly : 0 } };
+  },
+  // v9 → v10: the Fiefs and the Storm. Fields already there are kept, as above.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    const known = {
+      fiefs: false,
+      orage: false,
+      ecluse: false,
+      grandclou: false,
+      scorie: false,
+      briselame: false,
+      ...(p.known as Record<string, boolean> | undefined),
+    };
+    const fiefs = { stock: 0, since: 0, calm: 0, ...(p.fiefs as Record<string, number> | undefined) };
+    const storm = { day: 0, done: [], ...(p.storm as Record<string, unknown> | undefined) };
+    return { ...raw, v: 10, progress: { ...p, known, fiefs, storm } };
   },
 ];
 

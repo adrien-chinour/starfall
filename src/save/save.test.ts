@@ -53,6 +53,12 @@ describe("save", () => {
       phare: false,
       carrieres: false,
       cimetiere: false,
+      fiefs: false,
+      orage: false,
+      ecluse: false,
+      grandclou: false,
+      scorie: false,
+      briselame: false,
     });
     expect(m.progress.parts).toBe(0);
     expect(m.progress.beam).toBe(false);
@@ -171,5 +177,26 @@ describe("save", () => {
     });
     expect(back.progress.known.carrieres).toBe(true);
     expect(back.progress.weekly).toBe(12);
+  });
+
+  it("migrates a version 9 save: every fief in the Rust's hands, no tribute, no relic decoded", () => {
+    const progress = JSON.parse(JSON.stringify({ ...newProgress(), level: 22, weekly: 7 }));
+    for (const k of ["fiefs", "orage", "ecluse", "grandclou", "scorie", "briselame"]) delete progress.known[k];
+    delete progress.fiefs;
+    delete progress.storm;
+    progress.known.carrieres = true;
+    const m = migrate({ v: 9, progress, hullRatio: 1, savedAt: 3 });
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.known).toMatchObject({ carrieres: true, fiefs: false, orage: false, ecluse: false });
+    expect(m.progress.fiefs).toEqual({ stock: 0, since: 0, calm: 0 });
+    expect(m.progress.storm).toEqual({ day: 0, done: [] });
+    expect(m.progress.weekly).toBe(7);
+    // Back from an older client, marked v9 with its v10 fields: they stay.
+    const back = migrate({
+      v: 9,
+      progress: { ...progress, known: { ...progress.known, scorie: true }, fiefs: { stock: 40, since: 5, calm: 9 } },
+    });
+    expect(back.progress.known.scorie).toBe(true);
+    expect(back.progress.fiefs).toEqual({ stock: 40, since: 5, calm: 9 });
   });
 });

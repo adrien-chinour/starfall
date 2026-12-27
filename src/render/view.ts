@@ -47,7 +47,7 @@ import { ExploreProps } from "./exploration.ts";
 import { ROVERS } from "../data/endgame.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
-import { REGIONS } from "../data/regions.ts";
+import { REGIONS, STORM } from "../data/regions.ts";
 import { weeklyWreck } from "../game/regions.ts";
 import { salvageTime } from "../game/salvage.ts";
 import { rockOre } from "../game/industry.ts";
@@ -70,6 +70,8 @@ import {
   type TradingPost,
   type WestRelay,
 } from "./ouest.ts";
+import { buildFiefPosts, updateFiefs, type FiefPost } from "./fiefs.ts";
+import { Storm } from "./storm.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
 import {
@@ -205,6 +207,8 @@ export class View {
   private post: TradingPost;
   private westRelays: WestRelay[];
   private graveyard: Graveyard;
+  private fiefs: FiefPost[];
+  private storm: Storm;
   private veins: Veins | null = null;
   private rifts: Rift[];
   private fragments: Fragment[];
@@ -319,6 +323,10 @@ export class View {
     for (const r of this.westRelays) this.scene.add(r.group);
     this.graveyard = buildGraveyard(this.glow, flame);
     this.scene.add(this.graveyard.group);
+    this.fiefs = buildFiefPosts(this.glow, flame);
+    for (const f of this.fiefs) this.scene.add(f.group);
+    this.storm = new Storm(this.glow, flame);
+    this.scene.add(this.storm.group);
     this.rifts = buildRifts(this.glow);
     for (const r of this.rifts) this.scene.add(r.group);
     this.fragments = buildFragments(this.glow);
@@ -731,6 +739,29 @@ export class View {
           break;
         case "raid":
           this.bursts.wave(e.x, e.y, 520, 0xff6a3a, 1.2);
+          break;
+        case "fiefTaken":
+          this.bursts.wave(e.x, e.y, 520, 0x4fc3f7, 1.6);
+          this.bursts.flash(e.x, 60, e.y, 320, 0xbfe8ff, 0.5, 3);
+          this.bursts.light(e.x, e.y, 0x4fc3f7, 5000, 0.8);
+          break;
+        case "fiefSaved":
+          this.bursts.wave(e.x, e.y, 520, 0xffd27a, 1.6);
+          this.sparks(e.x, e.y, 50, 0xffd27a, 240);
+          break;
+        case "lightning":
+          this.storm.bolt(e.x, e.y, e.rod);
+          this.bursts.flash(e.x, e.rod ? 76 : 8, e.y, e.rod ? 110 : 170, 0xd8c0ff, 0.25, 3);
+          if (e.rod) break;
+          this.bursts.wave(e.x, e.y, STORM.radius * 1.3, 0xb07aff, 0.4);
+          this.bursts.light(e.x, e.y, 0xc8a8ff, 4000, 0.3);
+          this.sparks(e.x, e.y, 16, 0xe0d0ff, 200);
+          if (Math.hypot(e.x - P.x, e.y - P.y) < 400) this.shake(4);
+          break;
+        case "stormRelic":
+          this.bursts.wave(e.x, e.y, 340, 0xb07aff, 1.4);
+          this.bursts.flash(e.x, 30, e.y, 220, 0xe8d8ff, 0.5, 3);
+          this.sparks(e.x, e.y, 50, 0xd0b0ff, 220);
           break;
         case "weeklyWreck":
           this.bursts.wave(e.x, e.y, 380, 0xffd27a, 1.4);
@@ -1267,6 +1298,8 @@ export class View {
       r.ring.rotation.y += dt * (on ? 0.35 : waking ? 0.2 : 0);
     });
     updateGraveyard(this.graveyard, this.time, this.cam.x, this.cam.z, weeklyWreck(s));
+    updateFiefs(this.fiefs, s, this.time, this.cam.x, this.cam.z);
+    this.storm.update(s, dt, this.time, this.cam.x, this.cam.z);
     for (const p of this.planets) p.body.rotateY(dt * 0.006);
     const emptied = (i: number) => (s.salvaged.get(i) ?? 0) > s.time;
     this.rocks.update(this.time, this.cam.x, this.cam.z, emptied);

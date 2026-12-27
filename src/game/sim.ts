@@ -7,7 +7,9 @@ import { makeFoe, stepBolts, stepLoot } from "./combat.ts";
 import { stepContract } from "./contracts.ts";
 import { stepIncidents } from "./incidents.ts";
 import { rollDailies, stepTravel } from "./dailies.ts";
+import { stepFiefs } from "./fiefs.ts";
 import { stepRegions } from "./regions.ts";
+import { stepStorm } from "./storm.ts";
 import { stepRovers } from "./rovers.ts";
 import { launchProbe, stepExplore } from "./exploration.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
@@ -98,6 +100,7 @@ function checkWorld(s: GameState, dt: number): void {
   for (const D of DESTINATIONS) {
     if (
       !D.relay &&
+      !D.fief &&
       !s.progress.known[D.id] &&
       (Math.hypot(pl.x - D.at.x, pl.y - D.at.y) < JUMP.discoverRadius ||
         Math.hypot(pl.x - D.near.x, pl.y - D.near.y) < D.reveal)
@@ -205,6 +208,8 @@ export function step(s: GameState, cmd: Command, dt: number = STEP): void {
     stepSalvage(s, dt);
     checkWorld(s, dt);
     stepRegions(s, dt);
+    stepFiefs(s, dt);
+    stepStorm(s, dt);
     stepContract(s);
     stepTravel(s, dt);
   }

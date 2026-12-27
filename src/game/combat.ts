@@ -3,6 +3,7 @@ import { ROVERS } from "../data/endgame.ts";
 import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
 import { splitShard } from "./abyss.ts";
 import { contractKill, namedLoot } from "./contracts.ts";
+import { isChief } from "./fiefs.ts";
 import { dailyEvent } from "./dailies.ts";
 import { roverLoot } from "./rovers.ts";
 import { gainXp, questEvent } from "./progress.ts";
@@ -127,6 +128,7 @@ export function wake(s: GameState, f: Foe): void {
 export function killFoe(s: GameState, f: Foe): void {
   const p = s.progress;
   p.kills++;
+  for (const g of [s.siege, s.assault]) if (g) g.left = g.left.filter((id) => id !== f.id);
   if (f.type === "drone") {
     p.droneKills++;
     questEvent(s, "drone", 1);
@@ -148,7 +150,7 @@ export function killFoe(s: GameState, f: Foe): void {
   if (f.type === "shard" && f.mode === 0) splitShard(s, f);
   contractKill(s, f);
   if (f.rover) roverLoot(s, f);
-  else if (f.name && !f.boss) namedLoot(s, f);
+  else if (f.name && !f.boss && !isChief(f)) namedLoot(s, f);
   if (f.type !== "mine") dailyEvent(s, "hunt");
   if (f.elite && !f.boss) dailyEvent(s, "elite");
   if (f.name && !f.boss) dailyEvent(s, "named");

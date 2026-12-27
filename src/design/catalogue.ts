@@ -1,6 +1,9 @@
 /** Every 3D model of the game, as the design board shows it: built by the game's own render code. */
 import type { Object3D, Texture } from "three";
+import type { FiefId } from "../data/quest.ts";
+import { FIEFS } from "../data/regions.ts";
 import { SHIPS, type ShipId } from "../data/ships.ts";
+import { fiefName } from "../game/fiefs.ts";
 import type { Foe } from "../game/state.ts";
 import { FOE_NAMES } from "../data/foes.ts";
 import {
@@ -17,6 +20,8 @@ import { buildCitadel, buildLineRelays } from "../render/frontier.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "../render/legion.ts";
 import { buildBillboard } from "../render/billboards.ts";
 import { buildCity, buildFreighter } from "../render/lumen.ts";
+import { buildFiefPosts } from "../render/fiefs.ts";
+import { buildRod, buildStormRelic } from "../render/storm.ts";
 import { buildGraveyard, buildTradingPost, buildWestRelays } from "../render/ouest.ts";
 import { buildBeacons, buildForge } from "../render/nebula.ts";
 import { buildFrigate, buildPylon, buildStalker, buildVarek } from "../render/rust.ts";
@@ -42,6 +47,13 @@ import {
   buildTurret,
   lairMaterials,
 } from "../render/ships.ts";
+
+const FIEF_LANDMARKS: Record<FiefId, string> = {
+  ecluse: "deux pinces d'écluse",
+  grandclou: "un clou géant",
+  scorie: "trois cheminées de fonderie",
+  briselame: "un éperon de croiseur et quatre canons",
+};
 
 export interface Tex {
   flame: Texture;
@@ -402,6 +414,27 @@ export const CATALOGUE: readonly Entry[] = [
     family: "structures",
     note: "Sept croiseurs coloniaux brisés en deux, en deux modèles ; un passage reste ouvert entre les moitiés.",
     build: (t) => buildGraveyard(t.glow, t.flame).group,
+  },
+  ...FIEFS.map((f, i): Entry => ({
+    id: `fief-${f.id}`,
+    name: fiefName(i),
+    family: "structures",
+    note: `Fief de la Rouille : bastion de ferraille hérissé, ${FIEF_LANDMARKS[f.id]} ; feux orange, cyan une fois pris.`,
+    build: (t) => buildFiefPosts(t.glow, t.flame)[i].group,
+  })),
+  {
+    id: "paratonnerre",
+    name: "Paratonnerre",
+    family: "structures",
+    note: "Mât à bobines sur trois pieds, pointe cyan ; son cercle abrite de la foudre de l'Orage.",
+    build: (t) => buildRod(t.glow, t.flame),
+  },
+  {
+    id: "relique-orage",
+    name: "Relique de l'Orage",
+    family: "decor",
+    note: "Coffret sombre tenu par trois griffes autour d'un cœur violet.",
+    build: (t) => buildStormRelic(t.glow, t.flame),
   },
 
   ...PLANETS.map((p, i): Entry => ({

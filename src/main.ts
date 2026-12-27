@@ -15,6 +15,7 @@ import { abandonContract, acceptContract, nameFoe, rerollBoard, rerollCost } fro
 import { startIncident } from "./game/incidents.ts";
 import { spawnRover } from "./game/rovers.ts";
 import type { IncidentKind } from "./data/contracts.ts";
+import { collectTribute } from "./game/fiefs.ts";
 import { collectDrone, upgradeDrone, wakeDrone } from "./game/drone.ts";
 import { shipClass } from "./data/ships.ts";
 import { Input } from "./input/input.ts";
@@ -307,6 +308,12 @@ const actions: Actions = {
       full: h.full,
       level: game.progress.level,
     });
+    sound.purchase();
+    persist(true);
+    store.bump();
+  },
+  collectTribute: () => {
+    if (!collectTribute(game)) return;
     sound.purchase();
     persist(true);
     store.bump();

@@ -527,3 +527,32 @@ export function smokeTexture(seed: number, size = 256): Texture {
   c.putImageData(img, 0, 0);
   return tex(cv, false);
 }
+
+/** A torn banner in shades of white, tinted by its material: hem, three claw marks, shredded foot. */
+export function bannerTexture(seed: number): Texture {
+  const [cv, c] = canvas(128);
+  const rng = mulberry32(seed);
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(128, 0);
+  for (let i = 0; i <= 8; i++) c.lineTo(128 - i * 16, i % 2 ? 84 + rng() * 16 : 108 + rng() * 20);
+  c.closePath();
+  c.clip();
+  c.fillStyle = "#8a8a8a";
+  c.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 26; i++) {
+    c.fillStyle = `rgba(0,0,0,${0.05 + rng() * 0.15})`;
+    c.fillRect(rng() * 128, 0, 2 + rng() * 7, 128);
+  }
+  c.fillStyle = "#1a1a1a";
+  c.fillRect(0, 0, 128, 12);
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 11;
+  for (let i = 0; i < 3; i++) {
+    c.beginPath();
+    c.moveTo(48 + i * 26, 26);
+    c.quadraticCurveTo(34 + i * 26, 54, 22 + i * 26, 78);
+    c.stroke();
+  }
+  return tex(cv);
+}

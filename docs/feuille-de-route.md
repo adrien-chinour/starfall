@@ -97,7 +97,7 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 
 - [x] Relais éteints à rallumer, Les Carrières et leur comptoir, le Cimetière de la Flotte, contrats tout autour des
   trois premiers anneaux.
-- Fiefs de la Rouille (Frontière) et l'Orage (sud lointain).
+- [x] Fiefs de la Rouille à prendre et à défendre, l'Orage et ses reliques, contrats tout autour de la Frontière.
 - Le Miroir (Abysse) et un chapitre 6.
 
 ## Ensuite

@@ -82,6 +82,7 @@ export function offers(p: Progress, station: StationId): Contract[] {
   const deliveries = STATIONS.filter(
     (o) =>
       o.id !== station &&
+      !o.fief &&
       p.known[o.dest] &&
       Math.hypot(o.at.x - st.at.x, o.at.y - st.at.y) >= CONTRACTS.delivery.minDistance,
   );

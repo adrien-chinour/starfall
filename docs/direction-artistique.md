@@ -151,6 +151,11 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 - Comptoir des Carrières : poste minier boulonné à un astéroïde creusé, trois foreuses qui tournent, silos à coiffe
   ambrée, convoyeur chargé de minerai, deux jetées au sud. Filons : cristaux dorés, qui disparaissent une fois minés.
 - Relais de l'ouest : anneau brisé en trois arcs autour d'un mât ; feu rouge éteint, bandeau et halo cyan rallumé.
+- Fiefs de la Rouille : bastion de ferraille hérissé de piques, deux jetées tordues au sud, deux bannières ; un repère par
+  poste (pinces d'écluse, clou géant, cheminées de fonderie, éperon de croiseur). Feux et bannières orange, cyan une
+  fois le poste pris ; ils clignotent pendant un assaut.
+- Orage : nuages violets qui s'éclairent de l'intérieur, paratonnerres à bobines et pointe cyan au centre d'un cercle
+  d'abri, cercle rose qui se remplit avant chaque éclair, coffrets à cœur violet pour les reliques.
 - Croiseurs du Cimetière : deux modèles (un fin, un lourd à deux canons d'étrave) brisés en deux, gîte différente pour
   chaque moitié, côtes et tôles arrachées à la cassure, braises rouges, feu vert sur la soute, halo doré pour
   l'épave de la semaine.

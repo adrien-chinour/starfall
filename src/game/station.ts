@@ -1,5 +1,6 @@
 import { STATIONS, stationDef, type StationDef } from "../data/quest.ts";
 import { SALVAGE, STATION_RULES } from "../data/tuning.ts";
+import { underAssault } from "./fiefs.ts";
 import { dockNow } from "./player.ts";
 import { maxHull, maxShield, type GameState } from "./state.ts";
 
@@ -51,7 +52,7 @@ export function sellParts(s: GameState): number {
 
 /** Stations the pilot may dock at: Origine, and the others once found. */
 export const openStations = (s: GameState): StationDef[] =>
-  STATIONS.filter((st) => st.id === "origin" || s.progress.known[st.dest]);
+  STATIONS.filter((st) => st.id === "origin" || (s.progress.known[st.dest] && !(st.fief && underAssault(s, st.fief))));
 
 /** Nearest station the pilot may dock at, with its distance. */
 export function nearestStation(s: GameState): { st: StationDef; d: number } {
@@ -109,6 +110,8 @@ export function respawn(s: GameState): void {
   pl.drained = false;
   s.foes = s.foes.filter((f) => f.boss);
   s.bolts = [];
+  s.strikes = [];
+  s.ionized = false;
   s.events.push({ type: "respawn" });
   dockNow(s, s.progress.home);
 }

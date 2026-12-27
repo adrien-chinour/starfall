@@ -156,7 +156,7 @@ paliers de 0,4 s.
 
 ### Régions de l'ouest
 
-La quête reste à l'est ; deux régions dessinées à la main occupent l'ouest. Leur contenu vient de deux graines à part,
+La quête reste à l'est ; quatre régions dessinées à la main occupent l'ouest et le sud. Leur contenu vient de graines à part,
 posées après le reste : seuls les rochers qui se trouvaient à leur place disparaissent. Entrer dans une région affiche
 son nom.
 
@@ -180,6 +180,40 @@ encore, et 70 débris ordinaires dérivent autour.
 chose, marqué en or sur la carte et dans l'espace une fois le relais rallumé. Vider l'une de ses soutes réveille
 3 chasseurs furtifs et rapporte, une fois par semaine, 4 insignes, 60 crédits par niveau de la zone, des pièces
 (6 plus une tous les 3 niveaux) et une chance sur cinq d'un plan Mk V (dès le niveau 20).
+
+**Les Fiefs de la Rouille** (−20 600, −1 200), Frontière, niveaux 20 à 25, 4 200 u de rayon, relais en (−16 500, −3 300) :
+quatre postes, chacun autour de son repère, dans une ceinture d'épaves.
+
+| Poste | Position | Niveau | Garnison | Chef |
+|---|---|---|---|---|
+| L'Écluse | (−18 300, −500) | 20 | 2 tourelles, 3 pillards | « Vieux Varan », pillard |
+| Grand-Clou | (−20 800, 1 300) | 22 | 3 tourelles, 2 pillards, 1 chasseur furtif | « La Soudure », chasseur furtif |
+| La Scorie | (−21 200, −3 800) | 23 | 3 tourelles, 2 pillards, 1 chasseur furtif | « Grande-Gueule », frégate |
+| Brise-Lame | (−23 500, −1 100) | 25 | 4 tourelles, 2 pillards, 2 chasseurs furtifs | « Mère Cendrier », frégate |
+
+- **Prise** : la garnison se lève à 1 500 u et se relève entière si on s'éloigne à plus de 1 950 u avant la fin. Le chef
+  est un élite nommé à la coque renforcée (×4 pour les petits, ×2,2 pour les frégates) ; il ne lâche rien lui-même.
+  Garnison abattue, rester 6 s à moins de 330 u prend le poste : 1 insigne, 60 crédits par niveau de la zone, et les
+  chances de plan d'un élite nommé.
+- **Tenu** : le poste est un quai et une destination de saut, avec zone sûre (1 100 u) et canons (460 u). Aucune
+  livraison n'y mène. Il verse un **tribut** de 8 crédits par heure et par niveau du pilote, moitié plus si les quatre
+  sont tenus, en temps réel, jusqu'à 8 h ; il s'encaisse au quai de n'importe quel poste tenu.
+- **Assaut** : après 20 min de vol sans assaut (hors station, hors boss), un poste tenu est menacé. Le pilote a 4 min pour
+  arriver à moins de 900 u ; deux vagues suivent (3 pillards et 1 chasseur furtif, puis 1 frégate, 2 pillards et 1 chasseur furtif).
+  Pendant l'assaut, le quai est fermé et les canons se taisent. Repoussé : 2 insignes et 50 crédits par niveau de la zone.
+  Délai écoulé : le poste est perdu, à reprendre ; s'il était le port d'attache, celui-ci revient à une cité connue, sinon
+  à Origine. Rien ne se perd jeu fermé ni à quai.
+
+**L'Orage** (−7 600, 20 000), Frontière, niveaux 19 à 27, 4 200 u de rayon, relais au bord en (−6 002, 15 792) :
+
+- Le **bouclier ne se recharge plus**, sauf à moins de 240 u d'un des dix **paratonnerres**.
+- La **foudre** tombe par salves de trois, toutes les 3 à 4 s au bord, 2 à 3 s au cœur : la première là où le vaisseau
+  sera s'il garde son cap, les autres autour. Un cercle rouge de 120 u l'annonce 1,3 s avant. Elle inflige 4 fois la puissance des ennemis du lieu
+  (environ 80 points au niveau 19, 210 au niveau 25) et enlève 30 % de leur coque aux ennemis qu'elle touche. Un paratonnerre
+  l'attire et la rend inoffensive.
+- **Reliques** : trois des six emplacements, tirés chaque jour, hors de portée des paratonnerres. Rester 7 s à moins de 140 u
+  en décode une ; s'écarter pour esquiver met le décodage en pause, s'éloigner à plus de 280 u l'annule. Chacune donne 2 insignes,
+  40 crédits par niveau, 4 pièces et une tous les 10 niveaux, 12 % d'un niveau d'XP et les chances de plan d'une relique.
 
 ### Carte
 
@@ -382,8 +416,8 @@ tableau tire des genres différents ; les primes complètent s'il en manque.
 
 Zone d'un contrat : celle du niveau du pilote (la précédente trois fois sur dix), jamais plus près que la zone de la
 station ni plus loin que la limite de vol. Les repaires et les points de relevé sont tirés hors des zones sûres, dans
-un secteur de la zone : n'importe où autour de l'anneau pour les trois premières zones, du côté de la station pour la
-Frontière et l'Abysse, dont l'ouest n'a pas encore de point de saut. Primes nommées et relevés paient en plus
+un secteur de la zone : n'importe où autour de l'anneau pour les quatre premières zones, du côté de la station pour
+l'Abysse, dont l'ouest n'a pas encore de point de saut. Primes nommées et relevés paient en plus
 0,04 crédit par unité de distance. Les récupérations de la Nébuleuse Cendre mènent au Cimetière de la Flotte. Le HUD suit le contrat sous la quête (violet), avec un repère vers la cible.
 
 **Élites nommés** : 12 % des élites itinérants (essaims exceptés) portent un nom tiré de leur zone (« Grinche »,
