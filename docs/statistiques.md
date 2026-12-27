@@ -79,11 +79,28 @@ Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans 
 **Tableau de bord** : <https://starfall.chinour.fr/admin>, sur 24 h, 7, 30, 90 ou 365 jours (`?days=N`, 7 par défaut).
 Il montre le même rapport que ci-dessous, plus les joueurs par jour, les versions du jeu, les images par seconde, et
 les comptes de la sauvegarde en ligne (sauvegardes, écrites sur la période, appareils reliés, sauvegardes sur plusieurs
-appareils). Accès par authentification HTTP Basic : variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du
-serveur (dans Coolify, variables d'exécution de l'application, puis redéploiement). Sans l'une des deux, `/admin`
-répond `404`. Dix mauvais mots de passe en 10 min depuis une même adresse bloquent tout essai jusqu'à la fin de la
-fenêtre. La page n'a pas de script, ne se met pas en cache (ni par le navigateur, ni par le service worker) et
-échappe tout texte reçu des joueurs (messages d'erreur, noms).
+appareils), en cinq vues :
+
+- **Vue d'ensemble** (`#apercu`) : joueurs, sessions, temps de vol, session médiane et sauvegardes ; joueurs ou
+  sessions par jour (jours UTC) ; « À surveiller » ; parcours de la quête, une colonne par mission (joueurs qui l'ont
+  terminée sur la période) dans la couleur de sa zone, avec les morts de chaque zone.
+- **Progression** (`#progression`) : missions dans l'ordre de la quête, niveau atteint, boss (combats, victoires,
+  durée).
+- **Combat** (`#combat`) : morts par zone et par cause, sous le nom de l'ennemi (`src/data/foes.ts`).
+- **Technique** (`#technique`) : images par seconde, appareils, versions, erreurs du jeu (filtrables).
+- **Sauvegardes** (`#sauvegardes`) : comptes du serveur et gestes `cloud_*` des joueurs.
+
+« À surveiller » relève, du plus grave au moins grave : les erreurs du jeu (toute erreur ; grave à partir de 50),
+15 % des mesures ou plus sous 40 images/s (sur 10 mesures au moins), la mission la plus meurtrière (2 morts ou plus en
+médiane, terminée par 3 joueurs au moins) et un boss vaincu dans moins de 3 combats sur 10 (rencontré 5 fois au moins).
+Seuils dans `admin/src/lib/model.ts` (`watchList`).
+
+Accès par authentification HTTP Basic : variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du serveur (dans
+Coolify, variables d'exécution de l'application, puis redéploiement). Sans l'une des deux, `/admin` et tout ce qu'il
+contient répondent `404`. Dix mauvais mots de passe en 10 min depuis une même adresse bloquent tout essai jusqu'à la
+fin de la fenêtre. Les chiffres viennent de `GET /admin/api/report?days=N` (JSON, derrière le même mot de passe) ; la
+page ne se met pas en cache (ni par le navigateur, ni par le service worker) et React affiche tout texte reçu des
+joueurs (messages d'erreur, noms) comme du texte.
 
 **En ligne de commande** : `node server/stats.ts <events.db> --days 30` affiche : appareils, sessions et temps de vol, appareils tactiles,
 souris et manettes, missions terminées (joueurs, durée et morts médianes), morts par zone et par cause, boss

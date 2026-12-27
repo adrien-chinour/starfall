@@ -2,7 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import type { CloudDoc } from "../src/save/protocol.ts";
-import { checkBasic, parseDays, renderAdmin, type AdminCreds } from "./admin.ts";
+import { checkBasic, parseDays, PERIODS, type AdminCreds, type AdminReport } from "./admin.ts";
 import { InvalidBatch, parseBatch, type EventStore } from "./events.ts";
 import { report } from "./stats.ts";
 import type { SaveStore } from "./store.ts";
@@ -43,6 +43,13 @@ export interface AppOptions {
   staticDir?: string;
   now?: () => number;
 }
+
+/**
+ * The admin page (dist/admin/): its own scripts and styles, inline styles (Radix and the charts set them on elements),
+ * data from its own origin, nothing else.
+ */
+const ADMIN_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /** Plain-text bodies of the errors outside the API. */
 const TEXT: Record<number, string> = { 401: "Unauthorized", 404: "Not found", 429: "Too many requests" };
@@ -190,8 +197,8 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     }
   }
 
-  /** GET /admin: HTTP Basic, then the dashboard for ?days=N. */
-  function admin(req: IncomingMessage, res: ServerResponse, url: URL): void {
+  /** /admin and below: HTTP Basic first, then the data (/admin/api/report) or the page's files (dist/admin/). */
+  async function admin(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     if (!o.admin || (req.method !== "GET" && req.method !== "HEAD")) throw new HttpError(404, "not found");
     const ip = clientIp(req);
     const given = req.headers.authorization;
@@ -202,29 +209,41 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
       res.setHeader("WWW-Authenticate", 'Basic realm="Starfall admin", charset="UTF-8"');
       throw new HttpError(401, "unauthorized");
     }
-    const t = now();
-    const days = parseDays(url.searchParams.get("days"));
-    const since = t - days * 86_400_000;
-    const html = renderAdmin({
-      report: o.events ? report(o.events, since) : null,
-      saves: o.store.summary(since),
-      days,
-      now: t,
-    });
-    res.writeHead(200, {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Length": Buffer.byteLength(html),
-      "Cache-Control": "no-store",
-      "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-      "X-Content-Type-Options": "nosniff",
-      "X-Robots-Tag": "noindex",
-      "Referrer-Policy": "no-referrer",
-    });
-    res.end(req.method === "HEAD" ? undefined : html);
+    res.setHeader("X-Robots-Tag", "noindex");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Content-Security-Policy", ADMIN_CSP);
+    const path = url.pathname;
+    if (path === "/admin") {
+      // The page loads its files by relative path: it needs the trailing slash. The period is kept.
+      res.writeHead(301, { Location: `/admin/${url.search}`, "Cache-Control": "no-store" });
+      return void res.end();
+    }
+    if (path === "/admin/api/report") {
+      const t = now();
+      const days = parseDays(url.searchParams.get("days"));
+      const since = t - days * 86_400_000;
+      const body: AdminReport = {
+        days,
+        periods: PERIODS,
+        now: t,
+        report: o.events ? report(o.events, since) : null,
+        saves: o.store.summary(since),
+      };
+      const json = JSON.stringify(body);
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Content-Length": Buffer.byteLength(json),
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      });
+      return void res.end(req.method === "HEAD" ? undefined : json);
+    }
+    if (path.startsWith("/admin/api/")) throw new HttpError(404, "not found");
+    await file(req, res, path, true);
   }
 
-  async function file(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+  /** A file of the build; the admin page's (dist/admin/) only when `admin`, after the password, and only those. */
+  async function file(req: IncomingMessage, res: ServerResponse, path: string, admin = false): Promise<void> {
     if (!o.staticDir || (req.method !== "GET" && req.method !== "HEAD")) throw new HttpError(404, "not found");
     const root = normalize(o.staticDir);
     let decoded: string;
@@ -235,6 +254,9 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     }
     let target = normalize(join(root, decoded));
     if (target !== root && !target.startsWith(root + sep)) throw new HttpError(404, "not found");
+    // Checked on the decoded path: /%61dmin/ is /admin/ on disk, and must not skip the password.
+    const adminRoot = join(root, "admin");
+    if ((target === adminRoot || target.startsWith(adminRoot + sep)) !== admin) throw new HttpError(404, "not found");
     let info = await stat(target).catch(() => null);
     if (info?.isDirectory()) {
       // A page in a folder (/design/) loads its files by relative path: it needs the trailing slash.
@@ -246,12 +268,17 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
       info = await stat(target).catch(() => null);
     }
     if (!info?.isFile()) throw new HttpError(404, "not found");
-    // Hashed bundles: the game's (/assets/) and the design board's (/design/assets/).
-    const hashed = /^\/(design\/)?assets\//.test(path);
+    // Hashed bundles: the game's (/assets/), the design board's (/design/assets/), the admin page's (/admin/assets/).
+    // The admin's stay out of shared caches, and its page is never kept.
+    const hashed = /^\/((design|admin)\/)?assets\//.test(path);
     res.writeHead(200, {
       "Content-Type": TYPES[extname(target)] ?? "application/octet-stream",
       "Content-Length": info.size,
-      "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+      "Cache-Control": hashed
+        ? `${admin ? "private" : "public"}, max-age=31536000, immutable`
+        : admin
+          ? "no-store"
+          : "no-cache",
       "X-Content-Type-Options": "nosniff",
     });
     if (req.method === "HEAD") return void res.end();
@@ -262,7 +289,7 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     const url = new URL(req.url ?? "/", "http://x");
     const path = url.pathname;
     const isApi = path === "/api" || path.startsWith("/api/");
-    const isAdmin = path === "/admin" || path === "/admin/";
+    const isAdmin = path === "/admin" || path.startsWith("/admin/");
     if (isApi) {
       // Bearer tokens, no cookies: any page (local build, other host) may call the API.
       res.setHeader("Access-Control-Allow-Origin", "*");
@@ -274,12 +301,7 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
         return void res.end();
       }
     }
-    (isApi
-      ? api(req, res, path)
-      : isAdmin
-        ? Promise.resolve().then(() => admin(req, res, url))
-        : file(req, res, path)
-    ).catch((e: unknown) => {
+    (isApi ? api(req, res, path) : isAdmin ? admin(req, res, url) : file(req, res, path)).catch((e: unknown) => {
       const status = e instanceof HttpError ? e.status : 500;
       if (status === 500) console.error(e);
       if (res.headersSent) return void res.end();

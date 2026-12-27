@@ -47,8 +47,9 @@ dans `data/`. Image de production : `docker build -t starfall .` puis
 - Secrets de l'environnement GitHub `production` (ouvert aux seuls tags `v*`) : `COOLIFY_URL` et `COOLIFY_TOKEN`,
   jeton d'API Coolify limité au déploiement. Détail et secours à la main : `.claude/skills/deployer-prod/SKILL.md`.
 
-Statistiques de jeu anonymes (désactivables à l'écran titre) : tableau de bord `/admin` (variables d'environnement
-`ADMIN_USER` et `ADMIN_PASSWORD` du serveur ; sans elles, pas de tableau de bord) ou
+Statistiques de jeu anonymes (désactivables à l'écran titre) : tableau de bord `/admin` (page `admin/` en React et
+shadcn/ui, `vp run admin` ; variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du serveur ; sans elles, pas
+de tableau de bord) ou
 `node server/stats.ts data/events.db`, détail dans [docs/statistiques.md](docs/statistiques.md).
 
 ## Documents
