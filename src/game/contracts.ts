@@ -3,6 +3,7 @@ import { TAU, type Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import {
   BOUNTY_GOAL,
+  CONTRACT_NAMES,
   CONTRACTS,
   NAMED,
   ROSTER,
@@ -132,13 +133,7 @@ export function offers(p: Progress, station: StationId): Contract[] {
 
 /** Title and line of a contract, for the board and the HUD. */
 export function contractTitle(c: Contract): string {
-  return {
-    bounty: "Prime",
-    named: "Prime nommée",
-    salvage: "Récupération",
-    delivery: "Livraison",
-    survey: "Relevé",
-  }[c.kind];
+  return CONTRACT_NAMES[c.kind];
 }
 
 export function contractText(c: Contract): string {

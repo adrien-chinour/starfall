@@ -5,6 +5,7 @@ import type { CloudDoc } from "../src/save/protocol.ts";
 import { checkBasic, parseDays, PERIODS, type AdminCreds, type AdminReport } from "./admin.ts";
 import { InvalidBatch, parseBatch, type EventStore } from "./events.ts";
 import { report } from "./stats.ts";
+import { insights } from "./insights.ts";
 import type { SaveStore } from "./store.ts";
 
 export const MAX_BODY = 64 * 1024;
@@ -227,6 +228,8 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
         periods: PERIODS,
         now: t,
         report: o.events ? report(o.events, since) : null,
+        previous: o.events ? report(o.events, since - days * 86_400_000, since) : null,
+        insights: o.events ? insights(o.events, since, Number.MAX_SAFE_INTEGER, t) : null,
         saves: o.store.summary(since),
       };
       const json = JSON.stringify(body);

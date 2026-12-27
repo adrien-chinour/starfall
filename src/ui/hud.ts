@@ -1,3 +1,4 @@
+import { INCIDENT_NAMES } from "../data/contracts.ts";
 import { FOE_NAMES } from "../data/foes.ts";
 import { ITEMS, MINING, ORES, type ItemId, type OreKind } from "../data/industry.ts";
 import { nearAction } from "../game/actions.ts";
@@ -210,7 +211,6 @@ function itemIcon(c: CanvasRenderingContext2D, id: ItemId, x: number, y: number,
   c.stroke();
   c.lineCap = "butt";
 }
-const INCIDENT_NAMES = { distress: "Signal de détresse", cache: "Cache d'épave", ambush: "Embuscade" } as const;
 
 /** Label over a foe: boss name, named elite, elite affixes, or kind and level. */
 export function foeLabel(f: Foe): string {

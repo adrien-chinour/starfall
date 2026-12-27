@@ -11,7 +11,7 @@ import { DAY, dayLong, dayShort, int, pct, plural } from "./format.ts";
 
 export type { AdminReport, Report };
 
-export type View = "apercu" | "progression" | "combat" | "technique" | "sauvegardes";
+export type View = "apercu" | "joueurs" | "progression" | "combat" | "contenu" | "technique" | "sauvegardes";
 
 export interface DayPoint {
   day: number;

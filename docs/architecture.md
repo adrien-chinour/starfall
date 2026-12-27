@@ -117,7 +117,9 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 Événements anonymes (missions, morts et leur cause, boss, amarrages, sauts, appareils) envoyés par lots à
 `POST /api/events` et stockés dans une base SQLite à part (`EVENTS_PATH`, `/data/events.db` en production). Client
 dans `src/telemetry/` (`telemetry.ts` pour la file et l'envoi, `tracker.ts` pour la lecture des événements du jeu),
-serveur dans `server/events.ts`, rapport par `node server/stats.ts` (`report()`), tableau de bord sous `/admin`
+serveur dans `server/events.ts`, rapport par `node server/stats.ts` (`report()`, sur une période qui peut finir dans le passé), lectures propres au
+tableau de bord dans `server/insights.ts` (retour des joueurs, progression des nouveaux, carte des morts, contenu,
+erreurs réunies), tableau de bord sous `/admin`
 (`server/admin.ts` pour l'accès, HTTP Basic sur `ADMIN_USER` et `ADMIN_PASSWORD`, et le contrat `AdminReport` de
 `GET /admin/api/report` ; page `admin/` ; comptes des sauvegardes par `SaveStore.summary()`). Tout chemin sous
 `/admin` passe par le mot de passe ; la route des fichiers publics refuse `dist/admin/`, chemin décodé (`/%61dmin/`). Catalogue, règles et lecture :
