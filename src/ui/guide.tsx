@@ -315,7 +315,9 @@ function ReleaseCard({ r, latest }: { r: Release; latest: string | null }) {
       <div class="row-head">
         <h2>{pending ? `Depuis la ${latest ?? VERSION}` : r.version}</h2>
         {r.version === VERSION && <span class="tag-live">version en jeu</span>}
-        <span class="mute">{pending ? "pas encore numérotée" : `${releaseDate(r.date)} · ${r.title}`}</span>
+        <span class="mute">
+          {pending ? "pas encore numérotée" : [r.date && releaseDate(r.date), r.title].filter(Boolean).join(" · ")}
+        </span>
       </div>
       <ul>
         {r.items.map((it) => (

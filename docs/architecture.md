@@ -136,8 +136,10 @@ erreurs réunies), tableau de bord sous `/admin`
 - Guide : `ui/guide.tsx`, ouvert depuis le titre et la pause, ou par l'adresse (`#guide`, `#contenu`, `#faq`,
   `#versions`). L'onglet Contenu se construit sur les tables de `data` (chapitres, vaisseaux, équipement, grades,
   zones, stations) ; `data/guide.ts` garde ce qu'elles ne disent pas (présentation, bestiaire, activités, FAQ).
-  `data/changelog.ts` lit `CHANGELOG.md` (import `?raw`) ; son test exige une entrée pour la version de
-  `data/version.ts` et de `package.json`. Le réglage `seen` retient la dernière version lue : l'écran titre propose
+  `data/changelog.ts` lit `CHANGELOG.md` (import `?raw`) et montre `## À venir` sous la version de la release.
+  Celle-ci arrive au build : `scripts/release.ts` lit `GAME_VERSION`, `GAME_RELEASE_DATE` et `GAME_RELEASE_TITLE`
+  (variables de build Coolify posées par le workflow `deploy`) et les passe au code par le `define` de Vite
+  (`__GAME_RELEASE__`, lu par `data/version.ts`). Sans elles, la version vaut `dev`. Le réglage `seen` retient la dernière version lue : l'écran titre propose
   « Nouveautés » tant qu'elle diffère.
 - Vaisseaux : `data/ships.ts` décrit les classes et l'équipement, `game/ship.ts` calcule les stats effectives
   (niveau × classe × équipement), `game/shipyard.ts` gère achats et changement de vaisseau à quai.

@@ -6,6 +6,9 @@ RUN npm install -g pnpm@12.30.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+# The release the image is for (scripts/release.ts): build variables the deploy workflow sets on the Coolify app,
+# which passes them as build arguments. Unset, the build is a development one (version "dev").
+ARG GAME_VERSION="" GAME_RELEASE_DATE="" GAME_RELEASE_TITLE=""
 RUN pnpm build && pnpm run design && pnpm run admin
 
 # Run: Node serves the game and the save API (server/, TypeScript run as is, no dependency).
