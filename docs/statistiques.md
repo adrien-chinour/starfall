@@ -76,9 +76,19 @@ Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans 
 
 ## Lire les statistiques
 
-`node server/stats.ts <events.db> --days 30` affiche : appareils, sessions et temps de vol, appareils tactiles,
+**Tableau de bord** : <https://starfall.chinour.fr/admin>, sur 24 h, 7, 30, 90 ou 365 jours (`?days=N`, 7 par défaut).
+Il montre le même rapport que ci-dessous, plus les joueurs par jour, les versions du jeu, les images par seconde, et
+les comptes de la sauvegarde en ligne (sauvegardes, écrites sur la période, appareils reliés, sauvegardes sur plusieurs
+appareils). Accès par authentification HTTP Basic : variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du
+serveur (dans Coolify, variables d'exécution de l'application, puis redéploiement). Sans l'une des deux, `/admin`
+répond `404`. Dix mauvais mots de passe en 10 min depuis une même adresse bloquent tout essai jusqu'à la fin de la
+fenêtre. La page n'a pas de script, ne se met pas en cache (ni par le navigateur, ni par le service worker) et
+échappe tout texte reçu des joueurs (messages d'erreur, noms).
+
+**En ligne de commande** : `node server/stats.ts <events.db> --days 30` affiche : appareils, sessions et temps de vol, appareils tactiles,
 souris et manettes, missions terminées (joueurs, durée et morts médianes), morts par zone et par cause, boss
-(apparitions, victoires, durée médiane), niveau atteint par appareil, sauvegarde en ligne et erreurs ; `--json` donne
+(apparitions, victoires, durée médiane), niveau atteint par appareil, versions, images par seconde, sauvegarde en
+ligne et erreurs ; `--json` donne
 le même rapport en JSON. En production, depuis le terminal du conteneur dans Coolify :
 `node server/stats.ts /data/events.db --days 7`.
 

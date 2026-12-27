@@ -34,6 +34,13 @@ export function normalizeCode(s: string): string {
     .replace(/[IL]/g, "1");
 }
 
+export interface SaveSummary {
+  saves: number;
+  active: number;
+  devices: number;
+  shared: number;
+}
+
 interface SaveRow {
   id: string;
   rev: number;
@@ -218,6 +225,18 @@ export class SaveStore {
       .prepare("SELECT rev, created_at FROM revisions WHERE save_id = ? ORDER BY rev DESC")
       .all(saveId) as { rev: number; created_at: number }[];
     return rows.map((r) => ({ rev: r.rev, createdAt: r.created_at }));
+  }
+
+  /** Counts for the admin dashboard: saves, saves written since `since` (ms), device tokens, saves on 2+ devices. */
+  summary(since: number): SaveSummary {
+    const n = (sql: string, ...p: number[]): number =>
+      Number(Object.values((this.db.prepare(sql).get(...p) ?? {}) as Record<string, unknown>)[0] ?? 0);
+    return {
+      saves: n("SELECT COUNT(*) FROM saves"),
+      active: n("SELECT COUNT(*) FROM saves WHERE updated_at >= ?", since),
+      devices: n("SELECT COUNT(*) FROM tokens"),
+      shared: n("SELECT COUNT(*) FROM (SELECT save_id FROM tokens GROUP BY save_id HAVING COUNT(*) > 1)"),
+    };
   }
 
   /** Consistent copy of the whole database to a new file. */
