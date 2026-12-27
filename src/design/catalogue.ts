@@ -2,7 +2,7 @@
 import type { Object3D, Texture } from "three";
 import { SHIPS, type ShipId } from "../data/ships.ts";
 import type { Foe } from "../game/state.ts";
-import { FOE_NAMES } from "../ui/hud.ts";
+import { FOE_NAMES } from "../data/foes.ts";
 import {
   buildFragments,
   buildPhare,

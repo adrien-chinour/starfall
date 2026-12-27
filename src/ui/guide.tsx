@@ -7,7 +7,7 @@ import { CHAPTERS, QUEST, STATIONS } from "../data/quest.ts";
 import { GEAR, GEAR_TIERS, SHIPS } from "../data/ships.ts";
 import { VERSION } from "../data/version.ts";
 import { zoneAt, ZONES } from "../data/zones.ts";
-import { FOE_NAMES } from "./hud.ts";
+import { FOE_NAMES } from "../data/foes.ts";
 
 export type GuideTab = "about" | "content" | "faq" | "versions";
 
