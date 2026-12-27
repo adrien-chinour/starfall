@@ -1513,3 +1513,128 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
     watcher: buildWatcher(flameTex),
   };
 }
+
+type P = [number, number];
+const cap = (k: Kit, x0: number, x1: number, y: number, w: number, z: number, h: number, mat: "hull" | "dark" | "accent", c = 3) =>
+  k.slab([[x1, y - w / 2 + c], [x1, y + w / 2 - c], [x1 - c, y + w / 2], [x0 + c, y + w / 2], [x0, y + w / 2 - c], [x0, y - w / 2 + c], [x0 + c, y - w / 2], [x1 - c, y - w / 2]] as P[], z, h, mat, 0.8);
+
+const FORMS: Record<string, (k: Kit) => number> = {
+  /** Crescent axe: a huge curved blade for a prow, a long haft, a block of engines. */
+  hache(k) {
+    const arc = (cx: number, r: number, a: number, n = 26): P[] =>
+      Array.from({ length: n + 1 }, (_, i) => {
+        const t = -a + (2 * a * i) / n;
+        return [cx + r * Math.cos(t), r * Math.sin(t)];
+      });
+    k.slab([...arc(6, 46, 1.62), ...arc(-13, 47.5, 1.3).reverse()], 1, 7, "hull", 1);
+    k.slab([...arc(6, 41.5, 1.2), ...arc(2, 41.5, 1.1).reverse()], 8.8, 1, "dark", 0.3);
+    k.slab([...arc(6.6, 46.6, 1.3), ...arc(6, 46, 1.3).reverse()], 4, 1.2, "glow", 0);
+    k.slab(sym([[38, 0], [36, 12], [22, 8], [-40, 8], [-44, 0]]), 0, 9, "dark", 1);
+    k.slab(sym([[37, 0], [34, 6.5], [-40, 5.5], [-42, 0]]), 9, 3, "hull", 0.8);
+    k.slab(sym([[-26, 0], [-30, 12], [-38, 21], [-54, 19], [-56, 0]]), 1, 9, "hull", 1.2);
+    k.pair([[-34, 11], [-40, 18], [-52, 16.5], [-52, 10]], 10.8, 1.2, "accent", 0.4);
+    k.pair([[16, 8], [8, 20], [2, 20], [6, 8]], 3, 3, "accent", 0.5);
+    for (const s of [-1, 1]) {
+      k.box(-24, 22, s * 8.4, 1, 6, 1, "glow");
+      k.tube(20, 40, s * 26, 9.5, 1.3, "metal", 8);
+      k.box(14, 26, s * 26, 5, 8, 3, "dark");
+      for (const y of [4.6, 11, 16.6]) k.engine(-64 + y / 4, -50, s * y, 5, 3.6);
+    }
+    return 12.5;
+  },
+  /** Two unequal hulls side by side, a gun rail slung between them over open space. */
+  jumelles(k) {
+    for (const [s, nose, w] of [[-1, 58, 17], [1, 40, 21]] as const) {
+      const y = s * 24;
+      k.slab([[nose, y], [nose - 14, y + w / 2], [-50, y + w / 2], [-56, y + w / 4], [-56, y - w / 4], [-50, y - w / 2], [nose - 14, y - w / 2]] as P[], 0, 9, "dark", 1);
+      cap(k, -46, nose - 34, y, w * 0.8, 9.5, 4, "hull");
+      k.slab([[nose - 4, y], [nose - 15, y + w * 0.34], [nose - 30, y + w * 0.34], [nose - 30, y - w * 0.34], [nose - 15, y - w * 0.34]] as P[], 9.5, 2.5, "hull", 0.6);
+      cap(k, -34, -8, y, w * 0.45, 14, 2.5, "accent", 2);
+      k.box(-44, nose - 20, y - s * (w / 2 + 0.6), 1, 4.5, 1.2, "glow");
+      for (let i = -1; i <= 1; i++) k.engine(-65, -52, y + i * 5.6, 5, 3.3);
+    }
+    // Command tower on the broad hull, a long gun on the slender one.
+    cap(k, 2, 16, 25, 10, 14, 6, "hull", 2);
+    k.box(12, 16.6, 25, 7, 17, 1.6, "glass");
+    k.tube(20, 66, -24, 13, 1.7, "metal", 10);
+    k.slab(sym([[42, 0], [38, 5], [-44, 5], [-46, 0]]), 5, 6, "dark", 0.7);
+    k.box(-42, 38, 0, 5, 11, 1, "metal");
+    for (const x of [21, -1.5, -23, -42]) k.box(x - 2.6, x + 2.6, 0, 34, 4, 3, x === -1.5 ? "accent" : "metal");
+    return 12;
+  },
+  /** Manta ray: one broad curved wing, horns around the mouth, a tail. */
+  raie(k) {
+    const q = (a: P, b: P, c: P, n = 9): P[] =>
+      Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / n;
+        const u = 1 - t;
+        return [u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]];
+      });
+    const wing = (g: number): P[] => [[34, 0], [36, 7 * g], ...q([33, 13 * g], [18, 32 * g], [-20, 51 * g]), ...q([-22, 50 * g], [-14, 26 * g], [-40, 13 * g]), [-46, 0]];
+    k.slab(sym(wing(1)), 1, 4.5, "dark", 1);
+    k.slab(sym(wing(0.8).map(([x, y]): P => [x * 0.94, y])), 6, 2.4, "hull", 0.8);
+    k.slab(sym(wing(0.5).map(([x, y]): P => [x * 0.9, y])), 9, 2.2, "accent", 0.7);
+    k.pair([[30, 8], [46, 9], [56, 13], [52, 17], [42, 16.5], [31, 15]], 2.5, 5, "hull", 0.8);
+    k.slab(sym([[34, 0], [30, 5.4], [-40, 5], [-64, 1.4], [-66, 0]]), 9, 3.4, "hull", 0.6);
+    k.pair([[34, 1], [35, 7], [33.6, 7], [32.6, 1]], 5.5, 2, "glow", 0);
+    for (const s of [-1, 1]) {
+      for (const [x, y] of [[8, 24], [-1, 31], [-9, 37]]) k.box(x - 3, x + 3, s * y, 1.2, 8.8, 0.8, "glow");
+      k.tube(20, 40, s * 20, 6.5, 1.3, "metal", 8);
+      for (const [x, y] of [[-46, 11], [-39, 18], [-31, 25]]) k.engine(x - 6, x + 6, s * y, 4.5, 3.6);
+    }
+    return 12.5;
+  },
+  /** Brutalist: slabs of different lengths slid against each other, an off-centre tower, one enormous gun. */
+  monolithe(k) {
+    cap(k, -52, 44, 0, 17, 0, 11, "dark", 4);
+    cap(k, -46, 28, -15.5, 13, 1, 9, "hull");
+    cap(k, -56, 6, -28, 11, 0, 7, "dark");
+    cap(k, -30, 50, 15, 12, 0, 8, "hull");
+    cap(k, -54, -4, 27.5, 13, 1, 11, "hull");
+    cap(k, 2, 24, 26, 9, 2, 5, "dark", 2);
+    cap(k, -48, 40, 0, 11, 11.5, 1.6, "hull", 3);
+    cap(k, -40, -20, 28, 9, 13, 7, "accent", 2);
+    k.box(-24, -19.4, 28, 7, 16, 2, "glass");
+    cap(k, -36, -12, -15.5, 8, 11, 2, "accent", 2);
+    cap(k, 4, 20, -15.5, 8, 11, 2, "dark", 2);
+    k.tube(22, 62, -16, 6, 3.4, "dark", 12);
+    k.tube(60, 66, -16, 6, 4.4, "metal", 12);
+    k.tube(65.6, 66.4, -16, 6, 2.6, "glow", 12);
+    for (const [x0, x1, y] of [[-40, 26, -8.7], [-26, 40, 8.7], [-50, 4, -22.2], [-28, -6, 21]]) k.box(x0, x1, y, 0.9, 7, 1.2, "glow");
+    for (const [x, y, r] of [[-54, -28, 4.4], [-48, -15.5, 4.6], [-54, -4, 3.6], [-54, 4, 3.6], [-56, 24, 3.6], [-56, 31, 3.6]]) k.engine(x - 7, x + 5, y, 5, r);
+    return 13.5;
+  },
+  /** Hollow delta: two armoured beams meeting at the prow, the spine hanging in the open middle. */
+  delta(k) {
+    k.pair([[62, 0], [56, 6], [-44, 45], [-58, 44], [-56, 32], [-42, 29], [28, 5], [34, 0]], 0, 7, "dark", 1);
+    k.pair([[56, 1], [51, 5.4], [6, 23], [3, 17], [38, 3]], 7.6, 2.6, "hull", 0.7);
+    k.pair([[2, 24.6], [-40, 41], [-52, 41], [-50, 34], [-40, 32], [-1, 18.4]], 7.6, 2.6, "hull", 0.7);
+    k.pair([[26, 6.2], [-40, 29.6], [-40, 28.4], [24, 5]], 4, 1.4, "glow", 0);
+    k.slab(sym([[42, 0], [38, 5.6], [-44, 7], [-52, 0]]), 3, 8, "dark", 0.8);
+    k.slab(sym([[40, 0], [36, 4.4], [-42, 5.6], [-46, 0]]), 11, 1.2, "hull", 0.5);
+    for (const s of [-1, 1]) {
+      for (const [x, y] of [[-2, 17], [-23, 24]]) k.slab([[x - 2.5, s * 5], [x + 2.5, s * 5], [x - 1, s * y], [x - 6, s * y]], 4, 3, "metal", 0.4);
+      k.slab([[-38, s * 5], [-44, s * 5], [-52, s * 34], [-46, s * 34]], 3, 5, "accent", 0.6);
+      k.tube(2, 26, s * 20, 11.5, 1.4, "metal", 8);
+      k.engine(-62, -48, s * 4, 6, 3.8);
+      for (const y of [33.5, 40.5]) k.engine(-68, -54, s * y, 4, 3.8);
+    }
+    return 12.5;
+  },
+};
+
+export function buildForm(id: string, flameTex: Texture): Object3D {
+  if (id === "actuel") return buildLeviathan(flameTex, false).root;
+  const mats = playerMats(false);
+  const flame = flameMaterial(flameTex, 0x6fd0ff);
+  const k = new Kit();
+  const z = FORMS[id](k);
+  const scale = shipClass("leviathan").length / 100;
+  const root = k.build(mats, flame, scale);
+  for (const g of shipClass("leviathan").guns) {
+    const t = playerTurret(mats, flame, 1.15);
+    t.position.set(g / scale, z, 0);
+    root.add(t);
+  }
+  return root;
+}
