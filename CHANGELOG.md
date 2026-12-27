@@ -2,7 +2,8 @@
 
 Ce qui change pour le joueur, version par version, la plus récente en haut. Le jeu affiche ce fichier dans son guide
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
-section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
+section `## À venir` en tête recueille ce qui est fusionné depuis la dernière version : la release suivante l'affiche
+sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont celles d'avant ce fonctionnement.
 
 ## 0.13.0 · 2026-12-27 · Lumen en chantier
 

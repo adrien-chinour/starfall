@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import pkg from "../../package.json";
-import { parseChangelog, RELEASES, releaseDate } from "./changelog.ts";
+import { parseChangelog, RELEASES, releaseDate, stamp } from "./changelog.ts";
 import { BESTIARY, FAQ } from "./guide.ts";
-import { VERSION } from "./version.ts";
 import { ZONES } from "./zones.ts";
 
 const semver = (v: string): number[] => v.split(".").map(Number);
@@ -23,10 +21,17 @@ describe("changelog", () => {
     ]);
   });
 
-  it("opens on the version the game carries: every version change writes its entry", () => {
-    const numbered = RELEASES.filter((r) => r.version);
-    expect(numbered[0]?.version).toBe(VERSION);
-    expect(pkg.version).toBe(VERSION);
+  it("gives the pending changes the version of the release being built", () => {
+    const file = parseChangelog("## À venir\n\n- a\n\n## 1.2.0 · 2026-12-26 · Nom\n\n- b\n");
+    const release = { version: "1.3.0", date: "2026-12-28", title: "Suite" };
+    expect(stamp(file, release)).toEqual([
+      { version: "1.3.0", date: "2026-12-28", title: "Suite", items: ["a"] },
+      file[1],
+    ]);
+    // A development build, a file without pending changes, a version already written: left as they are.
+    expect(stamp(file, { version: "dev", date: "", title: "" })).toBe(file);
+    expect(stamp(file.slice(1), release)).toEqual(file.slice(1));
+    expect(stamp(file, { ...release, version: "1.2.0" })).toBe(file);
   });
 
   it("lists versions newest first, dated, titled, with at least one line each", () => {

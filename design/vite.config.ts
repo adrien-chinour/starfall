@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite-plus";
+import { releaseDefine } from "../scripts/release.ts";
 
 const GOOGLE_FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,6 +20,7 @@ export default defineConfig(({ mode }) => {
     root: "design",
     base: "./",
     publicDir: false,
+    define: releaseDefine(),
     plugins: [
       {
         name: "starfall-design-target",

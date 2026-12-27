@@ -1,10 +1,11 @@
 name: deploy
 
-# Deploys production when a GitHub release is published.
+# Deploys production when a GitHub release is published. The release carries the version: its tag (vX.Y.Z), its
+# date and its name (« X.Y.Z · Titre ») become build variables of the Coolify app (GAME_VERSION, GAME_RELEASE_DATE,
+# GAME_RELEASE_TITLE, read by scripts/release.ts); the changelog's « À venir » section is shown under that version.
 # Coolify builds the head of main and knows nothing of tags: a release is deployed only when its commit is the head
-# of main and its tag is the game version (vX.Y.Z = src/data/version.ts = package.json). A prerelease is not deployed.
-# A release created by a workflow with github.token triggers nothing: publish it by hand
-# (gh release create vX.Y.Z --target main).
+# of main. A prerelease is not deployed. A release created by a workflow with github.token triggers nothing: publish
+# it by hand (gh release create vX.Y.Z --target main --title "X.Y.Z · Titre").
 on:
   release:
     types: [published]
@@ -20,6 +21,8 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      date: ${{ steps.version.outputs.date }}
+      title: ${{ steps.version.outputs.title }}
     steps:
       # On a release event the default checkout is the tagged commit: check out main to compare.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,25 +37,37 @@ jobs:
             echo "::error::Release refusée : son commit $GITHUB_SHA n'est pas la tête de main ($head), or Coolify déploie la tête de main. Rien n'est déployé. Supprimer la release et son tag, puis publier une release sur main (gh release create vX.Y.Z --target main)."
             exit 1
           fi
-      - name: Check the tag is the game version
+      - name: Check the tag is a version
         id: version
         env:
           TAG: ${{ github.event.release.tag_name }}
+          NAME: ${{ github.event.release.name }}
+          PUBLISHED: ${{ github.event.release.published_at }}
         run: |
           set -euo pipefail
-          game=$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' src/data/version.ts)
-          package=$(node -p 'require("./package.json").version')
-          if [ "$TAG" != "v$game" ] || [ "$package" != "$game" ]; then
-            echo "::error::Release refusée : tag '$TAG', version du jeu '$game', package.json '$package'. Attendu : tag v<version>, les trois identiques. Rien n'est déployé."
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release refusée : le tag '$TAG' n'est pas une version (attendu vX.Y.Z). Rien n'est déployé."
             exit 1
           fi
-          echo "version=$game" >> "$GITHUB_OUTPUT"
+          version=${TAG#v}
+          # The changelog's numbered entries must stay older than the release (the guide lists them newest first).
+          last=$(sed -n 's/^## \([0-9][0-9.]*\) · .*/\1/p' CHANGELOG.md | head -n 1)
+          if [ -n "$last" ] && [ "$(printf '%s\n%s\n' "$last" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+            echo "::error::Release refusée : $version n'est pas plus récente que la $last du journal des versions. Rien n'est déployé."
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "date=${PUBLISHED:0:10}"
+            echo "title=$NAME"
+          } >> "$GITHUB_OUTPUT"
 
   production:
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Secrets COOLIFY_URL and COOLIFY_TOKEN (deploy-only API token) live in this environment, open to v* tags only.
+    # Secrets COOLIFY_URL and COOLIFY_TOKEN live in this environment, open to v* tags only. The token needs the Coolify
+    # permissions « write » (the build variables) and « deploy ».
     environment:
       name: production
       url: https://starfall.chinour.fr
@@ -65,6 +80,24 @@ jobs:
       SITE: https://starfall.chinour.fr
       VERSION: ${{ needs.validate.outputs.version }}
     steps:
+      - name: Set the version as build variables of the Coolify app
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP: thjubtxkndmd68pfif9kc64m
+          DATE: ${{ needs.validate.outputs.date }}
+          TITLE: ${{ needs.validate.outputs.title }}
+        run: |
+          set -euo pipefail
+          # The bulk route creates the variables that do not exist yet and updates the others.
+          body=$(jq -n --arg v "$VERSION" --arg d "$DATE" --arg t "$TITLE" '{data: [
+            {key: "GAME_VERSION", value: $v},
+            {key: "GAME_RELEASE_DATE", value: $d},
+            {key: "GAME_RELEASE_TITLE", value: $t}
+          ] | map(. + {is_buildtime: true, is_runtime: false, is_literal: true, is_preview: false})}')
+          curl -fsS -X PATCH "$COOLIFY_URL/api/v1/applications/$APP/envs/bulk" \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" -H "Content-Type: application/json" --data "$body" > /dev/null
+          echo "Version $VERSION ($DATE, « $TITLE ») posée pour le build."
       - name: Start the Coolify deployment
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}

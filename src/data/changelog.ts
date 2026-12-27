@@ -1,4 +1,5 @@
 import raw from "../../CHANGELOG.md?raw";
+import { RELEASE, type GameRelease } from "./version.ts";
 
 /** One version of the changelog, or the pending changes merged since the last one (`version` null). */
 export interface Release {
@@ -36,7 +37,18 @@ export function parseChangelog(text: string): Release[] {
   return out;
 }
 
-export const RELEASES: readonly Release[] = parseChangelog(raw);
+/**
+ * The pending changes become the release the build is for: the file keeps `## À venir`, the version comes from the
+ * release (GAME_VERSION at build). Nothing changes for a development build, or when the file already has an entry for
+ * that version.
+ */
+export function stamp(releases: Release[], r: GameRelease): Release[] {
+  const [first, ...rest] = releases;
+  if (r.version === "dev" || first?.version !== null || releases.some((x) => x.version === r.version)) return releases;
+  return [{ ...first, version: r.version, date: r.date, title: r.title }, ...rest];
+}
+
+export const RELEASES: readonly Release[] = stamp(parseChangelog(raw), RELEASE);
 
 /** "2026-12-26" → "26 décembre 2026". */
 export const releaseDate = (iso: string): string => {

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite-plus";
-import { VERSION } from "./src/data/version.ts";
+import { gameRelease, releaseDefine } from "./scripts/release.ts";
 import { ICONS, iconPng } from "./src/pwa/icon.ts";
 
 /**
@@ -19,7 +19,10 @@ const installable = (): Plugin => ({
   },
   generateBundle() {
     for (const i of ICONS) this.emitFile({ type: "asset", fileName: i.file, source: iconPng(i.size, i.full) });
-    const sw = readFileSync(new URL("./src/pwa/sw.js", import.meta.url), "utf8").replace("__VERSION__", VERSION);
+    const sw = readFileSync(new URL("./src/pwa/sw.js", import.meta.url), "utf8").replace(
+      "__VERSION__",
+      gameRelease().version,
+    );
     this.emitFile({ type: "asset", fileName: "sw.js", source: sw });
   },
 });
@@ -27,6 +30,7 @@ const installable = (): Plugin => ({
 export default defineConfig({
   base: "./",
   plugins: [installable()],
+  define: releaseDefine(),
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   build: { chunkSizeWarningLimit: 1600, target: "es2022" },
   fmt: { ignorePatterns: ["design/**", "**/*.md"], printWidth: 120 },
@@ -35,5 +39,8 @@ export default defineConfig({
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
     options: { typeAware: true, typeCheck: true },
   },
-  test: { environment: "node", include: ["src/**/*.test.ts", "server/**/*.test.ts", "admin/src/**/*.test.ts"] },
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts", "server/**/*.test.ts", "admin/src/**/*.test.ts", "scripts/*.test.ts"],
+  },
 });

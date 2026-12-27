@@ -41,16 +41,21 @@ dans `data/`. Image de production : `docker build -t starfall .` puis
 
 - Chaque PR et chaque push sur `main` passent le workflow `ci` : `vp run qa`, `vp build`, `vp run design`, build de
   l'image Docker de production, lint du Dockerfile et des workflows.
-- La production se déploie à la publication d'une release GitHub (workflow `deploy`) : le tag doit être la version
-  du jeu (`v0.9.1` pour `src/data/version.ts` à `0.9.1`) et son commit la tête de `main`. Le workflow lance le
-  déploiement Coolify, attend que le site serve la version, puis vérifie santé, `/design/` et statistiques :
+- La production se déploie à la publication d'une release GitHub (workflow `deploy`), sans PR de version : la
+  release porte la version. Son tag `vX.Y.Z` (plus récent que la dernière entrée numérotée du journal des versions),
+  sa date et son nom (`X.Y.Z · <titre>`) deviennent les variables de build `GAME_VERSION`, `GAME_RELEASE_DATE` et
+  `GAME_RELEASE_TITLE` de l'application Coolify. Le build (`scripts/release.ts`) les inscrit dans le jeu, et le guide
+  montre la section `## À venir` de `CHANGELOG.md` sous ce numéro. Son commit doit être la tête de `main`. Le workflow
+  lance ensuite le déploiement Coolify, attend que le site serve la version, puis vérifie santé, `/design/` et
+  statistiques :
 
   ```sh
-  gh release create v0.9.1 --target main --title "0.9.1 · <titre>" --notes "<lignes du journal des versions>"
+  gh release create v0.14.0 --target main --title "0.14.0 · <titre>" --notes "<lignes de « À venir »>"
   ```
 
+- Hors release (`vp dev`, `vp build`, CI), la version vaut `dev`.
 - Secrets de l'environnement GitHub `production` (ouvert aux seuls tags `v*`) : `COOLIFY_URL` et `COOLIFY_TOKEN`,
-  jeton d'API Coolify limité au déploiement.
+  jeton d'API Coolify aux permissions « write » (variables de build) et « deploy ».
 - Si le workflow échoue : `gh run view <run> --log-failed`. Un build raté laisse l'ancien conteneur en service.
   Secours, sans Actions : `coolify deploy uuid thjubtxkndmd68pfif9kc64m` (CLI Coolify), qui construit la tête de
   `main`.

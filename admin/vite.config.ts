@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
+import { releaseDefine } from "../scripts/release.ts";
 
 /** Local game server that `vp dev admin` asks for the data and the fonts (`node server/main.ts` with ADMIN_*). */
 const server = process.env.ADMIN_API ?? "http://localhost:3000";
@@ -15,6 +16,7 @@ export default defineConfig({
   base: "/admin/",
   publicDir: false,
   plugins: [tailwindcss()],
+  define: releaseDefine(),
   oxc: { jsx: { runtime: "automatic", importSource: "react" } },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { proxy: { "/admin/api": server, "/fonts": server, "/favicon.svg": server } },
