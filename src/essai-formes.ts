@@ -20,6 +20,14 @@ const flame = flameTexture();
   m.traverse((c) => { if (c.name === "flame" && c instanceof Mesh) { const q = c.userData.r; c.scale.set(q * 4, 1, q * 1.6); } });
   if (view === "jeu") { m.rotation.y = Math.PI / 2; const D = 285; cam.position.set(0, D * Math.cos(0.42), D * Math.sin(0.42) + 4); cam.lookAt(0, 0, 4); }
   else { m.rotation.y = -0.55; cam.position.set(20, 105, 215); cam.lookAt(-2, 0, 0); }
+  if (view === "flotte") {
+    r.setSize(1500, 640); comp.setSize(1500, 640); cam.aspect = 1500 / 640; cam.updateProjectionMatrix();
+    cam.position.set(0, 250, 112); cam.lookAt(0, 0, 2); m.rotation.y = Math.PI / 2; m.position.x = 95;
+    const mates = [["bastion", -170], ["heron", -60]] as const;
+    const g = mates.map(([i, x]) => { const o = buildForm(i, flame); o.rotation.y = Math.PI / 2; o.position.x = x; o.traverse((c) => { if (c.name === "flame") { const q = c.userData.r; c.scale.set(q * 4, 1, q * 1.6); } }); scene.add(o); return o; });
+    scene.add(m); comp.render(); comp.render(); scene.remove(m, ...g);
+    return r.domElement.toDataURL("image/jpeg", 0.9);
+  }
   scene.add(m); comp.render(); comp.render(); scene.remove(m);
   return r.domElement.toDataURL("image/jpeg", 0.9);
 };

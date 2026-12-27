@@ -1748,17 +1748,94 @@ Object.assign(FORMS, {
   },
 });
 
+interface Mass { c: number; R: number; tip: number; hook: P; belly: number; notch?: number }
+
+/** Turret places of the massive axes, ship units: set back from the bow. */
+const MASS_GUNS = [17, -3, -23, -41];
+
+/** Battle axe in one piece: the blade is the bow of the hull, waist and engine castle follow without a gap. */
+function mass(k: Kit, o: Mass): number {
+  // Edge of the blade between two half-widths, set back by `d`.
+  const edge = (y0: number, y1: number, d: number, n = 16): P[] =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      const y = y0 + ((y1 - y0) * i) / n;
+      return [o.c + Math.sqrt((o.R - d) ** 2 - y * y), y];
+    });
+  const n = o.notch ?? 0;
+  const [hx, hy] = o.hook;
+  // Underside of the blade: from the tip of the horn, a hollow curve back to the waist.
+  const under = (d: number): P[] =>
+    Array.from({ length: 11 }, (_, i) => {
+      const t = i / 10;
+      const u = 1 - t;
+      const [ax, ay] = [hx + d * 1.6, hy - d * 1.2];
+      return [u * u * ax + 2 * u * t * (o.belly + d * 0.6) + t * t * -8, u * u * ay + 2 * u * t * 29 + t * t * (25 - d)];
+    });
+  const start = (d: number): P[] => (n ? [[26, 0], [26, n + d * 0.3]] : []);
+  // Cutting edge: a thin low plate that runs ahead of everything.
+  k.slab(sym([...start(0), ...edge(n, o.tip, 0), ...under(0), [-8, 0]]), 4, 2.6, "metal", 0.4);
+  // Hull: blade, waist, castle.
+  const body = (d: number): P[] => [...start(d), ...edge(n ? n + d * 0.3 : 0, o.tip - d * 1.1, 3.5 + d), ...under(2.2 + d), [-24, 25 - d], [-33, 34 - d], [-48 + d * 0.3, 35 - d], [-56 + d, 27 - d], [-56 + d, 0]];
+  k.slab(sym(body(0)), 0, 9.5, "dark", 1.2);
+  k.slab(sym(body(5)), 10, 3, "hull", 1);
+  // Light in the groove between edge and armour.
+  const g = [...edge(Math.max(n + 3, 5), o.tip - 3, 1.4), ...edge(Math.max(n + 3, 5), o.tip - 3, 2.3).reverse()];
+  k.pair(g, 6.8, 0.8, "glow", 0);
+  // Cheeks of the blade: two heavy plates each side, a dark seam between.
+  const plate = (y0: number, y1: number, d0: number, d1: number): P[] => [...edge(y0, y1, d0, 8), ...edge(y0, y1, d1, 8).reverse()];
+  const w = o.tip - 9;
+  k.pair(plate(12, w * 0.62, 11, 25), 14, 2.4, "hull", 0.8);
+  k.pair(plate(w * 0.62 + 2.4, w, 11, 21), 14, 1.6, "accent", 0.6);
+  // Superstructure: a long citadel for the turrets, stepped, and side casemates.
+  k.slab(sym([[32, 0], [27, 8.5], [6, 11], [-46, 11], [-51, 6], [-51, 0]]), 13, 5, "dark", 1);
+  k.slab(sym([[27, 0], [24, 6.6], [4, 8.6], [-45, 8.6], [-48, 0]]), 18.6, 1.6, "hull", 0.7);
+  k.pair([[2, 13], [-2, 20], [-20, 20.5], [-24, 13]], 13.6, 3.4, "hull", 0.8);
+  k.pair([[-27, 13.5], [-34, 27.5], [-46, 28.5], [-51, 22], [-51, 13.5]], 13.6, 4.4, "hull", 1);
+  k.pair([[-33, 16], [-37, 24.5], [-45, 25], [-48, 21], [-48, 16]], 19.2, 1.2, "accent", 0.4);
+  for (const s of [-1, 1]) {
+    k.box(-44, 20, s * 12, 0.9, 14.6, 0.9, "glow");
+    for (let i = 0; i < 3; i++) {
+      k.box(-19 + i * 7, -14.6 + i * 7, s * 21.4, 2.6, 9.6, 3.4, "metal");
+      k.tube(-15 + i * 7, -7 + i * 7, s * 22.6, 11.6, 0.8, "metal", 8);
+    }
+    for (const [y, r] of [[5.6, 5.2], [16.2, 5], [26, 4.2]]) k.engine(-67 + y / 5, -52, s * y, 6, r);
+  }
+  // Bridge tower, off the axis.
+  k.slab([[-22, 12], [-25, 18.6], [-35, 18.6], [-37, 12]], 18, 6.5, "dark", 0.8);
+  k.box(-23.8, -21.2, 15.2, 5.4, 21, 2.2, "glass");
+  return 20.4;
+}
+
+Object.assign(FORMS, {
+  /** War axe: a wide, nearly straight edge, horns hooked back. */
+  guerre: (k: Kit) => mass(k, { c: -20, R: 74, tip: 51, hook: [2, 57], belly: 24 }),
+  /** Heavy crescent: the round blade of the first sketch, now solid. */
+  croissant: (k: Kit) => mass(k, { c: 3, R: 51, tip: 48, hook: [-12, 50], belly: 23 }),
+  /** Siege axe: the war axe, its bow open on a cannon sunk between the two halves. */
+  siege(k: Kit) {
+    const z = mass(k, { c: -46, R: 100, tip: 47, hook: [16, 58], belly: 22, notch: 8.5 });
+    k.tube(22, 47, 0, 6.6, 4.2, "dark", 16);
+    for (const x of [31, 37, 43]) k.tube(x, x + 2.6, 0, 6.6, 5.2, "metal", 16);
+    k.tube(46.6, 47.4, 0, 6.6, 3.2, "glow", 16);
+    for (const s of [-1, 1]) k.box(29, 50, s * 6.6, 0.8, 11, 1, "glow");
+    return z;
+  },
+});
+const MASSIVE = ["guerre", "croissant", "siege"];
+
 export function buildForm(id: string, flameTex: Texture): Object3D {
   if (id === "actuel") return buildLeviathan(flameTex, false).root;
+  if (id === "bastion" || id === "heron") return buildPlayer(flameTex, id).root;
   const mats = playerMats(false);
   const flame = flameMaterial(flameTex, 0x6fd0ff);
   const k = new Kit();
   const z = FORMS[id](k);
   const scale = shipClass("leviathan").length / 100;
   const root = k.build(mats, flame, scale);
-  for (const g of shipClass("leviathan").guns) {
-    const t = playerTurret(mats, flame, 1.15);
-    t.position.set(g / scale, z, 0);
+  const big = MASSIVE.includes(id);
+  for (const x of big ? MASS_GUNS : shipClass("leviathan").guns.map((g) => g / scale)) {
+    const t = playerTurret(mats, flame, big ? 1.35 : 1.15);
+    t.position.set(x, z, 0);
     root.add(t);
   }
   return root;
