@@ -4,7 +4,12 @@ Action-RPG spatial solo dans le navigateur : on pilote un vaisseau en vue de des
 station de départ, contre des ennemis de plus en plus dangereux. Rendu en 3D vue de haut (Three.js), jouable à la
 souris, au doigt ou à la manette.
 
-État : **version 0.9**. La quête complète en cinq chapitres (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre,
+[![Starfall en vol : Champ de débris, Nébuleuse Cendre, Frontière, Abysse et drones d'escorte](https://raw.githubusercontent.com/adrien-chinour/starfall/captures/teaser/extrait.webp)](https://raw.githubusercontent.com/adrien-chinour/starfall/captures/teaser/starfall-teaser-1080p.mp4)
+
+**Teaser** (50 s, avec le son) : [1080p, 26 Mo](https://raw.githubusercontent.com/adrien-chinour/starfall/captures/teaser/starfall-teaser-1080p.mp4) · [720p, 11 Mo](https://raw.githubusercontent.com/adrien-chinour/starfall/captures/teaser/starfall-teaser-720p.mp4).
+L'extrait ci-dessus, sans le son, en reprend 11 s.
+
+État : **version 0.12**. La quête complète en cinq chapitres (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre,
 Frontière, Abysse), contrats de station, journalières, élites nommés, boss errants, incidents en vol, exploration par sondes et sites cachés du jour, minage, Atelier et consommables de combat, grades de Cadet à Contre-amiral, commandes tactiques, boost, saut quantique, rayon de
 récupération, drone de récolte hors ligne, cinq stations dont la cité Lumen et la Citadelle avec leur chantier naval
 (Moucheron, Faucon, Bastion, Héron, Léviathan) et leur équipementier, carte du système.
