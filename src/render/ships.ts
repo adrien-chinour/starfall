@@ -1515,6 +1515,7 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
 }
 
 type P = [number, number];
+const TAU2 = Math.PI * 2;
 const cap = (k: Kit, x0: number, x1: number, y: number, w: number, z: number, h: number, mat: "hull" | "dark" | "accent", c = 3) =>
   k.slab([[x1, y - w / 2 + c], [x1, y + w / 2 - c], [x1 - c, y + w / 2], [x0 + c, y + w / 2], [x0, y + w / 2 - c], [x0, y - w / 2 + c], [x0 + c, y - w / 2], [x1 - c, y - w / 2]] as P[], z, h, mat, 0.8);
 
@@ -1622,6 +1623,130 @@ const FORMS: Record<string, (k: Kit) => number> = {
     return 12.5;
   },
 };
+
+/** Crescent between two circles centred on the axis: outer (c1, R), inner (c2, r). `half` keeps one side only. */
+function crescent(c1: number, R: number, c2: number, r: number, o: { half?: 1 | -1; from?: number; teeth?: number } = {}): P[] {
+  const x0 = (R * R - r * r - (c1 * c1 - c2 * c2)) / (2 * (c2 - c1));
+  const y0 = Math.sqrt(Math.max(0, R * R - (x0 - c1) ** 2));
+  const t1 = Math.atan2(y0, x0 - c1);
+  const t2 = Math.atan2(y0, x0 - c2);
+  const n = 48;
+  const at = (c: number, q: number, t: number): P => [c + q * Math.cos(t), q * Math.sin(t)];
+  const lo = o.half ? (o.from ?? 0) : -1;
+  const out: P[] = [];
+  const inn: P[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = lo + ((1 - lo) * i) / n;
+    const v = Math.abs(u);
+    // Saw teeth: the edge drops, then climbs back, leaving the tips and the brow smooth.
+    const saw = o.teeth && v > 0.22 && v < 0.72 ? ((v * 7) % 1) * o.teeth : 0;
+    out.push(at(c1, R - saw, u * t1));
+    inn.push(at(c2, r, u * t2));
+  }
+  const all = [...out, ...inn.reverse()];
+  return o.half === -1 ? all.map(([x, y]) => [x, -y]) : all;
+}
+
+/** What every axe shares: a heavy armoured haft, its lights, and the engine block. */
+function haft(k: Kit, nose = 38, block = true): number {
+  k.slab(sym([[nose, 0], [nose - 2, 11], [22, 9.5], [-42, 9.5], [-46, 0]]), 0, 9, "dark", 1);
+  k.slab(sym([[nose - 1, 0], [nose - 4, 6.4], [-42, 6], [-44, 0]]), 9, 3, "hull", 0.8);
+  // Shoulder plates, overlapping like scales: the haft reads as armour, not as a tube.
+  for (let i = 0; i < 4; i++) {
+    const x = 16 - i * 11.5;
+    k.pair([[x, 7], [x - 1, 13.5], [x - 9, 16], [x - 12, 14.5], [x - 10, 7]], 2 + (i % 2) * 0.6, 6.4, i % 2 ? "accent" : "hull", 0.7);
+  }
+  for (const s of [-1, 1]) k.box(-38, 22, s * 6.9, 0.9, 11.6, 0.8, "glow");
+  if (block) {
+    k.slab(sym([[-28, 0], [-31, 14], [-39, 25], [-50, 25], [-55, 18], [-56, 0]]), 1, 10, "hull", 1.2);
+    k.pair([[-35, 12], [-41, 21.5], [-49, 21.5], [-52, 16], [-52, 11]], 11.8, 1.2, "accent", 0.4);
+    k.pair([[-33, 15.6], [-40, 25.6], [-41, 24.6], [-34.5, 15]], 6, 1.2, "glow", 0);
+    for (const s of [-1, 1]) for (const y of [4.8, 12.4, 19.8]) k.engine(-65 + y / 5, -50, s * y, 5.4, 4);
+  }
+  return 12.5;
+}
+
+const guns = (k: Kit, list: readonly P[], z = 9.6) => {
+  for (const [x, y] of list)
+    for (const s of [-1, 1]) {
+      k.box(x - 6, x + 5, s * y, 5, z - 1.4, 3, "dark");
+      for (const d of [-1.2, 1.2]) k.tube(x + 4, x + 19, s * y + d, z + 0.4, 0.8, "metal", 8);
+    }
+};
+
+Object.assign(FORMS, {
+  /** Reaper: long horns swept far back, a saw-toothed edge heated along its whole length. */
+  faucheuse(k: Kit) {
+    k.slab(crescent(2, 50, -9, 44.5, { teeth: 6.5 }), 1, 6.6, "hull", 0.6);
+    k.slab(crescent(0, 41.5, -8, 42.5), 8.4, 2.4, "dark", 0.7);
+    k.pair(arcBand(0, 41.8, 42.8, 6, 98, 30), 8.2, 1.4, "glow", 0);
+    k.pair([[31, 14], [28, 19], [6, 13], [6, 8]], 2, 5, "metal", 0.5);
+    guns(k, [[24, 24]], 11);
+    return haft(k);
+  },
+  /** Labrys: a second blade at the stern, facing the other way; the engines burn through it. */
+  labrys(k: Kit) {
+    k.slab(crescent(4, 47, -13, 48), 1, 7.4, "hull", 1);
+    k.slab(crescent(4, 42.5, -7, 45.5), 9, 1.2, "dark", 0.4);
+    k.pair(arcBand(4.8, 47.2, 48, 4, 82, 30), 4, 1.4, "glow", 0);
+    const back = (q: P[]): P[] => q.map(([x, y]): P => [-23 - x * 0.7, y * 0.74]).reverse();
+    k.slab(back(crescent(4, 47, -13, 48)), 1, 7.4, "hull", 1);
+    k.slab(back(crescent(4, 42.5, -7, 45.5)), 9, 1.2, "accent", 0.4);
+    guns(k, [[22, 25]], 10);
+    for (const s of [-1, 1]) for (const [x, y] of [[-56, 5], [-54, 13.4], [-49, 21.6]]) k.engine(x - 9, x + 5, s * y, 5, 4);
+    return haft(k, 38, false);
+  },
+  /** Split blade: two half-moons held apart, a siege cannon fires through the gap. */
+  fendue(k: Kit) {
+    for (const h of [1, -1] as const) {
+      const off = (q: P[]): P[] => q.map(([x, y]): P => [x, y + h * 3]);
+      k.slab(off(crescent(3, 47, -12, 47, { half: h, from: 0.09 })), 0.6, 8.4, "hull", 1);
+      k.slab(off(crescent(3, 42.5, -7, 45, { half: h, from: 0.2 })), 9.8, 1.4, "dark", 0.4);
+      const edge = arcBand(3.6, 47.2, 48, 12, 84, 26);
+      k.slab(off(h > 0 ? edge.map(([x, y]): P => [x, y]) : edge.map(([x, y]): P => [x, -y]).reverse()), 4, 1.4, "glow", 0);
+      k.slab([[33, h * 7], [48, h * 7.4], [48, h * 8.6], [33, h * 8.4]], 9.4, 2, "glow", 0);
+      // Clamps that hold each half to the haft.
+      for (const x of [28, 17]) k.slab([[x, h * 6], [x + 4, h * 6], [x + 6, h * 24], [x + 1, h * 24]], 3, 4, "metal", 0.4);
+    }
+    k.tube(34, 64, 0, 5, 3.6, "dark", 14);
+    for (const x of [42, 49, 56]) k.tube(x, x + 2.4, 0, 5, 4.8, "metal", 14);
+    k.tube(63, 66, 0, 5, 4.6, "metal", 14);
+    k.tube(65.6, 66.4, 0, 5, 3, "glow", 14);
+    return haft(k, 40);
+  },
+  /** Eclipse: the horns close around a ring of light, the reactor laid bare in the middle of the blade. */
+  eclipse(k: Kit) {
+    k.slab(crescent(5, 46, 0, 41.5), 1, 7.6, "hull", 1);
+    k.slab(crescent(4.6, 43, 1.4, 42.4), 9.2, 1, "dark", 0.3);
+    k.ring(3, 0, 5, 31, 0.6, "glow", 72);
+    k.ring(3, 0, 4.4, 27.6, 1.7, "metal", 64);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU2 + TAU2 / 12;
+      const [c, d] = [Math.cos(a), Math.sin(a)];
+      if (Math.abs(d) > 0.3) k.slab([[3 + c * 12 - d * 2, d * 12 + c * 2], [3 + c * 41 - d * 1.2, d * 41 + c * 1.2], [3 + c * 41 + d * 1.2, d * 41 - c * 1.2], [3 + c * 12 + d * 2, d * 12 - c * 2]], 2.6, 2.6, "accent", 0.4);
+    }
+    guns(k, [[30, 21]], 11);
+    return haft(k, 40);
+  },
+  /** Halberd: one enormous blade to port, a hooked beak to starboard, a spear point ahead. */
+  hallebarde(k: Kit) {
+    const q = (a: P, b: P, c: P, n = 12): P[] => Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n, u = 1 - t;
+      return [u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]];
+    });
+    const blade = (g: number): P[] => [...q([28, -6], [30, -26], [48 - g, -44 + g]), ...q([48 - g, -44 + g], [14, -72 + g * 2], [-30 + g, -46 + g]), ...q([-30 + g, -46 + g], [-6, -28], [-6, -6])];
+    k.slab(blade(0), 1, 7, "hull", 1);
+    k.slab(blade(5), 8.8, 1.2, "dark", 0.4);
+    k.slab([...q([45.5, -46.4], [14, -73.8], [-27.5, -48.4]), ...q([-27.5, -46.8], [14, -72], [45.5, -44.8])], 4, 1.4, "glow", 0);
+    for (let i = 0; i < 6; i++) k.box(-14 + i * 9, -9 + i * 9, -48 - Math.sin((i + 0.6) / 2) * 5, 1, 10, 0.8, "glow");
+    k.slab([...q([30, 7], [28, 20], [2, 41]), ...q([-3, 40], [8, 24], [6, 7])], 1, 6.4, "hull", 0.9);
+    k.slab([...q([26, 10], [23, 21], [6, 35]), ...q([5, 33], [13, 21], [12, 10])], 8, 1.2, "accent", 0.3);
+    k.slab(sym([[68, 0], [50, 5.6], [36, 8], [30, 0]]), 2, 8, "hull", 0.9);
+    k.box(38, 60, 0, 1.2, 10.6, 1, "glow");
+    for (const y of [-22, -30]) { k.box(4, 16, y, 5, 9.6, 3, "dark"); k.tube(14, 36, y, 11.4, 1.2, "metal", 8); }
+    return haft(k, 38);
+  },
+});
 
 export function buildForm(id: string, flameTex: Texture): Object3D {
   if (id === "actuel") return buildLeviathan(flameTex, false).root;
