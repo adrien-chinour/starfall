@@ -560,7 +560,7 @@ function buildBastion(flameTex: Texture, gold: boolean): ShipModel {
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("bastion").guns.map((g) => {
     const t = playerTurret(mats, flame, 1.35);
-    t.position.set(g / scale, 13, 0);
+    t.position.set(g.x / scale, 13, 0);
     root.add(t);
     return t;
   });
@@ -713,7 +713,7 @@ function buildHeron(flameTex: Texture, gold: boolean): ShipModel {
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("heron").guns.map((g) => {
     const t = playerTurret(mats, flame, 1.05);
-    t.position.set(g / scale, 11.5, 0);
+    t.position.set(g.x / scale, 11.5, 0);
     root.add(t);
     return t;
   });
@@ -721,181 +721,359 @@ function buildHeron(flameTex: Texture, gold: boolean): ShipModel {
 }
 
 /**
- * Léviathan, battleship: a deep-sea beast. A hammerhead prow, a spine of vertebrae carrying four turrets, a carapace
- * of armoured ribs swept back on each side with the reactor's light showing in the gaps, and a tail fluke. Six engines.
+ * Battleship: two long armed prows side by side on one broad stern, struts across the slot between them, the command
+ * castle at its root, flared armoured skirts over six engines. The armour is cut in separate plates over a dark frame:
+ * the notches between them carry the silhouette. Two turrets per prow.
  */
 function buildLeviathan(flameTex: Texture, gold: boolean): ShipModel {
   const mats = playerMats(gold);
+  const scale = shipClass("leviathan").length / 100;
+  const mounts = shipClass("leviathan")
+    .guns.filter((g) => g.y > 0)
+    .map((g) => [g.x / scale, g.y / scale]);
   const k = new Kit();
-  // Belly, under the ribs, and its furnace light: seen only through the gaps.
+  // Dark frame: the two prows, and the stern that joins them.
+  k.pair(
+    [
+      [62, 13],
+      [60, 19],
+      [44, 23],
+      [6, 24],
+      [-20, 26],
+      [-26, 10],
+      [-10, 9],
+      [20, 9.5],
+      [52, 10],
+    ],
+    0,
+    9,
+    "dark",
+    1,
+  );
   k.slab(
     sym([
-      [40, 0],
-      [34, 12],
-      [6, 20],
-      [-24, 17],
-      [-46, 8],
+      [4, 0],
+      [1, 9],
+      [-10, 15],
+      [-30, 18],
+      [-52, 18],
+      [-54, 8],
       [-50, 0],
     ]),
     0,
-    4,
+    11,
     "dark",
-    1,
+    1.2,
+  );
+  // Armour of a prow, from the tip back: beak, collar, shoulder, flank.
+  k.pair(
+    [
+      [71, 15],
+      [69, 18.6],
+      [56, 24.6],
+      [52, 23],
+      [52, 12.4],
+      [60, 11],
+    ],
+    2,
+    9.6,
+    "hull",
+    1.1,
   );
   k.pair(
     [
-      [28, 9],
-      [26, 11],
-      [4, 16.5],
-      [-26, 13],
-      [-26, 11],
-      [4, 14],
+      [49.5, 11.4],
+      [49.5, 25],
+      [41, 27.6],
+      [36, 24],
+      [36, 11],
     ],
-    4.8,
-    0.5,
-    "glow",
-    0,
+    2,
+    10.6,
+    "hull",
+    1.1,
   );
-  // Hammerhead: a wide swept bar, its armoured brow, an eye and two guns at each end.
-  k.slab(
-    sym([
-      [51, 0],
-      [53, 10],
-      [49, 24],
-      [42, 32],
-      [36, 31],
-      [38, 20],
-      [34, 9],
-      [30, 0],
-    ]),
+  k.pair(
+    [
+      [33.5, 11],
+      [33.5, 25],
+      [20, 27.5],
+      [16, 23],
+      [11, 23],
+      [9, 11],
+    ],
+    2,
+    10,
+    "hull",
+    1.1,
+  );
+  k.pair(
+    [
+      [6.6, 10.5],
+      [7.6, 25],
+      [-4, 27],
+      [-17, 32],
+      [-22, 27],
+      [-15, 14],
+    ],
+    2,
+    11,
+    "hull",
+    1.1,
+  );
+  // Second layer, painted.
+  k.pair(
+    [
+      [66.5, 15.4],
+      [65.4, 17.4],
+      [56.6, 21.6],
+      [55, 20.4],
+      [55, 14.4],
+      [60, 13.4],
+    ],
+    12.6,
+    1.3,
+    "accent",
+    0.5,
+  );
+  k.pair(
+    [
+      [47, 21.6],
+      [46.4, 24],
+      [41, 25.6],
+      [39, 23.6],
+      [39, 21.6],
+    ],
+    13.8,
+    1.2,
+    "accent",
+    0.4,
+  );
+  // Stern skirts, flared, and the machinery left bare between them and the core.
+  k.pair(
+    [
+      [-23, 19],
+      [-27, 30],
+      [-45, 38],
+      [-55, 36],
+      [-55, 24],
+      [-36, 18],
+    ],
     1,
-    8,
+    12,
     "hull",
     1.2,
   );
-  k.slab(
-    sym([
-      [47.5, 0],
-      [49.5, 10],
-      [46, 22],
-      [42.5, 21],
-      [43.5, 10],
-      [40, 0],
-    ]),
-    10.4,
+  k.pair(
+    [
+      [-29.5, 23],
+      [-31, 28.6],
+      [-37, 31.4],
+      [-37, 22.6],
+    ],
+    13.6,
     1.6,
-    "dark",
+    "accent",
     0.5,
   );
-  // Ribs: curved blades from the spine, swept back; the longest amidships.
-  const reach = [27, 34, 37, 35, 29, 21];
-  reach.forEach((tip, i) => {
-    const x = 27 - i * 11.5;
-    const back = 9 + i * 1.6;
-    const edge = (x0: number, y0: number, x1: number, y1: number, bulge: number, n = 7): P2[] =>
-      Array.from({ length: n + 1 }, (_, j) => {
-        const t = j / n;
-        const u = 1 - t;
-        // Quadratic curve: leaves the spine square, then bends toward the stern.
-        return [u * u * x0 + 2 * u * t * (x0 + bulge) + t * t * x1, u * u * y0 + 2 * u * t * (y1 * 0.72) + t * t * y1];
-      });
-    const lead = edge(x + 4.4, 5, x - back, tip, 2.5);
-    const trail = edge(x - 4.4, 5, x - back - 3, tip - 2.2, 1.5).reverse();
-    k.pair([...lead, ...trail], 4 + (i % 2) * 0.5, 4.4, i % 2 ? "accent" : "hull", 0.7);
-    for (const s of [-1, 1]) k.ball(x - back - 1.4, s * (tip - 1.6), 7.4, 1, i % 3 === 0 ? "glow" : "metal");
-  });
-  // Spine: a keel and its vertebrae, the turrets sit between them.
+  // Slot: two trusses, their cross-braces, and a spine of conduits on the castle side.
   k.slab(
     sym([
-      [36, 0],
-      [34, 6],
-      [-44, 6.4],
-      [-54, 3.6],
-      [-54, 0],
+      [43, 0],
+      [45.5, 11.4],
+      [35.5, 11.4],
+      [38, 0],
     ]),
-    4,
-    7,
-    "dark",
-    0.8,
-  );
-  for (let i = 0; i < 7; i++) {
-    const x = 34 - i * 13.6;
-    k.slab(
-      sym([
-        [x + 2.6, 0],
-        [x, 8.4],
-        [x - 5, 9.4],
-        [x - 2.4, 0],
-      ]),
-      9.6,
-      3.2,
-      "hull",
-      0.6,
-    );
-  }
-  // Fluke: two swept tail fins, with an engine under each and one on its tip.
-  k.pair(
-    [
-      [-38, 5],
-      [-46, 16],
-      [-60, 30],
-      [-65, 29],
-      [-57, 14],
-      [-55, 4],
-    ],
-    3,
-    3.6,
-    "hull",
-    0.8,
-  );
-  k.pair(
-    [
-      [-46, 13.5],
-      [-59, 27.5],
-      [-61.5, 27],
-      [-51, 13],
-    ],
-    7.2,
-    0.7,
-    "accent",
-    0.3,
-  );
-  for (const s of [-1, 1]) {
-    k.ball(43, s * 29, 9, 2.6, "metal", 0.7);
-    k.ball(44.4, s * 29, 9.8, 1.5, "glow", 0.8);
-    for (const y of [14, 20]) {
-      k.tube(44, 53, s * y, 5, 2, "dark", 10);
-      k.tube(52, 60, s * y, 5, 1.1, "metal", 8);
-    }
-    k.box(-42, 32, s * 5.6, 0.9, 11, 0.7, "glow");
-    k.engine(-64, -50, s * 4.6, 6, 4.6);
-    k.engine(-61, -47, s * 13.6, 3.6, 3.8);
-    k.engine(-66, -56, s * 23.6, 4, 2.8);
-  }
-  k.slab(
-    sym([
-      [44, 0],
-      [42, 4],
-      [36, 5],
-      [34.5, 0],
-    ]),
-    12,
-    2.2,
-    "glass",
+    2,
+    5,
+    "metal",
     0.6,
   );
-  k.ball(39, -32, 5, 1.4, "red");
-  k.ball(39, 32, 5, 1.4, "green");
+  k.slab(
+    sym([
+      [18, 0],
+      [20.5, 11],
+      [10.5, 11],
+      [13, 0],
+    ]),
+    2,
+    5,
+    "metal",
+    0.6,
+  );
+  for (const x of [40.5, 15.5]) {
+    k.box(x - 2.4, x + 2.4, 0, 9, 7.6, 1.6, "metal");
+    k.box(x - 0.4, x + 0.4, 0, 6.4, 9.2, 0.7, "glow");
+  }
+  // Command castle: stepped deck, dome, bridge tower with its visor and its masts.
+  k.slab(
+    sym([
+      [4, 0],
+      [1, 6.4],
+      [-8, 10.4],
+      [-24, 11.4],
+      [-34, 7.4],
+      [-36, 0],
+    ]),
+    11,
+    4,
+    "hull",
+    1,
+  );
+  k.ball(-7, 0, 14.6, 7.4, "hull", 0.6);
+  k.ring(-7, 0, 15.6, 7.3, 0.4, "glow", 40);
+  k.slab(
+    sym([
+      [-13, 0],
+      [-15, 6.4],
+      [-27, 7],
+      [-31, 0],
+    ]),
+    15,
+    5,
+    "dark",
+    0.9,
+  );
+  k.slab(
+    sym([
+      [-15.6, 0],
+      [-17, 4.6],
+      [-25, 5],
+      [-28, 0],
+    ]),
+    20.4,
+    2.2,
+    "hull",
+    0.6,
+  );
+  k.box(-14.6, -12.8, 0, 8.4, 17, 1.8, "glass");
+  k.box(-19, -16.2, 0, 5, 22.6, 1.4, "glass");
+  k.post(-23, 2.6, 23, 8, 0.45, "metal", 6);
+  k.post(-25, -2.6, 23, 5.4, 0.45, "metal", 6);
+  k.ball(-23, 2.6, 31.2, 0.7, "glow");
+  k.box(-23.4, -22.6, 2.6, 4.4, 28, 0.5, "metal");
+  // Reactor deck behind the tower: a grille over the heat.
+  k.slab(
+    sym([
+      [-37, 0],
+      [-38, 6.4],
+      [-49, 7.4],
+      [-51, 0],
+    ]),
+    11,
+    2.4,
+    "metal",
+    0.6,
+  );
+  for (let i = 0; i < 5; i++) {
+    k.box(-40 - i * 2.2, -39 - i * 2.2, 0, 9.4, 13.6, 0.5, "glow");
+    k.box(-41.1 - i * 2.2, -40.3 - i * 2.2, 0, 11, 13.4, 1.4, "dark");
+  }
+  for (const s of [-1, 1]) {
+    // Prow guns: a long pair out of the slot side, and a short one under the beak.
+    for (const d of [0, 2.4]) {
+      k.tube(46, 66 - d * 1.6, s * (10 - d * 0.2), 4.4 + d, 0.85, "metal", 8);
+      k.tube(64.6 - d * 1.6, 67 - d * 1.6, s * (10 - d * 0.2), 4.4 + d, 1.2, "dark", 8);
+    }
+    k.box(44, 53, s * 10, 2.6, 3, 5.6, "dark");
+    k.box(66, 70.4, s * 16.2, 1, 5.4, 1, "glow");
+    // Vents of the collar.
+    for (let i = 0; i < 4; i++) k.box(40 + i * 1.9, 41 + i * 1.9, s * 14.6, 4.6, 13.8, 0.7, "dark");
+    // Point defence on the outer flank.
+    for (const [x, y] of [
+      [43, 28.4],
+      [22, 28.4],
+      [-2, 28.4],
+    ]) {
+      k.post(x, s * y, 3, 7, 3.6, "dark", 14, 3);
+      k.ball(x, s * y, 10, 2.5, "hull", 0.7);
+      for (const d of [-0.7, 0.7]) k.tube(x + 1.6, x + 8, s * y + d, 10.6, 0.4, "metal", 6);
+    }
+    // Turret barbettes, ringed with light.
+    for (const [x, y] of mounts) {
+      k.post(x, s * y, 9, 5, 7.4, "dark", 28, 6.6);
+      k.ring(x, s * y, 13.8, 6.4, 0.42, "glow", 36);
+    }
+    // Missile silos on the flank plate.
+    k.slab(
+      [
+        [-6.6, s * 23.4],
+        [-8.6, s * 27.6],
+        [-17, s * 30.4],
+        [-19.6, s * 27],
+        [-15, s * 20],
+      ],
+      13.4,
+      1.4,
+      "metal",
+      0.4,
+    );
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++)
+        k.post(-10 - i * 2.9 - j * 0.7, s * (23.6 + i * 0.9 + j * 3), 15, 0.7, 1.05, "accent", 10);
+    // Pipes along the inner wall of the slot, and between the skirts and the core.
+    k.tube(8, 36, s * 9.4, 7.8, 0.55, "metal", 6);
+    k.tube(8, 36, s * 9.2, 5.8, 0.4, "glow", 6);
+    for (const x of [14, 22, 30]) k.box(x, x + 1, s * 9.6, 1.4, 4.8, 4, "dark");
+    for (let i = 0; i < 3; i++) k.tube(-50, -30 + i * 2, s * (13.4 + i * 2.4), 11.8, 1.1, "metal", 8);
+    for (const x of [-36, -44]) k.box(x, x + 1.4, s * 15.8, 8, 11.6, 1.8, "dark");
+    // Radiator fins on the skirts, heat between them.
+    k.slab(
+      [
+        [-39.5, s * 24],
+        [-39.5, s * 33],
+        [-45, s * 35],
+        [-52, s * 33.4],
+        [-52, s * 25.6],
+      ],
+      13.4,
+      0.7,
+      "dark",
+      0.3,
+    );
+    for (let i = 0; i < 6; i++) k.box(-51 + i * 2, -50.3 + i * 2, s * 29, 6.8, 14, 1.8, "metal");
+    k.slab(
+      [
+        [-26, s * 30.6],
+        [-44, s * 38.4],
+        [-44, s * 39.2],
+        [-26, s * 31.4],
+      ],
+      6,
+      1.4,
+      "glow",
+      0,
+    );
+    // Lit portholes: castle, inner wall, outer flank.
+    for (let i = 0; i < 6; i++)
+      k.box(-23 + i * 2.6, -22 + i * 2.6, s * (11.9 - Math.max(0, i - 3) * 0.7), 0.7, 13, 0.7, "glow");
+    for (let i = 0; i < 5; i++) k.box(26 + i * 1.6, 26.8 + i * 1.6, s * 27.4, 0.6, 7, 0.7, "glow");
+    // Hatches and lifting points.
+    for (const [x, y] of [
+      [53.5, 18],
+      [35, 18],
+      [8, 17.6],
+    ])
+      k.box(x - 0.9, x + 0.9, s * y, 5, 10.6, 1.4, "metal");
+    k.post(-27, s * 26, 13.4, 1, 1.5, "metal", 12);
+    for (const [y, r] of [
+      [5, 4.6],
+      [22.5, 4.4],
+      [31.5, 4.4],
+    ])
+      k.engine(-65, -51, s * y, 6.5, r);
+  }
+  k.ball(47, -27.4, 9, 1.3, "red");
+  k.ball(47, 27.4, 9, 1.3, "green");
   const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
-  const scale = shipClass("leviathan").length / 100;
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("leviathan").guns.map((g) => {
-    const t = playerTurret(mats, flame, 1.15);
-    t.position.set(g / scale, 12.5, 0);
+    const t = playerTurret(mats, flame, 1.4);
+    t.position.set(g.x / scale, 14, g.y / scale);
     root.add(t);
     return t;
   });
-  return { root, turret: turrets[0], turrets, shield: [80, 20, 58] };
+  return { root, turret: turrets[0], turrets, shield: [98, 26, 62] };
 }
 
 function rustTextures(livery: "rust" | "boss", seed: number, raider: boolean): { map: Texture; emissive: Texture } {

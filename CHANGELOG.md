@@ -5,6 +5,12 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 section `## À venir` en tête recueille ce qui est fusionné depuis la dernière version : la release suivante l'affiche
 sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont celles d'avant ce fonctionnement.
 
+## À venir
+
+- Le Léviathan est redessiné : deux longues proues blindées côte à côte, un château de commandement au fond de la fente
+  et six réacteurs sous des jupes évasées. Il porte deux grosses tourelles par proue, et leurs tirs convergent vers
+  la cible.
+
 ## 0.13.0 · 2026-12-27 · Lumen en chantier
 
 - Le Héron et le Léviathan changent de silhouette : le Héron est une lance à proue fourchue plantée dans un anneau
