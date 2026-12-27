@@ -83,9 +83,10 @@ jusqu'à la pointe, bord intérieur droit le long d'une fente qui les sépare de
 le « Brasier » 130 u. Héron 96 u (lance à proue
 fourchue, rail lumineux entre les dents, plantée dans un anneau ouvert fait de deux demi-lunes blindées que des
 étançons tiennent à distance ; trois tourelles sur l'échine) ;
-lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u. Léviathan 130 u (bête des profondeurs : proue en
-tête de marteau, échine de vertèbres à quatre tourelles, carapace de côtes blindées rabattues vers l'arrière, lumière
-du réacteur entre les côtes, nageoire caudale à six réacteurs) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
+lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u. Léviathan 130 u (cuirassé à deux longues
+proues parallèles réunies à la poupe, deux traverses dans la fente, blindage en plaques séparées par des encoches sur
+une ossature sombre ; dôme et passerelle de commandement au fond de la fente, silos à missiles, défense rapprochée sur
+les flancs, jupes évasées à radiateurs sur six réacteurs ; deux tourelles par proue) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
 
 Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
 cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus

@@ -2,6 +2,11 @@
 
 export type ShipId = "moucheron" | "faucon" | "bastion" | "heron" | "leviathan";
 
+export interface GunMount {
+  x: number;
+  y: number;
+}
+
 export interface ShipClass {
   id: ShipId;
   name: string;
@@ -18,8 +23,8 @@ export interface ShipClass {
   damage: number;
   /** Seconds between two shots. */
   cooldown: number;
-  /** Turrets, by offset along the ship's axis (u, nose positive): all fire on each shot. */
-  guns: readonly number[];
+  /** Turrets, by position on the hull (u, x to the nose, y to starboard): all fire on each shot. */
+  guns: readonly GunMount[];
   /** Bolts per turret and per shot: 2 fires both barrels at once, 1 alternates them. */
   bolts: 1 | 2;
   lockRange: number;
@@ -49,7 +54,7 @@ export const SHIPS: readonly ShipClass[] = [
     shield: 1,
     damage: 1,
     cooldown: 0.3,
-    guns: [-4.3],
+    guns: [{ x: -4.3, y: 0 }],
     bolts: 1,
     lockRange: 340,
     speed: 160,
@@ -72,7 +77,7 @@ export const SHIPS: readonly ShipClass[] = [
     shield: 1.2,
     damage: 0.85,
     cooldown: 0.3,
-    guns: [5],
+    guns: [{ x: 5, y: 0 }],
     bolts: 2,
     lockRange: 320,
     speed: 152,
@@ -95,7 +100,10 @@ export const SHIPS: readonly ShipClass[] = [
     shield: 1.6,
     damage: 1,
     cooldown: 0.34,
-    guns: [17, -19],
+    guns: [
+      { x: 17, y: 0 },
+      { x: -19, y: 0 },
+    ],
     bolts: 1,
     lockRange: 380,
     speed: 128,
@@ -118,7 +126,11 @@ export const SHIPS: readonly ShipClass[] = [
     shield: 2.3,
     damage: 1.05,
     cooldown: 0.32,
-    guns: [26, -2, -30],
+    guns: [
+      { x: 26, y: 0 },
+      { x: -2, y: 0 },
+      { x: -30, y: 0 },
+    ],
     bolts: 1,
     lockRange: 430,
     speed: 150,
@@ -141,7 +153,12 @@ export const SHIPS: readonly ShipClass[] = [
     shield: 2.9,
     damage: 1.1,
     cooldown: 0.36,
-    guns: [40, 12, -16, -44],
+    guns: [
+      { x: 32, y: 23.4 },
+      { x: 32, y: -23.4 },
+      { x: -1, y: 23.4 },
+      { x: -1, y: -23.4 },
+    ],
     bolts: 1,
     lockRange: 470,
     speed: 120,

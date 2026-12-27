@@ -1,5 +1,5 @@
 import { gradeAt } from "../data/grades.ts";
-import { GEAR, GEAR_TIERS, gearDef, shipClass, type GearSlot, type ShipId } from "../data/ships.ts";
+import { GEAR, GEAR_TIERS, gearDef, shipClass, type GearSlot, type GunMount, type ShipId } from "../data/ships.ts";
 import { boltDamage, PLAYER } from "../data/tuning.ts";
 import type { Progress } from "./state.ts";
 
@@ -11,7 +11,7 @@ export interface ShipStats {
   /** Damage of one bolt. */
   damage: number;
   cooldown: number;
-  guns: readonly number[];
+  guns: readonly GunMount[];
   bolts: 1 | 2;
   lockRange: number;
   speed: number;

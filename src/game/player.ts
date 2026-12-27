@@ -12,6 +12,9 @@ import { shipStats, type ShipStats } from "./ship.ts";
 import type { GameState, OrderType, Progress } from "./state.ts";
 import { cloudAt, rockRadius, rocksNear } from "./world.ts";
 
+/** Closest distance at which the side turrets converge, u: nearer, they would fire across the bow. */
+const CONVERGE_MIN = 90;
+
 export const destination = (id: DestId) => DESTINATIONS.find((d) => d.id === id) ?? DESTINATIONS[0];
 
 /** Outer limit of free flight for the pilot's level: the next ring opens with its grade. */
@@ -221,7 +224,7 @@ function aimAndFire(s: GameState, st: ShipStats, dt: number): void {
     }
   }
   const target = s.lock === null ? undefined : s.foes.find((f) => f.id === s.lock);
-  const g0 = st.guns[0];
+  const g0 = st.guns[0].x;
   const tx = pl.x + Math.cos(pl.a) * g0;
   const ty = pl.y + Math.sin(pl.a) * g0;
   const want = target ? Math.atan2(target.y - ty, target.x - tx) : pl.a;
@@ -230,12 +233,17 @@ function aimAndFire(s: GameState, st: ShipStats, dt: number): void {
   if (!target || pl.cd > 0 || Math.abs(angDiff(want, pl.turretA)) > 0.1) return;
   pl.cd = st.cooldown;
   pl.barrel = -pl.barrel;
-  const ux = Math.cos(pl.turretA);
-  const uy = Math.sin(pl.turretA);
   const barrels = st.bolts === 2 ? [-1.6, 1.6] : [pl.barrel];
+  const cos = Math.cos(pl.a);
+  const sin = Math.sin(pl.a);
+  const reach = Math.max(CONVERGE_MIN, Math.hypot(target.x - tx, target.y - ty));
   for (const g of st.guns) {
-    const gx = pl.x + Math.cos(pl.a) * g;
-    const gy = pl.y + Math.sin(pl.a) * g;
+    const gx = pl.x + cos * g.x - sin * g.y;
+    const gy = pl.y + sin * g.x + cos * g.y;
+    // A turret off the axis aims back at the line an axial one would fire along: both meet at the target.
+    const a = Math.atan2(Math.sin(pl.turretA) * reach - cos * g.y, Math.cos(pl.turretA) * reach + sin * g.y);
+    const ux = Math.cos(a);
+    const uy = Math.sin(a);
     for (const off of barrels) {
       const mx = gx - uy * off + ux * 7.5;
       const my = gy + ux * off + uy * 7.5;
@@ -249,7 +257,7 @@ function aimAndFire(s: GameState, st: ShipStats, dt: number): void {
         hostile: false,
       });
     }
-    s.events.push({ type: "fire", x: gx + ux * 7.5, y: gy + uy * 7.5, a: pl.turretA });
+    s.events.push({ type: "fire", x: gx + ux * 7.5, y: gy + uy * 7.5, a });
   }
 }
 
