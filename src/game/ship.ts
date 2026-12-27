@@ -20,6 +20,8 @@ export interface ShipStats {
   /** Seconds of afterburner on a full gauge. */
   boost: number;
   radius: number;
+  /** Length of the hull, u. */
+  length: number;
 }
 
 const bonus = (p: Progress, slot: GearSlot): number => 1 + (p.gear[slot] ?? 0) * gearDef(slot).per;
@@ -42,6 +44,7 @@ export function shipStats(p: Progress): ShipStats {
     turn: c.turn * thrust,
     boost: c.boost * thrust,
     radius: c.radius,
+    length: c.length,
   };
 }
 

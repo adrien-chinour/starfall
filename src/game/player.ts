@@ -5,6 +5,7 @@ import { DESTINATIONS, stationDef, type DestId, type StationId } from "../data/q
 import { ASH, BOOST, COMBAT, FOES, JUMP, PLAYER } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { visible } from "./combat.ts";
+import { collideMoored, detour } from "./moored.ts";
 import { contractDock } from "./contracts.ts";
 import { activeMission, missionDone, questEvent } from "./progress.ts";
 import { shipStats, type ShipStats } from "./ship.ts";
@@ -128,7 +129,8 @@ function fly(s: GameState, st: ShipStats, dt: number): void {
     const d = Math.hypot(dx, dy);
     if (d < 12 && sp < 30) s.dest = null;
     else {
-      const da = angDiff(Math.atan2(dy, dx), pl.a);
+      const via = detour(pl, s.dest, st.length);
+      const da = angDiff(Math.atan2(via.y - pl.y, via.x - pl.x), pl.a);
       pl.a += clamp(da, -st.turn * dt, st.turn * dt);
       const al = Math.cos(da);
       const want = speed * Math.min(1, d / (pl.boosting ? 420 : 240));
@@ -333,6 +335,7 @@ export function stepPlayer(s: GameState, dt: number): void {
     boostStep(s, st, dt);
     fly(s, st, dt);
     collideRocks(s, Math.round(st.radius * 0.62));
+    collideMoored(s, st.length, st.radius);
     enforceLimit(s, dt);
   }
   s.inAsh = cloudAt(s.clouds, pl.x, pl.y) !== undefined;

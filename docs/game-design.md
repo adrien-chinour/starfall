@@ -538,24 +538,35 @@ un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle
 Héron et un Léviathan (voir la vitrine des cités, plus bas). Le **Phare**, sans chantier, est un poste avancé : une
 plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse.
 
-La **cité Lumen** est une grande cité marchande, de 1 700 u de diamètre à l'anneau d'amarrage : flèche centrale,
-tours du marché (blocs à gradins, tours de verre hexagonales, tours jumelles à passerelle, tours d'atterrissage),
-anneau d'habitat, huit bras d'amarrage, voiles solaires, et un couloir d'approche balisé de feux qui mène au quai, au
-sud. La flèche s'élève au-dessus du plan de vol, vers la caméra : elle glisse sur la cité quand on se déplace et
+La **cité Lumen** est une grande cité marchande d'environ 1 900 u, qui a poussé sans plan : dix quartiers de travers, à
+des hauteurs différentes, autour d'une flèche décentrée ; tours (blocs à gradins, tours de verre hexagonales, tours
+jumelles à passerelle, tours d'atterrissage), passerelles et conduites jetées d'un quartier à l'autre, huit pontons
+coudés de toutes les longueurs, un anneau d'habitat inachevé dont les membrures restent nues, une cour à conteneurs,
+des grues, de vieilles coques habitées, quatre voiles solaires. Seul le sud reste dégagé : un couloir d'approche balisé
+de feux y mène au quai. La flèche s'élève au-dessus du plan de vol, vers la caméra : elle glisse sur la cité quand on se déplace et
 s'efface quand le vaisseau passe dessous. Vingt-huit vaisseaux amicaux l'animent : une navette qui va et vient depuis
-chaque bras, des cargos sur six routes (dont deux vers Kappa), des navettes entre la flèche et l'anneau d'habitat et
-le long de l'anneau d'amarrage, deux patrouilles en formation. Ce trafic est décoratif, sans collision.
+chaque ponton, des cargos sur six routes (dont deux vers Kappa), des navettes entre les
+quartiers et autour de la cité, deux patrouilles en formation. Ce trafic est décoratif, sans collision : il passe sous
+le plan de vol.
 
 **Vitrine des cités.** Les deux cités à chantier naval exposent les vaisseaux du joueur, à l'échelle. Au bout de
-chacun des huit bras de Lumen, une piste éclairée porte un Faucon, un Bastion, un Héron ou un Léviathan (un Faucon et
+chacun des huit pontons de Lumen, une piste éclairée porte un Faucon, un Bastion, un Héron ou un Léviathan (un Faucon et
 un Héron en livrée dorée), deux sur plateau tournant ; au-dessus du marché, le hall du chantier présente un Léviathan
 doré qui tourne sur un pont octogonal, ses deux drones d'escorte en orbite. La Citadelle expose ses trois pistes.
 Sous chaque vaisseau exposé, à moins de 1 100 u, une étiquette donne sa classe et ce qu'il faut pour l'avoir :
 « À bord », « Au hangar », « En vente » avec ses insignes et son prix quand le grade le permet, sinon le grade exigé
-et les insignes. Ces vaisseaux sont du décor : on n'achète qu'au chantier naval.
+et les insignes. On n'achète qu'au chantier naval.
 
-Entre la caméra et le plan de vol, des éléments passent au premier plan près des deux cités : affiches holographiques
-du chantier, portiques sur le couloir d'approche, Faucons et Hérons qui croisent en altitude, un convoi de trois
+Les vaisseaux exposés à hauteur de vol sont **solides** : le vaisseau du joueur glisse le long de leur coque, sans
+dégât. Le pilote automatique les contourne ; un ordre donné sur l'un d'eux arrête le vaisseau à côté. Le saut
+quantique, les tirs et les ennemis les ignorent. Le Léviathan du hall, sous le plan de vol, se survole.
+
+**Panneaux publicitaires.** Trente-trois panneaux en 3D jalonnent le système : autour des stations, sur les routes, sur
+les toits de Lumen, jusqu'au bord du Puits. Quatorze annonces de marques inventées, chacune avec son produit en relief
+qui pivote sur une tablette. Ils sont portés par une bouée à panneaux solaires, un rocher ou un mât en ville ; les plus
+isolés penchent et clignotent. Plantés sous le plan de vol, à l'écart des rochers, ils se survolent sans collision.
+
+Entre la caméra et le plan de vol, des éléments passent au premier plan près des deux cités : Faucons et Hérons qui croisent en altitude, un convoi de trois
 cargos qui traverse l'approche de Lumen, une poussière lumineuse en suspension. Plus ils sont hauts, plus ils glissent
 vite quand la caméra bouge ; ils s'effacent en passant au-dessus du vaisseau du joueur pour ne jamais le cacher. À quai, l'écran de toute station a trois onglets, **Quai** (ses services), **Contrats**
 (le tableau des contrats) et **Atelier** (fabrication, voir Industrie) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et

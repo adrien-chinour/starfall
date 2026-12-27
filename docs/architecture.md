@@ -168,10 +168,16 @@ des sauvegardes par `SaveStore.summary()`). Catalogue, règles et lecture :
 - Carte : `ui/map.ts` dessine à travers une vue (`MapView` : centre et zoom), bornée par `clampMapView` ; l'écran
   `MapScreen` la déplace au glisser, la zoome au pincement, à la molette et aux boutons.
 - `render/scenery.ts` ne dessine que les rochers à moins de 1 500 u de la caméra (instances compactées chaque image).
+- `data/showcase.ts` porte aussi les pontons de Lumen (`LUMEN_PIERS`), lus par le rendu et par la simulation, et en
+  déduit les coques solides (`MOORED`, des capsules). `game/moored.ts` les fait respecter (`collideMoored`) et dévie le
+  cap du pilote automatique (`detour`).
+- `data/billboards.ts` décrit annonces et emplacements des panneaux ; `render/billboards.ts` construit chacun à la
+  première approche (1 300 u) et ne le dessine qu'à cette distance. Un test refuse un emplacement trop près d'un
+  rocher, d'un site ou d'un vaisseau posé.
 - `render/lumen.ts` construit la cité Lumen et son trafic décoratif (vingt-huit vaisseaux sur des trajets fixes,
   dessinés à moins de 3 200 u de la caméra) ; sa flèche est un groupe à part, non écrasé, qui monte au-dessus du plan
   de vol. `render/showroom.ts` dessine la vitrine des deux cités à chantier naval, à moins de 3 600 u : vaisseaux
-  exposés (table `data/showcase.ts`, étiquettes dans `ui/hud.ts`), hall du chantier, affiches, portiques, trafic en
+  exposés (table `data/showcase.ts`, étiquettes dans `ui/hud.ts`), hall du chantier, trafic en
   altitude et poussière. Tout ce qui flotte entre la caméra et le plan, flèche comprise, s'efface au-dessus du vaisseau
   du joueur (`coverFade` : le point où le rayon de la caméra qui passe par l'objet touche le plan, comparé à la
   position du vaisseau). `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la

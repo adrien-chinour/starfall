@@ -36,7 +36,7 @@ import { hullTextures, nebulaTexture, planetTexture, solarTexture } from "./text
 const hdr = (hex: number, k: number) => new Color(hex).multiplyScalar(k);
 
 /** Rocky asteroids: displaced icosahedra, flat shaded, with crevice tint. */
-function rockGeometry(seed: number): BufferGeometry {
+export function rockGeometry(seed: number): BufferGeometry {
   const noise = makeNoise(seed);
   const g = new IcosahedronGeometry(1, 3);
   const pos = g.getAttribute("position");

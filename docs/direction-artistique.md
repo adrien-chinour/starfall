@@ -80,9 +80,12 @@ Taille en vol : le Moucheron mesure 54 u, près de 100 px sur un écran large au
 82 u (canonnière à la silhouette de soucoupe : deux ailes rondes soudées à la coque de la poupe jusqu'au-delà du milieu,
 prolongées par deux mandibules armées qui pointent vers l'avant de part et d'autre de la proue, bord extérieur arrondi
 jusqu'à la pointe, bord intérieur droit le long d'une fente qui les sépare de la coque ; envergure 72 u, deux tourelles en tandem) ; chasseur furtif 40 u, frégate de la Rouille 100 u, Varek et
-le « Brasier » 130 u. Héron 96 u (croiseur d'escorte effilé, ailes à nacelles, trois tourelles sur l'échine) ;
-lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u. Léviathan 130 u (cuirassé large, nacelles de
-flanc, quatre tourelles, six réacteurs) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
+le « Brasier » 130 u. Héron 96 u (lance à proue
+fourchue, rail lumineux entre les dents, plantée dans un anneau ouvert fait de deux demi-lunes blindées que des
+étançons tiennent à distance ; trois tourelles sur l'échine) ;
+lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 u. Léviathan 130 u (bête des profondeurs : proue en
+tête de marteau, échine de vertèbres à quatre tourelles, carapace de côtes blindées rabattues vers l'arrière, lumière
+du réacteur entre les côtes, nageoire caudale à six réacteurs) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
 
 Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
 cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus
@@ -114,11 +117,16 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   hexagonale rouillée, tête à double canon qui pivote ; nids en dôme entouré de cosses et d'épines.
 - Nébuleuse Cendre : le fond vire au brun-rouge au-delà de 7 200 u ; nuages de cendre en sprites de fumée brune
   au-dessus et au-dessous du plan de jeu, braises orange qui dérivent ; rochers de cendre bruns et poreux.
-- Cité Lumen : la plus grande structure du jeu (environ 2 400 u d'envergure, voiles comprises), livrée gris clair à
-  liserés turquoise et bandes dorées ; flèche centrale à étages, tours du marché éclairées, huit bras d'amarrage,
-  anneau d'habitat en rotation, cerceau extérieur lumineux, voiles solaires, couloir d'approche balisé de feux dorés.
+- Cité Lumen : la plus grande structure du jeu (environ 2 200 u d'envergure, voiles comprises), livrée gris clair à
+  liserés turquoise et bandes dorées, volontairement asymétrique et encombrée : aucun quartier à la même hauteur ni au
+  même angle, flèche décentrée, pontons coudés, anneau d'habitat inachevé, conteneurs, grues, coques habitées, voiles
+  solaires dépareillées, une petite roue et un radar qui tournent, couloir d'approche balisé de feux dorés.
   Les hauteurs sont écrasées de moitié (la cité s'étale sans jamais monter vers la caméra). Un vaisseau à quai au bout
-  de chaque bras, et cargos, navettes et patrouilles amicaux qui circulent autour, trente-six en tout.
+  de chaque ponton, et cargos, navettes et patrouilles amicaux qui circulent autour, trente-six en tout.
+- Panneaux publicitaires : caisson profond incliné comme au bord d'une route, liseré lumineux, lampes sur potences,
+  treillis au dos, et le produit en relief sur une tablette (donut, nouilles, tasse, cœur, parapluie, vaisseau…).
+  Couleurs franches, seules touches de rose, de jaune et de violet vifs du décor ; textes courts et drôles, marques
+  inventées. Aucun affichage à plat dans le monde.
 - Balises du réseau Lumen : mât et lampe rouge éteinte, faisceau turquoise et anneau une fois rallumées.
 - Forge : astéroïde évidé en fonderie, tours de fusion, veines en fusion, évents orange ; dôme de bouclier discret
   (bord orangé, alvéoles) tant que la mission 3.5 n'est pas faite. Pylônes en obélisques rouillés à cœur orange.

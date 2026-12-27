@@ -1,6 +1,5 @@
 import {
   AdditiveBlending,
-  CanvasTexture,
   Color,
   CylinderGeometry,
   Group,
@@ -14,7 +13,6 @@ import {
   type ShaderMaterial,
   Sprite,
   SpriteMaterial,
-  SRGBColorSpace,
   type Texture,
   TorusGeometry,
   type Vector3,
@@ -61,8 +59,8 @@ function sprite(glow: Texture, color: number, size: number, k = 3): Sprite {
 }
 
 /**
- * A display pad under a showcase ship: a dark disc with a lit rim, a soft glow and four lamps; on the docking arms,
- * a pylon down to the arm. Radius from the ship's length.
+ * A display pad under a showcase ship: a dark disc with a lit rim, a soft glow and four lamps; on the Lumen
+ * piers, a pylon down to the pier. Radius from the ship's length.
  */
 function buildPad(glow: Texture, r: number, color: number, pylon: number): Group {
   const g = new Group();
@@ -109,156 +107,6 @@ interface Shown {
   drones: { root: Group; spin?: Object3D }[];
 }
 
-/**
- * Holographic billboard of the shipyard, floating between the camera and the city: a ship's name, its role and a
- * plan view drawn in light. Additive, so it never hides what is under it; it fades near the pilot's ship anyway.
- */
-function adTexture(name: string, role: string, where: string, color: string, warm: string): CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 256;
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  const draw = () => {
-    const g = c.getContext("2d") as CanvasRenderingContext2D;
-    g.clearRect(0, 0, 512, 256);
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, 512, 256);
-    g.strokeStyle = color;
-    g.lineWidth = 3;
-    g.strokeRect(10, 10, 492, 236);
-    // Corner brackets, like the HUD's panels.
-    g.lineWidth = 6;
-    for (const [x, y, dx, dy] of [
-      [10, 10, 1, 1],
-      [502, 10, -1, 1],
-      [10, 246, 1, -1],
-      [502, 246, -1, -1],
-    ] as const) {
-      g.beginPath();
-      g.moveTo(x, y + dy * 34);
-      g.lineTo(x, y);
-      g.lineTo(x + dx * 34, y);
-      g.stroke();
-    }
-    // Plan view of a ship, in light: hull, swept wings, engines.
-    g.save();
-    g.translate(118, 128);
-    g.strokeStyle = color;
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(0, -86);
-    g.lineTo(18, -30);
-    g.lineTo(64, 34);
-    g.lineTo(64, 56);
-    g.lineTo(20, 46);
-    g.lineTo(14, 74);
-    g.lineTo(-14, 74);
-    g.lineTo(-20, 46);
-    g.lineTo(-64, 56);
-    g.lineTo(-64, 34);
-    g.lineTo(-18, -30);
-    g.closePath();
-    g.stroke();
-    g.fillStyle = warm;
-    for (const x of [-8, 8]) g.fillRect(x - 4, 74, 8, 12);
-    g.beginPath();
-    g.moveTo(0, -60);
-    g.lineTo(0, 40);
-    g.stroke();
-    g.restore();
-    g.textAlign = "left";
-    g.fillStyle = color;
-    g.font = "700 64px Rajdhani, sans-serif";
-    g.fillText(name.toUpperCase(), 214, 112);
-    g.fillStyle = warm;
-    g.font = "600 30px Rajdhani, sans-serif";
-    g.fillText(role, 216, 152);
-    g.fillStyle = color;
-    g.font = "600 24px 'Titillium Web', sans-serif";
-    g.fillText(where, 216, 196);
-    // Scan lines.
-    g.fillStyle = "rgba(0,0,0,.35)";
-    for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 512, 2);
-    tex.needsUpdate = true;
-  };
-  draw();
-  // The game's fonts may still be loading: draw again once they are in.
-  void document.fonts?.ready.then(draw);
-  return tex;
-}
-
-/**
- * Approach gate of a city, floating high over its approach lane: a holographic band with chevrons pointing to the
- * dock, the city's name, and lit posts at both ends. The pilot flies under a row of them.
- */
-function gateTexture(name: string, color: string, warm: string): CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 128;
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  const draw = () => {
-    const g = c.getContext("2d") as CanvasRenderingContext2D;
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, 512, 128);
-    // Posts at both ends, warm.
-    g.fillStyle = warm;
-    for (const x of [6, 490]) g.fillRect(x, 8, 16, 112);
-    // Rails.
-    g.fillStyle = color;
-    g.fillRect(22, 14, 468, 4);
-    g.fillRect(22, 110, 468, 4);
-    // Chevrons toward the dock (up the texture, north in the world).
-    g.strokeStyle = color;
-    g.lineWidth = 7;
-    for (const x of [120, 392]) {
-      for (let i = 0; i < 3; i++) {
-        const y = 92 - i * 24;
-        g.beginPath();
-        g.moveTo(x - 40, y);
-        g.lineTo(x, y - 22);
-        g.lineTo(x + 40, y);
-        g.stroke();
-      }
-    }
-    g.textAlign = "center";
-    g.fillStyle = color;
-    g.font = "700 40px Rajdhani, sans-serif";
-    g.fillText(name.toUpperCase(), 256, 64);
-    g.fillStyle = warm;
-    g.font = "600 22px Rajdhani, sans-serif";
-    g.fillText("APPROCHE · QUAI", 256, 94);
-    g.fillStyle = "rgba(0,0,0,.35)";
-    for (let y = 0; y < 128; y += 4) g.fillRect(0, y, 512, 2);
-    tex.needsUpdate = true;
-  };
-  draw();
-  void document.fonts?.ready.then(draw);
-  return tex;
-}
-
-/** Approach gates: city, offset from its centre (the lane runs south of the dock), height. */
-const GATES: readonly { city: "lumen" | "citadel"; x: number; y: number; h: number }[] = [
-  { city: "lumen", x: 0, y: 1080, h: 185 },
-  { city: "lumen", x: 0, y: 1380, h: 185 },
-  { city: "lumen", x: 0, y: 1680, h: 185 },
-  { city: "lumen", x: 0, y: 1980, h: 185 },
-  { city: "citadel", x: 0, y: 560, h: 160 },
-  { city: "citadel", x: 0, y: 820, h: 160 },
-  { city: "citadel", x: 0, y: 1080, h: 160 },
-];
-
-interface Ad {
-  mesh: Mesh;
-  mat: MeshBasicMaterial;
-  x: number;
-  y: number;
-  h: number;
-  r: number;
-  phase: number;
-}
-
 /** Ships of the pilot's classes flying high over a city, between the camera and the plane: foreground traffic. */
 interface Sky {
   root: Group;
@@ -269,14 +117,6 @@ interface Sky {
   r: number;
   flames: Mesh[];
 }
-
-const ADS: readonly { city: "lumen" | "citadel"; ship: ShipId; x: number; y: number; h: number; turn: number }[] = [
-  { city: "lumen", ship: "leviathan", x: -380, y: 1260, h: 120, turn: -0.12 },
-  { city: "lumen", ship: "heron", x: 400, y: 1600, h: 130, turn: 0.1 },
-  { city: "lumen", ship: "bastion", x: 1180, y: -260, h: 125, turn: 0.4 },
-  { city: "lumen", ship: "faucon", x: -1150, y: 380, h: 120, turn: -0.35 },
-  { city: "citadel", ship: "heron", x: 300, y: 700, h: 110, turn: 0.08 },
-];
 
 /**
  * Opacity of something at height `h` (radius `r`) over the point (x, z), seen from the camera at `cam`, so that it never
@@ -300,12 +140,10 @@ export function coverFade(
   return Math.min(1, Math.max(floor, (d - 20) / 120));
 }
 
-/** Showroom of the cities: showcase ships on their pads, the Lumen shipyard hall, billboards and high traffic. */
+/** Showroom of the cities: showcase ships on their pads, the Lumen shipyard hall and high traffic. */
 export class Showroom {
   readonly group = new Group();
   private shown: Shown[] = [];
-  private ads: Ad[] = [];
-  private gates: Ad[] = [];
   private sky: Sky[] = [];
   private motes: Points;
   private hall: Group;
@@ -378,56 +216,6 @@ export class Showroom {
     }
     this.hall.position.set(hx, flagship.h - shipClass(flagship.ship).length * 0.09 - 10, hz);
     this.group.add(this.hall);
-
-    for (const a of ADS) {
-      const c = CITIES[a.city];
-      const sc = shipClass(a.ship);
-      const where = a.city === "lumen" ? "Chantier naval · Cité Lumen" : "Chantier naval militaire · La Citadelle";
-      const tex = adTexture(sc.name, sc.role, where, a.city === "lumen" ? "#5ff2d6" : "#ffb74d", "#ffd27a");
-      const mat = new MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        opacity: 0.85,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-        color: hdr(0xffffff, 1.3),
-      });
-      const geo = new PlaneGeometry(130, 65);
-      geo.rotateX(-Math.PI / 2);
-      const mesh = new Mesh(geo, mat);
-      mesh.rotation.y = a.turn;
-      mesh.renderOrder = 3;
-      const x = c.at.x + a.x;
-      const y = c.at.y + a.y;
-      mesh.position.set(x, a.h, y);
-      this.group.add(mesh);
-      this.ads.push({ mesh, mat, x, y, h: a.h, r: 75, phase: x * 0.01 });
-    }
-
-    for (const gt of GATES) {
-      const c = CITIES[gt.city];
-      const lumen = gt.city === "lumen";
-      const tex = gateTexture(lumen ? "Cité Lumen" : "La Citadelle", lumen ? "#5ff2d6" : "#ffb74d", "#ffd27a");
-      const mat = new MeshBasicMaterial({
-        map: tex,
-        transparent: true,
-        opacity: 0.8,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-        color: hdr(0xffffff, 1.2),
-      });
-      const geo = new PlaneGeometry(180, 45);
-      geo.rotateX(-Math.PI / 2);
-      const mesh = new Mesh(geo, mat);
-      mesh.renderOrder = 3;
-      const x = c.at.x + gt.x;
-      const y = c.at.y + gt.y;
-      mesh.position.set(x, gt.h, y);
-      this.group.add(mesh);
-      this.gates.push({ mesh, mat, x, y, h: gt.h, r: 90, phase: y * 0.02 });
-    }
 
     // High traffic, between the camera and the plane: Faucons circling Lumen, a gold Héron over the approach, a
     // convoy of city freighters crossing it, Faucons and a Héron over the Citadel. The higher, the faster it slides
@@ -531,19 +319,6 @@ export class Showroom {
     this.hallRing.position.y = 26 + Math.sin(time * 0.8) * 3;
 
     const fade = (x: number, z: number, h: number, r: number) => coverFade(cam, x, z, h, r, px, pz);
-    for (const a of this.ads) {
-      a.mesh.visible = near({ x: a.x, y: a.y });
-      if (!a.mesh.visible) continue;
-      a.mesh.position.y = a.h + Math.sin(time * 0.7 + a.phase) * 4;
-      const flicker = 0.9 + 0.1 * Math.sin(time * 13 + a.phase) * Math.sin(time * 3.1);
-      a.mat.opacity = 0.85 * flicker * fade(a.x, a.y, a.h, a.r);
-    }
-    for (const g of this.gates) {
-      g.mesh.visible = near({ x: g.x, y: g.y });
-      if (!g.mesh.visible) continue;
-      g.mesh.position.y = g.h + Math.sin(time * 0.6 + g.phase) * 3;
-      g.mat.opacity = (0.7 + 0.1 * Math.sin(time * 2 + g.phase)) * fade(g.x, g.y, g.h, g.r);
-    }
     const u = (this.motes.material as ShaderMaterial).uniforms;
     const dc = Math.min(Math.hypot(cam.x - LUMEN.x, cam.z - LUMEN.y), Math.hypot(cam.x - CITADEL.x, cam.z - CITADEL.y));
     u.uFade.value = Math.min(1, Math.max(0, (3000 - dc) / 800));

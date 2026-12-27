@@ -15,6 +15,7 @@ import {
 } from "../render/abyss.ts";
 import { buildCitadel, buildLineRelays } from "../render/frontier.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "../render/legion.ts";
+import { buildBillboard } from "../render/billboards.ts";
 import { buildCity, buildFreighter } from "../render/lumen.ts";
 import { buildBeacons, buildForge } from "../render/nebula.ts";
 import { buildFrigate, buildPylon, buildStalker, buildVarek } from "../render/rust.ts";
@@ -326,8 +327,17 @@ export const CATALOGUE: readonly Entry[] = [
     id: "lumen",
     name: "Cité Lumen",
     family: "structures",
-    note: "La plus grande structure du jeu : flèche à étages, huit bras, anneau d'habitat, voiles solaires.",
+    note: "La plus grande structure du jeu : quartiers de travers, pontons coudés, anneau d'habitat inachevé.",
     build: (t) => buildCity(t.glow, t.flame).group,
+  },
+  {
+    id: "panneau",
+    name: "Panneau publicitaire",
+    family: "structures",
+    note: "Caisson incliné, liseré lumineux, produit en relief sur sa tablette. Marques inventées.",
+    build: (t) => buildBillboard("donut", "buoy", t.flame).group,
+    elite: (t) => buildBillboard("nouilles", "rock", t.flame).group,
+    eliteName: "Sur un rocher",
   },
   {
     id: "cargo",
