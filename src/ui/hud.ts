@@ -1,3 +1,4 @@
+import { FOE_NAMES } from "../data/foes.ts";
 import { ITEMS, MINING, ORES, type ItemId, type OreKind } from "../data/industry.ts";
 import { nearAction } from "../game/actions.ts";
 import { holdMax, holdUsed, rockOre } from "../game/industry.ts";
@@ -124,28 +125,6 @@ type Banner =
   | { kind: "site"; title: string; line: string; life: number; max: number }
   | { kind: "quest"; index: number; life: number; max: number }
   | { kind: "chapter"; chapter: number; life: number; max: number };
-
-export const FOE_NAMES: Record<Foe["type"], string> = {
-  drone: "Drone",
-  raider: "Pillard",
-  swarm: "Essaim",
-  turret: "Tourelle",
-  nest: "Nid",
-  queen: "Reine",
-  stalker: "Chasseur furtif",
-  frigate: "Frégate",
-  pylon: "Pylône",
-  varek: "Varek",
-  lancer: "Lancier",
-  bomber: "Bombardier",
-  jammer: "Brouilleur",
-  mine: "Mine",
-  hurlant: "Hurlant",
-  shard: "Éclat",
-  wraith: "Spectre",
-  sentinel: "Sentinelle",
-  watcher: "Veilleur",
-};
 
 const CONTRACT_COL = "#c39bff";
 const INCIDENT_COL = "#ffab40";
