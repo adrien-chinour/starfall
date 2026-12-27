@@ -567,17 +567,43 @@ function buildBastion(flameTex: Texture, gold: boolean): ShipModel {
   return { root, turret: turrets[0], turrets, shield: [52, 18, 56] };
 }
 
-/** Héron: a long escort cruiser, a narrow prow, swept wings with sponsons, three turrets on the spine. */
+/** Point of a circle around (cx, 0), angle in degrees. */
+const polar = (cx: number, r: number, deg: number): P2 => [
+  cx + r * Math.cos((deg * Math.PI) / 180),
+  r * Math.sin((deg * Math.PI) / 180),
+];
+
+/** Band of a ring around (cx, 0), from radius r0 out to r1, between two angles in degrees. */
+const arcBand = (cx: number, r0: number, r1: number, from: number, to: number, n = 18): P2[] => {
+  const outer: P2[] = [];
+  const inner: P2[] = [];
+  for (let i = 0; i <= n; i++) {
+    const d = from + ((to - from) * i) / n;
+    outer.push(polar(cx, r1, d));
+    inner.push(polar(cx, r0, d));
+  }
+  return [...outer, ...inner.reverse()];
+};
+
+/**
+ * Héron, escort cruiser: a spear through a hoop. A long thin hull ending in a forked beak, a rail of light between its
+ * prongs, runs through an open ring made of two armoured half-moons held away from it by struts: space shows between
+ * the ring and the hull. Three turrets on the spear, engines at its tail and at the stern end of each half-moon.
+ */
 function buildHeron(flameTex: Texture, gold: boolean): ShipModel {
   const mats = playerMats(gold);
   const k = new Kit();
+  const C = -14;
+  // The spear: a narrow hull, swollen at the ring's hub, and the raised spine that carries the turrets.
   k.slab(
     sym([
-      [56, 0],
-      [44, 6],
-      [10, 10],
-      [-38, 13],
-      [-50, 10],
+      [36, 0],
+      [35, 6.5],
+      [14, 7.5],
+      [0, 9.5],
+      [-28, 9.5],
+      [-46, 7],
+      [-54, 5],
       [-54, 0],
     ]),
     0,
@@ -587,147 +613,289 @@ function buildHeron(flameTex: Texture, gold: boolean): ShipModel {
   );
   k.slab(
     sym([
-      [46, 0],
-      [36, 5],
-      [-40, 9],
-      [-46, 0],
+      [34, 0],
+      [32, 4.6],
+      [-40, 6.6],
+      [-48, 0],
     ]),
     7,
     4,
     "hull",
     0.9,
   );
+  // The beak: two prongs, a rail of light in the slot between them.
   k.pair(
     [
-      [0, 10],
-      [-14, 34],
-      [-36, 36],
-      [-34, 12],
+      [28, 1.8],
+      [59, 1.3],
+      [62, 2.4],
+      [50, 5.2],
+      [34, 7.4],
+      [28, 7],
     ],
-    1,
+    1.5,
+    6,
+    "hull",
+    0.6,
+  );
+  k.pair(
+    [
+      [36, 3.4],
+      [55, 2.6],
+      [48, 4.4],
+      [36, 6],
+    ],
+    7.8,
+    0.9,
+    "accent",
+    0.3,
+  );
+  k.box(34, 56, 0, 1.1, 3.4, 1, "glow");
+  // The ring: a dark half-moon on each side, a pale armoured crest on it, a track of light along its inner edge.
+  k.pair(arcBand(C, 29, 38, 24, 158), 1, 5, "dark", 0.8);
+  k.pair(arcBand(C, 31.5, 37, 30, 88), 6.4, 1.8, "hull", 0.6);
+  k.pair(arcBand(C, 31.5, 37, 93, 150), 6.4, 1.8, "hull", 0.6);
+  k.pair(arcBand(C, 28.2, 29, 34, 148), 3.6, 0.9, "glow", 0);
+  // Forward ends of the half-moons, drawn out into short horns along the spear.
+  k.pair(
+    [polar(C, 38, 25), polar(C, 38, 38), polar(C, 29, 36), polar(C, 29, 25), [22, 11.5], [31, 12.5]],
+    2,
+    4.6,
+    "accent",
+    0.6,
+  );
+  for (const s of [-1, 1]) {
+    // Struts from the hub to the ring: two raked ones, dark, and a conduit.
+    for (const [x0, x1] of [
+      [2, 9],
+      [-26, -34],
+    ])
+      k.slab(
+        [
+          [x0 - 2.6, s * 8],
+          [x0 + 2.6, s * 8],
+          [x1 + 1.8, s * 30],
+          [x1 - 1.8, s * 30],
+        ],
+        2.4,
+        3,
+        "metal",
+        0.4,
+      );
+    k.box(C - 1, C + 1, s * 19, 20, 3, 1.6, "accent");
+    k.ball(C, s * 29.5, 5, 2.2, "metal");
+    // Engines: a pair at the tail of the spear, one at the stern end of each half-moon.
+    k.engine(-62, -46, s * 4.4, 4.4, 4.2);
+    k.engine(-55, -40, s * 21, 4, 3.8);
+    // Running lights over the crest.
+    for (const d of [52, 74, 108, 130]) {
+      const [x, y] = polar(C, 34.4, d);
+      k.ball(x, s * y, 9, 0.8, "glow");
+    }
+    k.tube(18, 34, s * 12, 4.4, 1, "metal", 8);
+  }
+  k.slab(
+    sym([
+      [13, 0],
+      [11, 3],
+      [5, 3.4],
+      [3, 0],
+    ]),
+    11.4,
+    1.8,
+    "glass",
+    0.5,
+  );
+  k.ball(C, -38, 5.5, 1.3, "red");
+  k.ball(C, 38, 5.5, 1.3, "green");
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
+  const scale = shipClass("heron").length / 100;
+  const root = k.build(mats, flame, scale);
+  const turrets = shipClass("heron").guns.map((g) => {
+    const t = playerTurret(mats, flame, 1.05);
+    t.position.set(g / scale, 11.5, 0);
+    root.add(t);
+    return t;
+  });
+  return { root, turret: turrets[0], turrets, shield: [62, 18, 44] };
+}
+
+/**
+ * Léviathan, battleship: a deep-sea beast. A hammerhead prow, a spine of vertebrae carrying four turrets, a carapace
+ * of armoured ribs swept back on each side with the reactor's light showing in the gaps, and a tail fluke. Six engines.
+ */
+function buildLeviathan(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
+  const k = new Kit();
+  // Belly, under the ribs, and its furnace light: seen only through the gaps.
+  k.slab(
+    sym([
+      [40, 0],
+      [34, 12],
+      [6, 20],
+      [-24, 17],
+      [-46, 8],
+      [-50, 0],
+    ]),
+    0,
     4,
+    "dark",
+    1,
+  );
+  k.pair(
+    [
+      [28, 9],
+      [26, 11],
+      [4, 16.5],
+      [-26, 13],
+      [-26, 11],
+      [4, 14],
+    ],
+    4.8,
+    0.5,
+    "glow",
+    0,
+  );
+  // Hammerhead: a wide swept bar, its armoured brow, an eye and two guns at each end.
+  k.slab(
+    sym([
+      [51, 0],
+      [53, 10],
+      [49, 24],
+      [42, 32],
+      [36, 31],
+      [38, 20],
+      [34, 9],
+      [30, 0],
+    ]),
+    1,
+    8,
+    "hull",
+    1.2,
+  );
+  k.slab(
+    sym([
+      [47.5, 0],
+      [49.5, 10],
+      [46, 22],
+      [42.5, 21],
+      [43.5, 10],
+      [40, 0],
+    ]),
+    10.4,
+    1.6,
+    "dark",
+    0.5,
+  );
+  // Ribs: curved blades from the spine, swept back; the longest amidships.
+  const reach = [27, 34, 37, 35, 29, 21];
+  reach.forEach((tip, i) => {
+    const x = 27 - i * 11.5;
+    const back = 9 + i * 1.6;
+    const edge = (x0: number, y0: number, x1: number, y1: number, bulge: number, n = 7): P2[] =>
+      Array.from({ length: n + 1 }, (_, j) => {
+        const t = j / n;
+        const u = 1 - t;
+        // Quadratic curve: leaves the spine square, then bends toward the stern.
+        return [u * u * x0 + 2 * u * t * (x0 + bulge) + t * t * x1, u * u * y0 + 2 * u * t * (y1 * 0.72) + t * t * y1];
+      });
+    const lead = edge(x + 4.4, 5, x - back, tip, 2.5);
+    const trail = edge(x - 4.4, 5, x - back - 3, tip - 2.2, 1.5).reverse();
+    k.pair([...lead, ...trail], 4 + (i % 2) * 0.5, 4.4, i % 2 ? "accent" : "hull", 0.7);
+    for (const s of [-1, 1]) k.ball(x - back - 1.4, s * (tip - 1.6), 7.4, 1, i % 3 === 0 ? "glow" : "metal");
+  });
+  // Spine: a keel and its vertebrae, the turrets sit between them.
+  k.slab(
+    sym([
+      [36, 0],
+      [34, 6],
+      [-44, 6.4],
+      [-54, 3.6],
+      [-54, 0],
+    ]),
+    4,
+    7,
+    "dark",
+    0.8,
+  );
+  for (let i = 0; i < 7; i++) {
+    const x = 34 - i * 13.6;
+    k.slab(
+      sym([
+        [x + 2.6, 0],
+        [x, 8.4],
+        [x - 5, 9.4],
+        [x - 2.4, 0],
+      ]),
+      9.6,
+      3.2,
+      "hull",
+      0.6,
+    );
+  }
+  // Fluke: two swept tail fins, with an engine under each and one on its tip.
+  k.pair(
+    [
+      [-38, 5],
+      [-46, 16],
+      [-60, 30],
+      [-65, 29],
+      [-57, 14],
+      [-55, 4],
+    ],
+    3,
+    3.6,
     "hull",
     0.8,
   );
   k.pair(
     [
-      [-14, 34],
-      [-18, 39],
-      [-36, 40],
-      [-36, 36],
+      [-46, 13.5],
+      [-59, 27.5],
+      [-61.5, 27],
+      [-51, 13],
     ],
-    2,
-    3,
+    7.2,
+    0.7,
     "accent",
-    0.4,
-  );
-  k.slab(
-    sym([
-      [40, 0],
-      [32, 3],
-      [20, 3.4],
-      [16, 0],
-    ]),
-    10.5,
-    1.6,
-    "glass",
-    0.5,
+    0.3,
   );
   for (const s of [-1, 1]) {
-    k.tube(-30, -6, s * 30, 4, 3.2, "metal", 10);
-    for (let i = 0; i < 4; i++) k.box(-30 + i * 7, -26 + i * 7, s * 36.5, 2.6, 3.4, 0.6, "glow");
-    k.box(-40, 30, s * 9.5, 1.4, 10.5, 0.8, "accent");
-    k.engine(-60, -46, s * 6, 4.6, 4.6);
-    k.engine(-36, -26, s * 30, 4, 3);
-  }
-  k.ball(-30, -38, 4, 1.4, "red");
-  k.ball(-30, 38, 4, 1.4, "green");
-  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
-  const scale = shipClass("heron").length / 100;
-  const root = k.build(mats, flame, scale);
-  const turrets = shipClass("heron").guns.map((g) => {
-    const t = playerTurret(mats, flame, 1.2);
-    t.position.set(g / scale, 11.5, 0);
-    root.add(t);
-    return t;
-  });
-  return { root, turret: turrets[0], turrets, shield: [58, 18, 44] };
-}
-
-/** Léviathan: a battleship, a broad armoured hull with flank sponsons, four turrets along the spine, six engines. */
-function buildLeviathan(flameTex: Texture, gold: boolean): ShipModel {
-  const mats = playerMats(gold);
-  const k = new Kit();
-  k.slab(
-    sym([
-      [56, 0],
-      [48, 10],
-      [20, 16],
-      [-36, 20],
-      [-52, 16],
-      [-56, 0],
-    ]),
-    0,
-    8,
-    "dark",
-    1.2,
-  );
-  k.slab(
-    sym([
-      [46, 0],
-      [38, 8],
-      [-40, 12],
-      [-48, 0],
-    ]),
-    8,
-    4,
-    "hull",
-    1,
-  );
-  for (const s of [-1, 1]) {
-    k.pair(
-      [
-        [10, 16],
-        [-4, 26],
-        [-34, 27],
-        [-40, 20],
-      ],
-      1,
-      6,
-      "hull",
-      0.8,
-    );
-    k.box(-34, 6, s * 26.5, 2, 3, 1, "accent");
-    for (let i = 0; i < 5; i++) k.box(-30 + i * 7, -26 + i * 7, s * 18, 1.6, 8.5, 0.6, "glow");
-    k.box(-44, 40, s * 10.5, 1.6, 12, 0.8, "accent");
-    k.engine(-62, -50, s * 6, 5, 5);
-    k.engine(-60, -50, s * 14, 4.5, 4);
-    k.engine(-46, -38, s * 24, 4, 3.4);
+    k.ball(43, s * 29, 9, 2.6, "metal", 0.7);
+    k.ball(44.4, s * 29, 9.8, 1.5, "glow", 0.8);
+    for (const y of [14, 20]) {
+      k.tube(44, 53, s * y, 5, 2, "dark", 10);
+      k.tube(52, 60, s * y, 5, 1.1, "metal", 8);
+    }
+    k.box(-42, 32, s * 5.6, 0.9, 11, 0.7, "glow");
+    k.engine(-64, -50, s * 4.6, 6, 4.6);
+    k.engine(-61, -47, s * 13.6, 3.6, 3.8);
+    k.engine(-66, -56, s * 23.6, 4, 2.8);
   }
   k.slab(
     sym([
-      [50, 0],
-      [44, 3],
-      [34, 3.4],
-      [30, 0],
+      [44, 0],
+      [42, 4],
+      [36, 5],
+      [34.5, 0],
     ]),
-    12.5,
-    1.6,
+    12,
+    2.2,
     "glass",
-    0.5,
+    0.6,
   );
-  k.ball(-38, -27, 4, 1.6, "red");
-  k.ball(-38, 27, 4, 1.6, "green");
+  k.ball(39, -32, 5, 1.4, "red");
+  k.ball(39, 32, 5, 1.4, "green");
   const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
   const scale = shipClass("leviathan").length / 100;
   const root = k.build(mats, flame, scale);
   const turrets = shipClass("leviathan").guns.map((g) => {
-    const t = playerTurret(mats, flame, 1.3);
+    const t = playerTurret(mats, flame, 1.15);
     t.position.set(g / scale, 12.5, 0);
     root.add(t);
     return t;
   });
-  return { root, turret: turrets[0], turrets, shield: [74, 20, 52] };
+  return { root, turret: turrets[0], turrets, shield: [80, 20, 58] };
 }
 
 function rustTextures(livery: "rust" | "boss", seed: number, raider: boolean): { map: Texture; emissive: Texture } {

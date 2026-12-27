@@ -56,6 +56,7 @@ import { rockRadius } from "../game/world.ts";
 import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
 import { BLOOM, bloomPass, lightScene, setupRenderer } from "./lighting.ts";
 import { buildCity, Traffic, type City } from "./lumen.ts";
+import { Billboards } from "./billboards.ts";
 import { coverFade, Showroom } from "./showroom.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
@@ -181,6 +182,7 @@ export class View {
   private city: City;
   private traffic: Traffic;
   private showroom: Showroom;
+  private billboards: Billboards;
   private beacons: Beacon[];
   private forge: Forge;
   private citadel: Citadel;
@@ -283,6 +285,8 @@ export class View {
     this.scene.add(this.traffic.group);
     this.showroom = new Showroom(this.glow, flame);
     this.scene.add(this.showroom.group);
+    this.billboards = new Billboards(flame);
+    this.scene.add(this.billboards.group);
     this.beacons = buildBeacons(this.glow, flame);
     for (const b of this.beacons) this.scene.add(b.group);
     this.forge = buildForge(this.glow, flame);
@@ -1143,12 +1147,13 @@ export class View {
       l.visible = Math.sin(this.time * (1.3 + i * 0.4) + i) > 0.5;
     });
     this.hive.rotation.y += dt * 0.02;
-    this.city.rings[0].rotation.y += dt * 0.03;
-    this.city.rings[1].rotation.y -= dt * 0.008;
+    this.city.rings[0].rotation.y += dt * 0.12;
+    this.city.rings[1].rotation.y -= dt * 0.35;
     this.city.lights.forEach((l, i) => {
       if (i < 8) l.visible = Math.sin(this.time * 1.8 + i * 0.8) > -0.3;
     });
     this.traffic.update(this.time, this.cam.x, this.cam.z);
+    this.billboards.update(this.time, this.cam.x, this.cam.z);
     this.showroom.update(this.time, this.camera.position, s.player.x, s.player.y);
     this.fadeSpire(s);
     this.ash?.update(dt, this.cam.x, this.cam.z);

@@ -4,6 +4,17 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
 section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
 
+## À venir
+
+- Le Héron et le Léviathan changent de silhouette : le Héron est une lance à proue fourchue plantée dans un anneau
+  ouvert, le Léviathan une bête à tête de marteau et côtes blindées, avec une queue à six réacteurs.
+- La cité Lumen perd sa symétrie : quartiers de travers, pontons coudés de toutes les longueurs, anneau d'habitat
+  inachevé, passerelles, grues, conteneurs et vieilles coques habitées.
+- On ne traverse plus les vaisseaux exposés à Lumen et à la Citadelle : ils sont solides, et le pilote automatique
+  les contourne. Le trafic de Lumen passe désormais sous le vaisseau.
+- Des panneaux publicitaires en 3D dans tout le système, du Donut Orbital à la dernière pub avant le Puits. Ils
+  remplacent les affiches et les portiques à plat des cités.
+
 ## 0.12.1 · 2026-12-27 · Sauvegarde sans faux conflit
 
 - Le choix « Deux versions de la partie » n'apparaît plus quand les deux versions sont identiques : il venait de la

@@ -140,7 +140,8 @@ export class Kit {
   }
 
   ball(x: number, y: number, z: number, r: number, mat: MatKey, sy = 1): this {
-    const g = new SphereGeometry(r, 14, 10);
+    // Lamps of a few pixels do not need a round sphere.
+    const g = r < 0.5 ? new SphereGeometry(r, 6, 4) : new SphereGeometry(r, 14, 10);
     g.scale(1, sy, 1);
     g.translate(x, z, y);
     this.add(mat, g);
@@ -149,7 +150,7 @@ export class Kit {
 
   /** Horizontal torus around a vertical axis (bands, halos). */
   ring(x: number, y: number, z: number, R: number, r: number, mat: MatKey, seg = 40): this {
-    const g = new TorusGeometry(R, r, 10, seg);
+    const g = new TorusGeometry(R, r, r < 0.2 ? 4 : 10, seg);
     g.rotateX(Math.PI / 2);
     g.translate(x, z, y);
     this.add(mat, g);
@@ -162,6 +163,16 @@ export class Kit {
     this.tube(x0, x0 + 2.4, y, z, r * 1.12, "metal", 14, r * 0.95);
     this.tube(x0 - 0.5, x0, y, z, r * 0.78, "hot", 14);
     this.flames.push({ x: x0 - 0.5, y, z, r });
+    return this;
+  }
+
+  /** Adds the parts of another kit, turned by `a` (rad, x toward y) and moved: a district, a wreck, a crane. */
+  place(other: Kit, x: number, y: number, a = 0, z = 0): this {
+    for (const [mat, list] of other.parts) {
+      const to = this.parts.get(mat) ?? [];
+      for (const g of list) to.push(g.clone().rotateY(-a).translate(x, z, y));
+      this.parts.set(mat, to);
+    }
     return this;
   }
 
