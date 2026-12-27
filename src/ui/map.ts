@@ -14,6 +14,7 @@ import {
   STATIONS,
   WELL,
 } from "../data/quest.ts";
+import { CRUISERS, REGIONS } from "../data/regions.ts";
 import { RIFT } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { beaconsLit, currentChapter, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
@@ -21,6 +22,7 @@ import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
 import { contractTarget, contractTitle } from "../game/contracts.ts";
 import { openSites, siteFuzz, siteGuess, siteSpec } from "../game/exploration.ts";
+import { weeklyWreck } from "../game/regions.ts";
 import { questTarget } from "../game/targets.ts";
 import { COL, font, TAU } from "./draw.ts";
 
@@ -145,11 +147,14 @@ export function drawSystemMap(
   }
   for (const r of s.rocks) {
     if (r.kind === "vigilant" || r.kind === "forge" || Math.hypot(r.x, r.y) > MAP_RADIUS) continue;
-    c.fillStyle = isWreck(r)
-      ? "rgba(233,182,90,.32)"
-      : r.kind === "cinder"
-        ? "rgba(190,140,110,.22)"
-        : "rgba(138,155,176,.22)";
+    c.fillStyle =
+      r.kind === "vein"
+        ? "rgba(255,200,80,.8)"
+        : isWreck(r) || r.kind === "hull"
+          ? "rgba(233,182,90,.32)"
+          : r.kind === "cinder"
+            ? "rgba(190,140,110,.22)"
+            : "rgba(138,155,176,.22)";
     const sz = Math.max(1, r.r * sc * 1.6);
     c.fillRect(X(r.x) - sz / 2, Y(r.y) - sz / 2, sz, sz);
   }
@@ -165,7 +170,7 @@ export function drawSystemMap(
           : Math.min(MAP_RADIUS - 220, (z.inner + z.outer) / 2);
     c.fillStyle = z.color;
     c.globalAlpha = 0.85;
-    c.fillText(`${z.name} · niv. ${z.lvLo}–${z.lvHi}`.toUpperCase(), ox, Y(r) + 4);
+    c.fillText(`${z.name} · niv. ${z.lvLo}–${z.lvHi}`.toUpperCase(), i === 1 ? X(2600) : ox, Y(r) + 4);
   });
   c.globalAlpha = 1;
   const label = (x: number, y: number, text: string, color: string, below = false) => {
@@ -190,7 +195,36 @@ export function drawSystemMap(
     lumen: "#5ff2d6",
     citadel: "#ffb74d",
     phare: "#9ff6ff",
+    comptoir: "#ffb74d",
   } as const;
+  // Regions of the west: their outline once their relay is back on, the dead relay before that.
+  for (const rg of REGIONS) {
+    if (Math.hypot(rg.relay.x, rg.relay.y) > MAP_RADIUS) continue;
+    const on = pr.known[rg.dest];
+    if (on) {
+      c.strokeStyle = rg.color;
+      c.globalAlpha = 0.45;
+      c.lineWidth = 1.2;
+      c.setLineDash([3, 5]);
+      c.beginPath();
+      c.arc(X(rg.at.x), Y(rg.at.y), rg.radius * sc, 0, TAU);
+      c.stroke();
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+      if (rg.id === "cimetiere") label(rg.at.x, rg.at.y + rg.radius, rg.name, rg.color, true);
+    }
+    c.fillStyle = on ? COL.cy : "rgba(255,138,90,.9)";
+    c.beginPath();
+    c.arc(X(rg.relay.x), Y(rg.relay.y), on ? 3 : 4, 0, TAU);
+    c.fill();
+    if (!on) label(rg.relay.x, rg.relay.y, "Relais éteint", "#ff8a5a", true);
+  }
+  const week = weeklyWreck(s);
+  if (week !== null && pr.known.cimetiere) {
+    const w = CRUISERS[week];
+    square(w.at.x, w.at.y, 7, COL.gold);
+    label(w.at.x, w.at.y, `Épave de la semaine · « ${w.name} »`, COL.gold);
+  }
   for (const st of STATIONS) {
     const known = st.id === "origin" || pr.known[st.dest];
     if (!known) continue;

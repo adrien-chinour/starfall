@@ -1,6 +1,7 @@
 import type { Vec } from "../core/math.ts";
 import { BEACONS, FORGE, FRAGMENTS, LINE, RIFTS, WELL } from "../data/quest.ts";
 import { ZONES } from "../data/zones.ts";
+import { flightLimit } from "./player.ts";
 import { activeMission } from "./progress.ts";
 import { isWreck, salvageable } from "./salvage.ts";
 import { liveSites } from "./sites.ts";
@@ -30,7 +31,11 @@ export function questTarget(s: GameState): Vec | null {
     const boss = s.foes.find((f) => f.boss);
     return boss ? { x: boss.x, y: boss.y } : (m.boss?.at ?? null);
   }
-  if (m.kind === "turret" || m.kind === "nest") return liveSites(s, m.kind)[0] ?? null;
+  if (m.kind === "turret" || m.kind === "nest") {
+    // The Graveyard's turrets lie past the ring a chapter 2 pilot may fly in.
+    const reach = flightLimit(s.progress).radius;
+    return liveSites(s, m.kind).find((x) => Math.hypot(x.x, x.y) < reach) ?? null;
+  }
   if (m.kind === "pylon") return liveSites(s, "pylon")[0] ?? FORGE;
   if (m.kind === "mine") return liveSites(s, "mine")[0] ?? null;
   if (m.kind === "hold") return LINE[s.progress.questProgress] ?? null;

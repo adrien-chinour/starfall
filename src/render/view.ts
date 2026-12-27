@@ -47,6 +47,8 @@ import { ExploreProps } from "./exploration.ts";
 import { ROVERS } from "../data/endgame.ts";
 import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
+import { REGIONS } from "../data/regions.ts";
+import { weeklyWreck } from "../game/regions.ts";
 import { salvageTime } from "../game/salvage.ts";
 import { rockOre } from "../game/industry.ts";
 import { EFFECTS, oreDef } from "../data/industry.ts";
@@ -58,6 +60,16 @@ import { BLOOM, bloomPass, lightScene, setupRenderer } from "./lighting.ts";
 import { buildCity, Traffic, type City } from "./lumen.ts";
 import { Billboards } from "./billboards.ts";
 import { coverFade, Showroom } from "./showroom.ts";
+import {
+  buildGraveyard,
+  buildTradingPost,
+  buildWestRelays,
+  updateGraveyard,
+  Veins,
+  type Graveyard,
+  type TradingPost,
+  type WestRelay,
+} from "./ouest.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
 import {
@@ -190,6 +202,10 @@ export class View {
   private nebulaFrontier = new Color(0x7a6a9a);
   private nebulaAbyss = new Color(0x3e7280);
   private phare: Phare;
+  private post: TradingPost;
+  private westRelays: WestRelay[];
+  private graveyard: Graveyard;
+  private veins: Veins | null = null;
   private rifts: Rift[];
   private fragments: Fragment[];
   private well: Well;
@@ -297,6 +313,12 @@ export class View {
     for (const r of this.relays) this.scene.add(r.group);
     this.phare = buildPhare(this.glow, flame);
     this.scene.add(this.phare.group);
+    this.post = buildTradingPost(this.glow, flame);
+    this.scene.add(this.post.group);
+    this.westRelays = buildWestRelays(this.glow, flame);
+    for (const r of this.westRelays) this.scene.add(r.group);
+    this.graveyard = buildGraveyard(this.glow, flame);
+    this.scene.add(this.graveyard.group);
     this.rifts = buildRifts(this.glow);
     for (const r of this.rifts) this.scene.add(r.group);
     this.fragments = buildFragments(this.glow);
@@ -475,6 +497,9 @@ export class View {
     this.scene.remove(this.rocks.group);
     this.rocks = new RockField(state.rocks);
     this.scene.add(this.rocks.group);
+    if (this.veins) this.scene.remove(this.veins.mesh);
+    this.veins = new Veins(state.rocks);
+    this.scene.add(this.veins.mesh);
     if (this.ash) this.scene.remove(this.ash.group);
     this.ash = new AshClouds(state.clouds);
     this.scene.add(this.ash.group);
@@ -698,6 +723,19 @@ export class View {
           this.bursts.flash(e.x0, 8, e.y0, 70, 0x7af7ff, 0.25);
           this.bursts.wave(e.x1, e.y1, 90, 0x7af7ff, 0.4);
           this.bursts.flash(e.x1, 8, e.y1, 90, 0xe0ffff, 0.3);
+          break;
+        case "relayOn":
+          this.bursts.wave(e.x, e.y, 460, 0x4fc3f7, 1.4);
+          this.bursts.flash(e.x, 40, e.y, 300, 0xbfe8ff, 0.5, 3);
+          this.bursts.light(e.x, e.y, 0x4fc3f7, 5000, 0.8);
+          break;
+        case "raid":
+          this.bursts.wave(e.x, e.y, 520, 0xff6a3a, 1.2);
+          break;
+        case "weeklyWreck":
+          this.bursts.wave(e.x, e.y, 380, 0xffd27a, 1.4);
+          this.bursts.flash(e.x, 40, e.y, 260, 0xfff0c0, 0.5, 3);
+          this.sparks(e.x, e.y, 50, 0xffd27a, 220);
           break;
         case "riftProbe":
           this.bursts.wave(e.x, e.y, 520, 0xffd27a, 1.6);
@@ -1216,8 +1254,23 @@ export class View {
       r.field.scale.setScalar(current ? 1 + 0.015 * Math.sin(this.time * 3) : 1);
       r.pylons.rotation.y += dt * (on ? 0.6 : current ? 0.25 : 0.03);
     });
+    for (const d of this.post.drills) d.rotation.x += dt * 3;
+    this.post.lights.forEach((l, i) => {
+      l.visible = Math.sin(this.time * 2 + i * 1.3) > -0.4;
+    });
+    this.westRelays.forEach((r, i) => {
+      const { dest } = REGIONS[i];
+      const on = s.progress.known[dest];
+      const waking = s.relay?.dest === dest;
+      for (const o of r.lit) o.visible = on || (waking && Math.sin(this.time * 14) > 0);
+      r.dim.visible = !on && !waking && Math.sin(this.time * 2) > 0.2;
+      r.ring.rotation.y += dt * (on ? 0.35 : waking ? 0.2 : 0);
+    });
+    updateGraveyard(this.graveyard, this.time, this.cam.x, this.cam.z, weeklyWreck(s));
     for (const p of this.planets) p.body.rotateY(dt * 0.006);
-    this.rocks.update(this.time, this.cam.x, this.cam.z, (i) => (s.salvaged.get(i) ?? 0) > s.time);
+    const emptied = (i: number) => (s.salvaged.get(i) ?? 0) > s.time;
+    this.rocks.update(this.time, this.cam.x, this.cam.z, emptied);
+    this.veins?.update(emptied);
     const u = (this.dust.material as ShaderMaterial).uniforms;
     const r = Math.hypot(this.cam.x, this.cam.z);
     u.uFade.value = clamp((r - 2700) / 900, 0, 1);

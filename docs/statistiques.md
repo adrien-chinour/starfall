@@ -46,7 +46,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `craft_start`, `craft_done` | commande passée à l'Atelier ; livrée | `kind` (`item`, `gear`), `id` (consommable ou emplacement), `n`, `level` |
 | `item_use` | consommable utilisé en vol | `id` (`nanites`, `cell`, `overcharge`, `emp`), `zone` (nom), `level` |
 | `plan` | plan de Mk V trouvé | `slot` (`weapon`, `shield`, `engine`, `armor`), `from` (`rover`, `relic`, `named`), `level` |
-| `jump`, `jump_cancel`, `discover` | saut quantique, découverte | `dest`, `x`, `y` ; `reason` ; `dest`, `level` |
+| `jump`, `jump_cancel`, `discover` | saut quantique, découverte (ou relais rallumé) | `dest`, `x`, `y` ; `reason` ; `dest`, `level` |
 | `boss_spawn`, `boss_kill` | boss apparu, abattu | `name`, `level`, `foe` ; `name`, `secs` (durée du combat), `level` |
 | `salvage`, `unlock` | épave vidée, déblocage (`beam` : rayon installé, `forge` : Forge localisée) | `scrap`, `parts`, `blackbox` ; `what` |
 | `beacon` | balise du réseau Lumen rallumée | `index` (0 à 2), `level`, `play` |
@@ -70,6 +70,8 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `rover_spawn`, `rover_kill` | boss errant apparu ; abattu | `name`, `zone` (0 à 4), `level` ; et `insignes` |
 | `probe` | sonde lancée | `zone` (nom), `level` |
 | `site_done` | site caché décodé | `kind` (`relic`, `stash`, `archive`), `zone` (0 à 4), `level`, `ambush` (embuscade au décodage) |
+| `weekly_wreck` | épave de la semaine fouillée (Cimetière de la Flotte) | `name` (croiseur), `level` |
+| `quarry_raid` | pillards attirés par le laser aux Carrières | `level` |
 | `named_kill` | élite nommé abattu | `name`, `credits`, `insigne` (un insigne tombé), `level` |
 
 Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans la même PR.

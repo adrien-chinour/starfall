@@ -154,6 +154,35 @@ voilé par un bouclier tenu par trois sentinelles à 640 u, jusqu'à la mission 
 (15 %), brouilleur escorté de 2 éclats (15 %). Les dégâts continus (rayons, cœur des failles) s'appliquent par
 paliers de 0,4 s.
 
+### Régions de l'ouest
+
+La quête reste à l'est ; deux régions dessinées à la main occupent l'ouest. Leur contenu vient de deux graines à part,
+posées après le reste : seuls les rochers qui se trouvaient à leur place disparaissent. Entrer dans une région affiche
+son nom.
+
+**Relais éteints** : chaque région a un relais de saut, marqué « Relais éteint » sur la carte dès que sa zone y figure.
+Rester 8 s à moins de 220 u le rallume (s'éloigner remet le compte à zéro) : la région devient une destination de
+saut, et 3 pillards agressifs arrivent à 620 u, du côté d'Origine.
+
+**Les Carrières** (−2 650, 5 500), Champ de débris, niveaux 7 à 12 : un anneau de 34 gros astéroïdes (75 à 140 u de
+rayon) entre 950 et 1 800 u du centre, ouvert du côté d'Origine, où se tient le relais. Au centre, le **Comptoir des
+Carrières**, station qui ne s'ouvre qu'une fois le relais rallumé, achète le minerai 25 % au-dessus du cours. Dix
+**filons**, reconnaissables à leurs cristaux dorés, donnent trois fois le minerai d'un rocher et se rechargent en
+10 min. Le laser fait du **bruit** : 0,55 par filon, 0,2 par rocher de la région, qui s'efface en 90 s. À 0,5, un
+message prévient ; à 1, trois pillards (quatre dès le niveau 12) surgissent à 620 u.
+
+**Le Cimetière de la Flotte** (−9 000, −8 600), Nébuleuse Cendre, niveaux 13 à 19, 3 000 u de rayon : sept croiseurs
+coloniaux d'environ 1 070 u, brisés en deux, solides, avec un passage d'environ 230 u entre les moitiés. Chaque moitié
+a une **soute** (feu vert) à vider en 6 s : 2,5 fois la ferraille d'une épave et 4 pièces. Onze tourelles veillent
+encore, et 70 débris ordinaires dérivent autour.
+
+**Épave de la semaine** : chaque semaine (du lundi au dimanche, heure locale), un croiseur différent cache quelque
+chose, marqué en or sur la carte et dans l'espace une fois le relais rallumé. Vider l'une de ses soutes réveille
+3 chasseurs furtifs et rapporte, une fois par semaine, 4 insignes, 60 crédits par niveau de la zone, des pièces
+(6 plus une tous les 3 niveaux) et une chance sur cinq d'un plan Mk V (dès le niveau 20).
+
+### Carte
+
 **Carte du système** : vue de dessus des zones, des nuages d'épaves, des stations, des points de saut connus, du
 repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête et du vaisseau. À partir du grade
 Commandant, elle s'élargit à la Nébuleuse Cendre : nuages de cendre, balises (allumées ou non), Forge une fois
@@ -352,8 +381,10 @@ tableau tire des genres différents ; les primes complètent s'il en manque.
 | Relevé | passer à moins de 150 u de 3 points, dans l'ordre | 12 % | 30 par niveau | 1 pièce et plus |
 
 Zone d'un contrat : celle du niveau du pilote (la précédente trois fois sur dix), jamais plus près que la zone de la
-station ni plus loin que la limite de vol. Les repaires et les points de relevé sont tirés dans la zone, du côté de
-la station, hors des zones sûres. Le HUD suit le contrat sous la quête (violet), avec un repère vers la cible.
+station ni plus loin que la limite de vol. Les repaires et les points de relevé sont tirés hors des zones sûres, dans
+un secteur de la zone : n'importe où autour de l'anneau pour les trois premières zones, du côté de la station pour la
+Frontière et l'Abysse, dont l'ouest n'a pas encore de point de saut. Primes nommées et relevés paient en plus
+0,04 crédit par unité de distance. Les récupérations de la Nébuleuse Cendre mènent au Cimetière de la Flotte. Le HUD suit le contrat sous la quête (violet), avec un repère vers la cible.
 
 **Élites nommés** : 12 % des élites itinérants (essaims exceptés) portent un nom tiré de leur zone (« Grinche »,
 « Kessa la Rouge », « Fêlure »…). Un élite nommé a deux affixes et 1,8 fois la coque d'un élite. À sa mort, en plus
@@ -526,11 +557,12 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 ## Stations
 
-Cinq stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
-moins de 620 u, la **cité Lumen**, découverte à 1 800 u, la **Citadelle** (Frontière), découverte à 1 600 u, et le
-**Phare** (Abysse), découvert à 1 600 u. Zone sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de
+Six stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
+moins de 620 u, la **cité Lumen**, découverte à 1 800 u, la **Citadelle** (Frontière), découverte à 1 600 u, le
+**Phare** (Abysse), découvert à 1 600 u, et le **Comptoir des Carrières** (Champ de débris), ouvert une fois son
+relais rallumé (voir « Régions de l'ouest »). Zone sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de
 Lumen, 1 200 u autour de la Citadelle, 900 u autour du Phare), et les tourelles abattent tout hostile, boss excepté,
-qui entre dans un rayon de 520 u (Origine), 440 u (Kappa), 1 250 u (Lumen), 820 u (Citadelle) ou 600 u (Phare).
+qui entre dans un rayon de 520 u (Origine), 440 u (Kappa, Comptoir), 1 250 u (Lumen), 820 u (Citadelle) ou 600 u (Phare).
 
 La **Citadelle** est la forteresse de la ligne : un donjon hexagonal sur un bastion en étoile, six tours de canons,
 un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle a, comme Lumen, un chantier naval

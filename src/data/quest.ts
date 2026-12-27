@@ -52,6 +52,14 @@ export const FRAGMENTS: readonly Vec[] = [
 ];
 /** The Well: the crater where it fell, home of the Watcher, behind a veil held by three sentinels. */
 export const WELL: Vec = { x: 35200, y: -4200 };
+/** The Quarries: a ring of large asteroids around a mining trading post, in the south of the debris field. */
+export const CARRIERES: Vec = { x: -2650, y: 5500 };
+/** Its jump relay, dead until a pilot reactivates it, in the ring's opening toward Origine. */
+export const CARRIERES_RELAY: Vec = { x: -2216, y: 4599 };
+/** Graveyard of the Fleet: whole cruisers broken in two, in the north-west of the ash nebula. */
+export const CIMETIERE: Vec = { x: -9000, y: -8600 };
+/** Its jump relay, on the side of Origine. */
+export const CIMETIERE_RELAY: Vec = { x: -6900, y: -6600 };
 /** Distance from the Well to its sentinels. */
 export const SENTINEL_RING = 640;
 
@@ -587,7 +595,17 @@ export const CHAPTERS: readonly Chapter[] = [
   },
 ];
 
-export type DestId = "origin" | "sigma" | "kappa" | "vigilant" | "lumen" | "forge" | "citadel" | "phare";
+export type DestId =
+  | "origin"
+  | "sigma"
+  | "kappa"
+  | "vigilant"
+  | "lumen"
+  | "forge"
+  | "citadel"
+  | "phare"
+  | "carrieres"
+  | "cimetiere";
 
 export interface Destination {
   id: DestId;
@@ -597,6 +615,8 @@ export interface Destination {
   /** Coming this close to `near` reveals the destination. */
   near: Vec;
   reveal: number;
+  /** Served by a dead relay: known once reactivated (game/regions.ts), not on approach. */
+  relay?: boolean;
 }
 
 export const DESTINATIONS: readonly Destination[] = [
@@ -614,9 +634,25 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
   { id: "citadel", name: "La Citadelle", at: { x: CITADEL.x, y: CITADEL.y + 800 }, near: CITADEL, reveal: 1600 },
   { id: "phare", name: "Le Phare", at: { x: PHARE.x, y: PHARE.y + 700 }, near: PHARE, reveal: 1600 },
+  {
+    id: "carrieres",
+    name: "Les Carrières",
+    at: { x: CARRIERES_RELAY.x, y: CARRIERES_RELAY.y + 140 },
+    near: CARRIERES_RELAY,
+    reveal: 0,
+    relay: true,
+  },
+  {
+    id: "cimetiere",
+    name: "Cimetière de la Flotte",
+    at: { x: CIMETIERE_RELAY.x, y: CIMETIERE_RELAY.y + 140 },
+    near: CIMETIERE_RELAY,
+    reveal: 0,
+    relay: true,
+  },
 ];
 
-export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare";
+export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare" | "comptoir";
 
 export interface StationDef {
   id: StationId;
@@ -697,6 +733,18 @@ export const STATIONS: readonly StationDef[] = [
     berth: { x: 0, y: 200 },
     dock: 300,
     dest: "phare",
+  },
+  {
+    id: "comptoir",
+    name: "Comptoir des Carrières",
+    subtitle: "Champ de débris · comptoir minier, minerai acheté au-dessus du cours",
+    at: CARRIERES,
+    guard: 440,
+    safe: 650,
+    city: false,
+    berth: { x: 0, y: 150 },
+    dock: 280,
+    dest: "carrieres",
   },
 ];
 

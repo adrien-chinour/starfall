@@ -148,6 +148,12 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   s'arme.
 - Abysse : le fond vire au bleu-vert sombre au-delà de 25 000 u ; rochers en grappes de cristaux sombres éclairés de
   l'intérieur, mats pour ne pas briller.
+- Comptoir des Carrières : poste minier boulonné à un astéroïde creusé, trois foreuses qui tournent, silos à coiffe
+  ambrée, convoyeur chargé de minerai, deux jetées au sud. Filons : cristaux dorés, qui disparaissent une fois minés.
+- Relais de l'ouest : anneau brisé en trois arcs autour d'un mât ; feu rouge éteint, bandeau et halo cyan rallumé.
+- Croiseurs du Cimetière : deux modèles (un fin, un lourd à deux canons d'étrave) brisés en deux, gîte différente pour
+  chaque moitié, côtes et tôles arrachées à la cassure, braises rouges, feu vert sur la soute, halo doré pour
+  l'épave de la semaine.
 - Phare : plateforme hexagonale grise, jetée au sud, tour à lanterne dont le double faisceau jaune pâle tourne.
 - Failles : cœur noir cerclé de cyan, quatre anneaux qui tournent (cœur, sonde, attraction), poussière qui spirale
   vers le centre ; feu doré au bord d'une faille sondée.

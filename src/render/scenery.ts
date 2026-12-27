@@ -102,7 +102,7 @@ function wreckGeometry(seed: number): BufferGeometry {
 export class RockField {
   readonly group = new Group();
   private meshes: InstancedMesh[] = [];
-  /** Mesh of each rock, -1 for those drawn elsewhere (the Vigilant). */
+  /** Mesh of each rock, -1 for those drawn elsewhere (the Vigilant, the Forge, the cruisers). */
   private meshOf: number[] = [];
   private e = new Object3D();
   private white = new Color(1, 1, 1);
@@ -152,7 +152,7 @@ export class RockField {
           : r.kind === "crystal"
             ? `x${r.variant % 3}`
             : `r${r.variant}`;
-    const drawnElsewhere = (r: Rock) => r.kind === "vigilant" || r.kind === "forge";
+    const drawnElsewhere = (r: Rock) => r.kind === "vigilant" || r.kind === "forge" || r.cruiser !== undefined;
     for (const r of rocks) if (!drawnElsewhere(r)) counts.set(key(r), (counts.get(key(r)) ?? 0) + 1);
     const lookup = new Map<string, number>();
     for (const [k, n] of counts) {

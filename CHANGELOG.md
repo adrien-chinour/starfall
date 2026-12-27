@@ -7,6 +7,19 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- L'ouest de la carte s'ouvre : deux relais de saut éteints y attendent d'être rallumés. Restez huit secondes à côté
+  d'un relais pour ajouter sa région aux destinations ; son signal attire des pillards.
+- Les Carrières, au sud du Champ de débris : un anneau serré de gros astéroïdes autour d'un comptoir minier qui achète
+  le minerai un quart plus cher. Les filons dorés donnent trois fois plus, mais le bruit du laser fait venir des
+  pillards.
+- Le Cimetière de la Flotte, au nord-ouest de la Nébuleuse Cendre : sept croiseurs brisés en deux, à traverser entre
+  leurs moitiés, avec des soutes à vider et des tourelles encore actives. Chaque semaine, un croiseur différent cache
+  des insignes, des crédits et des pièces.
+- Les primes nommées et les relevés des trois premières zones vous envoient partout autour de l'anneau, plus seulement
+  à l'est, et paient le trajet. La Nébuleuse Cendre a ses contrats de récupération, au Cimetière.
+
+## 0.14.0 · 2026-12-27 · Proues jumelles
+
 - Le Léviathan est redessiné : deux longues proues blindées côte à côte, un château de commandement au fond de la fente
   et six réacteurs sous des jupes évasées. Il porte deux grosses tourelles par proue, et leurs tirs convergent vers
   la cible.

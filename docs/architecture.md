@@ -131,7 +131,10 @@ erreurs réunies), tableau de bord sous `/admin`
   « Vigilant », emplacements des tourelles et des nids. La Nébuleuse Cendre vient d'une graine à part
   (`generateNebula`) et s'ajoute sans déplacer les deux premiers anneaux : on retire seulement ce qui tombe trop
   près de Lumen, des balises ou de la Forge. La Frontière (`generateFrontier`) et l'Abysse (`generateAbyss`) viennent
-  chacune de leur graine, de la même façon. Une grille de cases de 256 u (`buildGrid`, `rocksNear`) limite les
+  chacune de leur graine, de la même façon. Les régions de l'ouest (`layRegions`, tables dans `data/regions.ts`) se
+  posent en dernier, avec leurs propres graines : elles ne décalent aucun tirage et retirent seulement les rochers à
+  leur place. Leurs règles (relais, bruit du laser, épave de la semaine) sont dans `game/regions.ts`, leurs modèles
+  dans `render/ouest.ts`. Un croiseur est solide par une chaîne de rochers `hull` et `cargo`, dessinés à part. Une grille de cases de 256 u (`buildGrid`, `rocksNear`) limite les
   collisions et les tirs aux rochers proches.
 - Guide : `ui/guide.tsx`, ouvert depuis le titre et la pause, ou par l'adresse (`#guide`, `#contenu`, `#faq`,
   `#versions`). L'onglet Contenu se construit sur les tables de `data` (chapitres, vaisseaux, équipement, grades,
