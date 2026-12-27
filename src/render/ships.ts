@@ -1823,6 +1823,90 @@ Object.assign(FORMS, {
 });
 const MASSIVE = ["guerre", "croissant", "siege"];
 
+interface Twin { warp: (p: P) => P; guns: readonly P[]; slot: "bridge" | "rail" | "core"; r: number }
+
+/** Two armed prows on one stern: separate armour plates over a dark frame, command dome at the root of the slot. */
+function twin(k: Kit, o: Twin): number {
+  const w = (q: readonly P[]): P[] => q.map(o.warp);
+  const at = (x: number, y: number) => o.warp([x, y]);
+  // Dark frame of the arms, and the stern that joins them.
+  k.pair(w([[47, 11], [46, 19], [30, 23], [6, 23], [-20, 25], [-26, 10], [-10, 8], [20, 8.5], [40, 9]]), 0, 9, "dark", 1);
+  k.slab(sym([[4, 0], [1, 8], [-10, 14], [-30, 17], [-52, 17], [-54, 8], [-50, 0]]), 0, 11, "dark", 1.2);
+  // Armour: prow, shoulder, flank. The gaps between plates are what makes the silhouette bite.
+  k.pair(w([[56, 14.5], [54, 19], [37, 27], [33, 24], [33, 12], [44, 10.5]]), 2, 11, "hull", 1.1);
+  k.pair(w([[30, 10], [30, 25.5], [20, 26.5], [16, 22], [11, 22], [9, 10]]), 2, 10, "hull", 1.1);
+  k.pair(w([[7, 9.5], [8, 24], [-4, 26], [-17, 31], [-22, 26], [-15, 13]]), 2, 11, "hull", 1.1);
+  // Raised second layer.
+  k.pair(w([[52, 15], [50.5, 18], [39, 23.4], [37, 21], [38, 15]]), 13.4, 1.6, "accent", 0.5);
+  k.pair(w([[-7, 21.5], [-16, 27.6], [-19, 24.6], [-14, 18]]), 13.4, 1.6, "accent", 0.5);
+  // Stern skirts, flared, with the machinery left bare between them and the core.
+  k.pair([[-23, 18], [-27, 29], [-45, 37], [-55, 35], [-55, 23], [-36, 17]], 1, 12, "hull", 1.2);
+  k.pair([[-31, 22], [-33, 28], [-45, 33], [-51, 31.6], [-51, 25], [-39, 21]], 13.4, 1.8, "accent", 0.5);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) k.tube(-50, -29 + i * 2, s * (12.6 + i * 2.6), 11.6, 1.2, "metal", 8);
+    // Sponsons on the outer flank, and the fixed guns of the prow.
+    for (const [x, y] of [[24, 27], [0, 27]] as P[]) {
+      const [a, b] = at(x, y);
+      k.post(a, s * b, 3, 7, 4.4, "dark", 16, 3.8);
+      k.tube(a, a + 9, s * (b + 0.6), 7.4, 0.8, "metal", 8);
+    }
+    for (const d of [0, 2.6]) {
+      const [a, b] = at(44, 10 + d);
+      k.tube(a - 4, a + 12, s * b, 6 + d * 0.6, 1, "metal", 8);
+    }
+    // Turret barbettes: wide, ringed, sunk in the plates.
+    for (const [x, y] of o.guns) {
+      const [a, b] = at(x, y);
+      k.post(a, s * b, 9, 5, o.r + 1.6, "dark", 28, o.r + 0.8);
+      k.ring(a, s * b, 13.8, o.r + 0.5, 0.45, "glow", 40);
+    }
+    k.slab(w([[29, 9.2], [29, 10], [10, 9.6], [10, 8.8]]).map(([x, y]): P => [x, s * y]), 8, 1.2, "glow", 0);
+    for (const [y, r] of [[5, 4.6], [21.5, 4.4], [30.5, 4.4]]) k.engine(-65, -51, s * y, 6.5, r);
+    k.slab([[-26, s * 29.6], [-44, s * 37.4], [-44, s * 38.2], [-26, s * 30.4]], 6, 1.4, "glow", 0);
+  }
+  // Command castle: stepped dome, visor, mast.
+  k.slab(sym([[3, 0], [0, 6], [-8, 10], [-24, 11], [-34, 7], [-36, 0]]), 11, 4, "hull", 1);
+  k.ball(-9, 0, 14.5, 8, "hull", 0.6);
+  k.slab(sym([[-13, 0], [-15, 6], [-27, 6.5], [-31, 0]]), 15, 5, "dark", 0.9);
+  k.slab(sym([[-15, 0], [-16.5, 4.4], [-25, 4.8], [-28, 0]]), 20.2, 1.4, "hull", 0.5);
+  k.box(-14.4, -12.4, 0, 8, 17, 1.8, "glass");
+  k.post(-26, 3, 21, 8, 0.5, "metal", 6);
+  k.slab(sym([[-37, 0], [-38, 6], [-48, 7], [-50, 0]]), 11, 3.4, "metal", 0.6);
+  if (o.slot === "bridge") {
+    // Two struts across the slot.
+    k.slab(sym([[33, 0], [35, 11], [26, 11], [28, 0]]), 2, 5, "metal", 0.6);
+    k.box(28.6, 32.4, 0, 6, 7, 1.6, "dark");
+    k.slab(sym([[12, 0], [14, 10], [7, 10], [9, 0]]), 2, 4, "metal", 0.6);
+  } else if (o.slot === "rail") {
+    // The slot is a cannon: coils between the arms around a lit rail.
+    for (const s of [-1, 1]) k.box(4, 50, s * 3.4, 1.4, 4, 4, "metal");
+    k.box(4, 49, 0, 1.1, 5.4, 1, "glow");
+    for (let i = 0; i < 5; i++) {
+      const x = 9 + i * 8;
+      k.box(x, x + 3, 0, 17, 1.6, 2.4, "dark");
+      for (const s of [-1, 1]) k.slab([[x - 0.6, s * 3], [x + 3.6, s * 3], [x + 3, s * 9.6], [x, s * 9.6]], 3, 6.6, i % 2 ? "accent" : "hull", 0.5);
+    }
+  } else {
+    // A bare reactor held between the claws.
+    k.ball(22, 0, 6, 5.4, "dark");
+    for (const z of [4, 8]) k.ring(22, 0, z, 5.2, 0.5, "glow", 40);
+    k.ring(22, 0, 6, 8, 1, "metal", 40);
+    for (const s of [-1, 1]) k.slab([[18, s * 7], [26, s * 7], [28, s * 20], [16, s * 20]], 3, 4.6, "metal", 0.5);
+    k.box(3, 14, 0, 3, 4, 3, "metal");
+  }
+  return 14;
+}
+
+const TWINS: Record<string, Twin> = {
+  /** Straight prows, close to the reference in spirit. */
+  jumeau: { warp: ([x, y]) => [x, y + 1], guns: [[22, 17.5], [-2, 17.5]], slot: "bridge", r: 6 },
+  /** The slot is one giant rail cannon, arms pulled wide and heavy around it. */
+  canon: { warp: ([x, y]) => [x, y * 1.12 + 1], guns: [[22, 17.5], [-2, 17.5]], slot: "rail", r: 6.4 },
+  /** Arms bowed out then hooked in, like pincers. */
+  pinces: { warp: ([x, y]) => [x, y + 11 * Math.max(0, Math.sin(((x + 20) / 82) * Math.PI)) - 3 * Math.max(0, (x - 38) / 18)], guns: [[21, 17.5], [-3, 17.5]], slot: "core", r: 6.2 },
+};
+for (const [id, t] of Object.entries(TWINS)) FORMS[id] = (k: Kit) => twin(k, t);
+
 export function buildForm(id: string, flameTex: Texture): Object3D {
   if (id === "actuel") return buildLeviathan(flameTex, false).root;
   if (id === "bastion" || id === "heron") return buildPlayer(flameTex, id).root;
@@ -1832,6 +1916,17 @@ export function buildForm(id: string, flameTex: Texture): Object3D {
   const z = FORMS[id](k);
   const scale = shipClass("leviathan").length / 100;
   const root = k.build(mats, flame, scale);
+  const tw = TWINS[id];
+  if (tw) {
+    for (const g of tw.guns)
+      for (const s of [-1, 1]) {
+        const [x, y] = tw.warp(g as P);
+        const t = playerTurret(mats, flame, 1.4);
+        t.position.set(x, z, s * y);
+        root.add(t);
+      }
+    return root;
+  }
   const big = MASSIVE.includes(id);
   for (const x of big ? MASS_GUNS : shipClass("leviathan").guns.map((g) => g / scale)) {
     const t = playerTurret(mats, flame, big ? 1.35 : 1.15);
