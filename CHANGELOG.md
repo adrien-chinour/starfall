@@ -4,7 +4,7 @@ Ce qui change pour le joueur, version par version, la plus récente en haut. Le 
 (onglet « Journal des versions ») : une ligne par nouveauté, écrite pour le joueur, sans détail technique. Une
 section `## À venir` en tête recueille ce qui est fusionné avant le prochain changement de version.
 
-## À venir
+## 0.13.0 · 2026-12-27 · Lumen en chantier
 
 - Le Héron et le Léviathan changent de silhouette : le Héron est une lance à proue fourchue plantée dans un anneau
   ouvert, le Léviathan une bête à tête de marteau et côtes blindées, avec une queue à six réacteurs.
