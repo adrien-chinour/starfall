@@ -60,6 +60,8 @@ export class CloudSync {
   private lastCheck = 0;
   private lastCreate = -Infinity;
   private resolving: Promise<CloudApi | null> | null = null;
+  /** Content of the last document sent while the page was closing. */
+  private flushedKey: string | null = null;
 
   constructor(storage: Storage, hooks: SyncHooks, bases = ["/api", REMOTE_API]) {
     this.storage = storage;
@@ -112,6 +114,18 @@ export class CloudSync {
     return (await this.resolve())?.base ?? null;
   }
 
+  /** The server holds exactly what this device has: not a conflict, whatever the revisions say. */
+  private sameAsLocal(remote: { progress: unknown; hullRatio: number }): boolean {
+    return !!this.latest && contentKey(this.latest) === contentKey(remote);
+  }
+
+  /** Takes the server's revision of a save whose content this device already has. */
+  private alreadySynced(rev: number, remote: { progress: unknown; hullRatio: number }): void {
+    if (!this.creds) return;
+    this.save({ ...this.creds, rev, dirty: false, flushedAt: undefined, synced: contentKey(remote) });
+    this.refresh({ status: "idle", conflict: undefined, error: undefined });
+  }
+
   /** Id of the online save, when this device has one. */
   get saveId(): string | undefined {
     return this.creds?.id;
@@ -145,9 +159,13 @@ export class CloudSync {
     try {
       const remote = await api.get(this.creds.token);
       const { action, rev } = decide(this.creds, { rev: remote.rev, savedAt: remote.doc.savedAt });
-      if (action === "none") {
-        const synced = this.creds.synced ?? (this.latest ? contentKey(this.latest) : undefined);
-        this.save({ ...this.creds, rev, flushedAt: undefined, synced });
+      if (action === "conflict" && this.sameAsLocal(remote.doc)) {
+        this.alreadySynced(remote.rev, remote.doc);
+      } else if (action === "none") {
+        // Same revision, or this device's own closing write: the server holds `remote`, so only a different local
+        // content is still to send.
+        const dirty = this.latest ? !this.sameAsLocal(remote.doc) : this.creds.dirty;
+        this.save({ ...this.creds, rev, dirty, flushedAt: undefined, synced: contentKey(remote.doc) });
         this.refresh({ status: "idle" });
       } else if (action === "push") {
         this.save({ ...this.creds, rev, dirty: true, flushedAt: undefined });
@@ -251,7 +269,8 @@ export class CloudSync {
         this.refresh({ status: "idle", error: undefined });
       } catch (e) {
         const conflict = asConflict(e);
-        if (conflict && this.latest)
+        if (conflict && this.sameAsLocal(conflict.doc)) this.alreadySynced(conflict.rev, conflict.doc);
+        else if (conflict && this.latest)
           this.refresh({ status: "conflict", conflict: { local: this.latest, remote: { ...conflict, updatedAt: 0 } } });
         else this.fail(e);
       }
@@ -268,7 +287,12 @@ export class CloudSync {
   /** The page is closing: last chance to send, without reading the answer. */
   flush(doc: SaveData): void {
     const c = this.creds;
-    if (!c || !this.api || this.view.status === "conflict") return;
+    if (!c || !this.api || this.view.status === "conflict" || !c.dirty) return;
+    // Hidden, then closed: the page saves twice with the same content. A second write on the same revision would be
+    // refused, and remembering its time would hide the first one from the next launch (a false conflict).
+    const key = contentKey(doc);
+    if (c.flushedAt !== undefined && key === this.flushedKey) return;
+    this.flushedKey = key;
     this.save({ ...c, flushedAt: doc.savedAt });
     void this.api.put(c.token, toCloud(doc), c.rev, true).catch(() => undefined);
   }

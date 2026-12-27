@@ -186,6 +186,47 @@ describe("CloudSync against the real server", () => {
     expect(readCreds(a.storage)?.rev).toBe(2);
   });
 
+  it("does not see a conflict after the two writes of a closing page (hidden, then pagehide)", async () => {
+    const a = device();
+    a.sync.saved(doc(4, 3), true);
+    await settle();
+    const p = { ...newProgress(), level: 4, questIndex: 4 };
+    // The page is hidden, then closed: the game saves and sends twice, the same content a few ms apart.
+    const hidden = makeDoc(p, 1, (clock += 1000));
+    a.sync.saved(hidden, false);
+    a.sync.flush(hidden);
+    const closed = makeDoc(p, 1, (clock += 5));
+    a.sync.saved(closed, false);
+    a.sync.flush(closed);
+    await settle();
+    const reloaded = device(a.storage);
+    clock += 60_000;
+    await reloaded.sync.check(closed, true);
+    expect(reloaded.sync.view.status).toBe("idle");
+    expect(reloaded.sync.view.conflict).toBeUndefined();
+    expect(reloaded.adopted).toHaveLength(0);
+    expect(readCreds(a.storage)?.dirty).toBe(false);
+  });
+
+  it("does not see a conflict when an ordinary send and the closing send race with the same content", async () => {
+    const a = device();
+    a.sync.saved(doc(4, 3), true);
+    await settle();
+    clock += 120_000;
+    const last = doc(4, 4);
+    // Past the minute between sends: this save goes at once, and the page closes at the same moment.
+    a.sync.saved(last, false);
+    a.sync.flush(last);
+    await settle();
+    expect(a.sync.view.status).toBe("idle");
+    expect(a.sync.view.conflict).toBeUndefined();
+    const reloaded = device(a.storage);
+    clock += 60_000;
+    await reloaded.sync.check(last, true);
+    expect(reloaded.sync.view.status).toBe("idle");
+    expect(reloaded.sync.view.conflict).toBeUndefined();
+  });
+
   it("starts a new online save when the server forgot the device", async () => {
     const storage = new Memory();
     storage.setItem("starfall.cloud", JSON.stringify(creds(3, false)));
