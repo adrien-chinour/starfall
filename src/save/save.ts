@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface SaveData {
   v: number;
@@ -96,6 +96,13 @@ const MIGRATIONS: Migration[] = [
         crafted: 0,
       },
     };
+  },
+  // v8 → v9: regions of the west, their relays and the wreck of the week. Fields already there are kept: a v9 save
+  // loaded by an older client comes back marked v8.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    const known = { carrieres: false, cimetiere: false, ...(p.known as Record<string, boolean> | undefined) };
+    return { ...raw, v: 9, progress: { ...p, known, weekly: typeof p.weekly === "number" ? p.weekly : 0 } };
   },
 ];
 

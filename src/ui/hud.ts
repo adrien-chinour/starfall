@@ -19,6 +19,7 @@ import {
   VIGILANT,
   type DestId,
 } from "../data/quest.ts";
+import { REGIONS, WEST_RELAY } from "../data/regions.ts";
 import { HOLD, PLAYER, RIFT, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
@@ -933,6 +934,13 @@ export class Hud {
       c.fillStyle = "#9ff6ff";
       c.fillRect(ox + PHARE.x * sc - 2, oy + PHARE.y * sc - 2, 4, 4);
     }
+    for (const rg of REGIONS) {
+      if (Math.hypot(rg.relay.x, rg.relay.y) > reach) continue;
+      const on = pr.known[rg.dest];
+      const at = on ? rg.at : rg.relay;
+      c.fillStyle = on ? rg.color : "#ff8a5a";
+      c.fillRect(ox + at.x * sc - (on ? 2 : 1.5), oy + at.y * sc - (on ? 2 : 1.5), on ? 4 : 3, on ? 4 : 3);
+    }
     const qt = questTarget(s);
     const ct = contractTarget(s);
     const inc = s.incident;
@@ -1188,6 +1196,20 @@ export class Hud {
       c.fillRect(bx + 12, by + 30, bw - 24, 7);
       c.fillStyle = COL.cy;
       c.fillRect(bx + 12, by + 30, (bw - 24) * k, 7);
+      return;
+    }
+    if (s.relay) {
+      const bw = Math.min(W - 24, 300);
+      const bx = (W - bw) / 2;
+      const by = H * 0.68;
+      this.panel(c, bx, by, bw, 48, COL.cy);
+      c.textAlign = "left";
+      c.fillStyle = COL.cy;
+      fitText(c, `Relais · ${destination(s.relay.dest).name} · réactivation…`, bx + 12, by + 20, bw - 24, 15, 700);
+      c.fillStyle = "#0a111b";
+      c.fillRect(bx + 12, by + 30, bw - 24, 7);
+      c.fillStyle = COL.cy;
+      c.fillRect(bx + 12, by + 30, (bw - 24) * Math.min(1, s.relay.t / WEST_RELAY.time), 7);
       return;
     }
     const holding = activeMission(s.progress)?.kind;

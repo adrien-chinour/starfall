@@ -366,6 +366,7 @@ export class Sound {
         case "siteDecode":
           this.tone("triangle", 220, 440, 1.2, 0.05);
           break;
+        case "weeklyWreck":
         case "siteDone":
           [587, 880, 1175, 1760].forEach((f, i) => this.tone("sine", f, f * 1.003, 0.6, 0.08, i * 0.1));
           break;

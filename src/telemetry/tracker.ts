@@ -156,6 +156,12 @@ export class GameTracker {
       case "salvageDone":
         t.track("salvage", { scrap: e.scrap, parts: e.parts, blackbox: e.blackbox });
         break;
+      case "weeklyWreck":
+        t.track("weekly_wreck", { name: e.name, level: p.level });
+        break;
+      case "raid":
+        t.track("quarry_raid", { level: p.level });
+        break;
       case "unlock":
         t.track("unlock", { what: e.what });
         break;

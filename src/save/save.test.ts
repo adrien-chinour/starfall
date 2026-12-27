@@ -51,6 +51,8 @@ describe("save", () => {
       forge: false,
       citadel: false,
       phare: false,
+      carrieres: false,
+      cimetiere: false,
     });
     expect(m.progress.parts).toBe(0);
     expect(m.progress.beam).toBe(false);
@@ -147,5 +149,27 @@ describe("save", () => {
     const st = memory();
     st.setItem(SAVE_KEY, "{oops");
     expect(load(st)).toBeNull();
+  });
+
+  it("migrates a version 8 save: the west's relays start dead, no wreck of the week searched", () => {
+    const progress = JSON.parse(
+      JSON.stringify({ ...newProgress(), level: 14, ore: { ...newProgress().ore, ferrite: 9 } }),
+    );
+    delete progress.known.carrieres;
+    delete progress.known.cimetiere;
+    delete progress.weekly;
+    progress.known.lumen = true;
+    const m = migrate({ v: 8, progress, hullRatio: 0.5, savedAt: 3 });
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.known).toMatchObject({ lumen: true, carrieres: false, cimetiere: false });
+    expect(m.progress.weekly).toBe(0);
+    expect(m.progress.ore.ferrite).toBe(9);
+    // Back from an older client, marked v8 with its v9 fields: they stay.
+    const back = migrate({
+      v: 8,
+      progress: { ...progress, known: { ...progress.known, carrieres: true }, weekly: 12 },
+    });
+    expect(back.progress.known.carrieres).toBe(true);
+    expect(back.progress.weekly).toBe(12);
   });
 });

@@ -1,7 +1,10 @@
-import { TAU, type Vec } from "../core/math.ts";
+import { angDiff, TAU, type Vec } from "../core/math.ts";
 import { mulberry32, type Rng } from "../core/rng.ts";
 import {
   BEACONS,
+  CARRIERES,
+  CARRIERES_RELAY,
+  CIMETIERE,
   CITADEL,
   DESTINATIONS,
   FORGE,
@@ -19,6 +22,7 @@ import {
   VIGILANT,
   WELL,
 } from "../data/quest.ts";
+import { CRUISER, CRUISERS, cruiserHalf, QUARRY, REGIONS } from "../data/regions.ts";
 import { HOLD, RIFT, WORLD } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 
@@ -26,8 +30,14 @@ export interface Rock {
   x: number;
   y: number;
   r: number;
-  /** Visual kind; wrecks are hull fragments of the Fall, found past the first ring; cinders fill the nebula. */
-  kind: "rock" | "wreck" | "vigilant" | "cinder" | "forge" | "crystal";
+  /**
+   * Visual kind; wrecks are hull fragments of the Fall, found past the first ring; cinders fill the nebula. A vein is a rich
+   * rock of the Quarries; hull and cargo are the solid parts of the Fleet's cruisers, the cargo bays hold salvage.
+   */
+  kind: "rock" | "wreck" | "vigilant" | "cinder" | "forge" | "crystal" | "vein" | "hull" | "cargo";
+  /** Cruiser of the Graveyard it belongs to (index in CRUISERS), and whether it is the bow. */
+  cruiser?: number;
+  bow?: boolean;
   variant: number;
   rot: number;
   spin: number;
@@ -222,6 +232,90 @@ function generateAbyss(seed: number, rocks: Rock[], sites: Site[]): void {
     });
 }
 
+/** Room left between a rock and the edge of the others, u, or -1 when it overlaps one. */
+const roomAround = (rocks: readonly Rock[], x: number, y: number, r: number): number =>
+  rocks.reduce((m, o) => Math.min(m, Math.hypot(o.x - x, o.y - y) - o.r - r), Infinity);
+
+/** The Quarries, from a sixth seed: a tight ring of large rocks one can weave through, and rich veins. */
+function generateQuarry(seed: number): Rock[] {
+  const rng = mulberry32(seed + 5);
+  const gate = Math.atan2(CARRIERES_RELAY.y - CARRIERES.y, CARRIERES_RELAY.x - CARRIERES.x);
+  const out: Rock[] = [];
+  const scatter = (n: number, lo: number, hi: number, gap: number, kind: Rock["kind"]) => {
+    for (let placed = 0, tries = 0; placed < n && tries < n * 60; tries++) {
+      const p = ringPoint(rng, QUARRY.inner, QUARRY.outer);
+      const r = lo + rng() * (hi - lo);
+      if (Math.abs(angDiff(Math.atan2(p.y, p.x), gate)) < QUARRY.gate) continue;
+      const x = CARRIERES.x + p.x;
+      const y = CARRIERES.y + p.y;
+      if (Math.hypot(x, y) + r > ZONES[1].outer - 60 || roomAround(out, x, y, r) < gap) continue;
+      out.push({ ...piece(rng, x, y, r, kind), ...(kind === "vein" ? { spin: 0 } : {}) });
+      placed++;
+    }
+  };
+  scatter(QUARRY.big, 75, 140, 115, "rock");
+  scatter(QUARRY.veins, 44, 62, 85, "vein");
+  scatter(QUARRY.small, 14, 38, 60, "rock");
+  return out;
+}
+
+/** The Graveyard of the Fleet, from a seventh seed: cruisers broken in two, their turrets, and plain debris. */
+function generateGraveyard(seed: number, sites: Site[]): Rock[] {
+  const rng = mulberry32(seed + 6);
+  const out: Rock[] = [];
+  CRUISERS.forEach((c, i) => {
+    for (const side of [1, -1] as const) {
+      const h = cruiserHalf(c, side);
+      for (const d of CRUISER.hull) {
+        // The bay next to the break holds the cargo.
+        const kind = d === -50 * side ? "cargo" : "hull";
+        out.push({
+          ...piece(rng, h.x + Math.cos(h.a) * d, h.y + Math.sin(h.a) * d, CRUISER.r, kind),
+          cruiser: i,
+          bow: side === 1,
+        });
+      }
+      // A turret off the flank of the stern, and of every other bow.
+      if (side === 1 && i % 2) continue;
+      const flank = h.a + (rng() < 0.5 ? 1 : -1) * (Math.PI / 2);
+      sites.push({
+        kind: "turret",
+        x: h.x + Math.cos(flank) * (CRUISER.r + 45),
+        y: h.y + Math.sin(flank) * (CRUISER.r + 45),
+        vigilant: false,
+      });
+    }
+  });
+  for (let placed = 0, tries = 0; placed < CRUISER.debris && tries < 2000; tries++) {
+    const p = ringPoint(rng, 0, REGIONS[1].radius);
+    const r = 12 + rng() * 34;
+    const x = CIMETIERE.x + p.x;
+    const y = CIMETIERE.y + p.y;
+    // The passage between two halves stays open.
+    if (CRUISERS.some((c) => Math.hypot(c.at.x - x, c.at.y - y) < 190 + r)) continue;
+    if (Math.hypot(REGIONS[1].relay.x - x, REGIONS[1].relay.y - y) < 300 + r) continue;
+    if (roomAround(out, x, y, r) < 50) continue;
+    out.push(piece(rng, x, y, r, "wreck"));
+    placed++;
+  }
+  return out;
+}
+
+/** Lays the regions of the west over the finished field: nothing else moves, what stood in the way goes. */
+function layRegions(seed: number, rocks: Rock[], sites: Site[]): Rock[] {
+  const [quarry, graveyard] = REGIONS;
+  const added = [...generateQuarry(seed), ...generateGraveyard(seed, sites)];
+  const kept = rocks.filter(
+    (r) =>
+      Math.hypot(r.x - quarry.at.x, r.y - quarry.at.y) > quarry.radius + r.r &&
+      Math.hypot(r.x - graveyard.relay.x, r.y - graveyard.relay.y) > 300 + r.r &&
+      (Math.hypot(r.x - graveyard.at.x, r.y - graveyard.at.y) > graveyard.radius ||
+        (roomAround(added, r.x, r.y, r.r) > 50 &&
+          !CRUISERS.some((c) => Math.hypot(c.at.x - r.x, c.at.y - r.y) < 190 + r.r))),
+  );
+  return [...kept, ...added];
+}
+
 /**
  * The whole field: the original scatter, then the debris field's own content from a second seed, so that the
  * first ring never moves: clouds of debris, large hulks carrying turrets, the Vigilant, and swarm nests.
@@ -300,12 +394,14 @@ export function generateField(seed: number = WORLD.seed): Field {
   const clouds = generateNebula(seed, early, posts);
   generateFrontier(seed, early, posts);
   generateAbyss(seed, early, posts);
+  const all = layRegions(seed, early, posts);
 
   // Nothing may sit on a site.
-  const kept = early.filter(
+  const kept = all.filter(
     (r) =>
       r.kind === "vigilant" ||
       r.kind === "forge" ||
+      r.cruiser !== undefined ||
       !posts.some((st) => Math.hypot(st.x - r.x, st.y - r.y) < r.r + (st.kind === "nest" ? 70 : 28)),
   );
   return { rocks: kept, sites: posts, clouds };

@@ -1,13 +1,15 @@
 import { MINING } from "../data/industry.ts";
+import { CRUISER } from "../data/regions.ts";
 import { SALVAGE } from "../data/tuning.ts";
 import { levelAt } from "../data/zones.ts";
 import { contractSalvage } from "./contracts.ts";
 import { activeMission, questEvent } from "./progress.ts";
 import { finishMining, holdMax, holdUsed, isMineable, mineable, mineTime } from "./industry.ts";
+import { mineNoise, searchWeekly, wakeGuards } from "./regions.ts";
 import type { GameState } from "./state.ts";
 import { rockRadius, type Rock } from "./world.ts";
 
-export const isWreck = (r: Rock): boolean => r.kind === "wreck" || r.kind === "vigilant";
+export const isWreck = (r: Rock): boolean => r.kind === "wreck" || r.kind === "vigilant" || r.kind === "cargo";
 
 /** A wreck can be salvaged once the beam is installed, and again after a while. */
 export const salvageable = (s: GameState, i: number): boolean => {
@@ -20,7 +22,9 @@ export const salvageTime = (r: Rock): number =>
     ? mineTime(r)
     : r.kind === "vigilant"
       ? SALVAGE.vigilantTime
-      : SALVAGE.baseTime + r.r * SALVAGE.timePerRadius;
+      : r.kind === "cargo"
+        ? CRUISER.time
+        : SALVAGE.baseTime + r.r * SALVAGE.timePerRadius;
 
 /** Whether the beam can work on a rock: a full wreck, or a rock with ore. */
 export const workable = (s: GameState, i: number): boolean => salvageable(s, i) || mineable(s, i);
@@ -103,6 +107,7 @@ export function stepSalvage(s: GameState, dt: number): void {
   if (!sv.active) {
     if (d <= SALVAGE.reach && (speed < 70 || !s.dest)) {
       sv.active = true;
+      wakeGuards(s, r);
       s.dest = null;
     } else if (!s.dest && d > SALVAGE.reach) s.salvage = null;
     return;
@@ -117,8 +122,10 @@ export function stepSalvage(s: GameState, dt: number): void {
   }
   sv.t += dt;
   if (sv.t < salvageTime(r)) return;
-  if (sv.mine) finishMining(s, sv.rock);
-  else finishSalvage(s, sv.rock);
+  if (sv.mine) {
+    finishMining(s, sv.rock);
+    mineNoise(s, r);
+  } else finishSalvage(s, sv.rock);
   s.salvage = null;
 }
 
@@ -127,8 +134,11 @@ function finishSalvage(s: GameState, i: number): void {
   const pl = s.player;
   const lv = levelAt(Math.hypot(r.x, r.y));
   const big = r.kind === "vigilant" ? 4 : r.r > 60 ? 2 : 1;
-  const scrap = Math.round(lv * (1.5 + r.r / 25) * (r.kind === "vigilant" ? 2 : 1));
-  const parts = s.rng() < 0.3 + r.r / 200 ? big : r.kind === "vigilant" ? big : 0;
+  const scrap = Math.round(
+    lv * (1.5 + r.r / 25) * (r.kind === "vigilant" ? 2 : r.kind === "cargo" ? CRUISER.scrap : 1),
+  );
+  const luck = s.rng() < 0.3 + r.r / 200;
+  const parts = r.kind === "cargo" ? CRUISER.parts : luck || r.kind === "vigilant" ? big : 0;
   s.salvaged.set(i, s.time + SALVAGE.cooldown);
   s.progress.salvages++;
   const dx = pl.x - r.x;
@@ -156,6 +166,7 @@ function finishSalvage(s: GameState, i: number): void {
   s.events.push({ type: "salvageDone", x: r.x, y: r.y, scrap, parts, blackbox });
   questEvent(s, "salvage", 1);
   contractSalvage(s);
+  searchWeekly(s, r);
   if (blackbox) {
     s.events.push({ type: "toast", text: "Boîte noire du « Vigilant » récupérée" });
     questEvent(s, "blackbox", 1);

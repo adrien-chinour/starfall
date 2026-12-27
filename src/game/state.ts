@@ -5,6 +5,7 @@ import type { ContractKind, IncidentKind } from "../data/contracts.ts";
 import type { DailyKind } from "../data/endgame.ts";
 import type { SiteKind } from "../data/exploration.ts";
 import type { DestId, StationId } from "../data/quest.ts";
+import type { RegionId } from "../data/regions.ts";
 import type { GearSlot, ShipId } from "../data/ships.ts";
 import { EXPLORE } from "../data/exploration.ts";
 import { PLAYER, WORLD } from "../data/tuning.ts";
@@ -297,6 +298,8 @@ export interface Progress {
   craft: Craft | null;
   mined: number;
   crafted: number;
+  /** Last week whose wreck of the Graveyard was searched (weekOf in data/regions.ts), 0 for none. */
+  weekly: number;
 }
 
 export type GameEvent =
@@ -346,6 +349,9 @@ export type GameEvent =
   | { type: "docked" }
   | { type: "undocked" }
   | { type: "discover"; dest: DestId }
+  | { type: "relayOn"; dest: DestId; x: number; y: number }
+  | { type: "raid"; x: number; y: number }
+  | { type: "weeklyWreck"; name: string; x: number; y: number; insignes: number; credits: number; parts: number }
   | { type: "stationFire"; x1: number; y1: number; x2: number; y2: number }
   | { type: "bossSpawn"; id: number }
   | { type: "bossPhase"; id: number; phase: number }
@@ -387,6 +393,12 @@ export interface GameState {
   holdWave: number;
   /** Inside a rift's pull (Abyss), for the HUD. */
   inRift: boolean;
+  /** Seconds spent reactivating the relay in range; the region the ship is in; the laser's noise in the Quarries. */
+  relay: { dest: DestId; t: number } | null;
+  region: RegionId | null;
+  noise: number;
+  /** Week whose wreck already woke its guards. */
+  guarded: number;
   /** Damage over time gathered since the last tick, and who dealt most of it. */
   burn: number;
   burnT: number;
@@ -443,6 +455,8 @@ export const newProgress = (): Progress => ({
     forge: false,
     citadel: false,
     phare: false,
+    carrieres: false,
+    cimetiere: false,
   },
   kills: 0,
   droneKills: 0,
@@ -470,6 +484,7 @@ export const newProgress = (): Progress => ({
   craft: null,
   mined: 0,
   crafted: 0,
+  weekly: 0,
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -517,6 +532,10 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     hold: 0,
     holdWave: 0,
     inRift: false,
+    relay: null,
+    region: null,
+    noise: 0,
+    guarded: 0,
     burn: 0,
     burnT: 0,
     burnBy: null,

@@ -17,6 +17,7 @@ import { buildCitadel, buildLineRelays } from "../render/frontier.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "../render/legion.ts";
 import { buildBillboard } from "../render/billboards.ts";
 import { buildCity, buildFreighter } from "../render/lumen.ts";
+import { buildGraveyard, buildTradingPost, buildWestRelays } from "../render/ouest.ts";
 import { buildBeacons, buildForge } from "../render/nebula.ts";
 import { buildFrigate, buildPylon, buildStalker, buildVarek } from "../render/rust.ts";
 import {
@@ -380,6 +381,27 @@ export const CATALOGUE: readonly Entry[] = [
     family: "structures",
     note: "Plateforme hexagonale et tour à lanterne au double faisceau.",
     build: (t) => buildPhare(t.glow, t.flame).group,
+  },
+  {
+    id: "comptoir",
+    name: "Comptoir des Carrières",
+    family: "structures",
+    note: "Poste minier boulonné à un astéroïde : trois foreuses, silos à minerai, convoyeur, quai au sud.",
+    build: (t) => buildTradingPost(t.glow, t.flame).group,
+  },
+  {
+    id: "relais-ouest",
+    name: "Relais de l'ouest",
+    family: "structures",
+    note: "Anneau brisé en trois arcs autour d'un mât ; éteint, puis cyan une fois réactivé.",
+    build: (t) => buildWestRelays(t.glow, t.flame)[0].group,
+  },
+  {
+    id: "cimetiere",
+    name: "Cimetière de la Flotte",
+    family: "structures",
+    note: "Sept croiseurs coloniaux brisés en deux, en deux modèles ; un passage reste ouvert entre les moitiés.",
+    build: (t) => buildGraveyard(t.glow, t.flame).group,
   },
 
   ...PLANETS.map((p, i): Entry => ({

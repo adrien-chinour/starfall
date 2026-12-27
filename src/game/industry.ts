@@ -13,6 +13,8 @@ import {
   type ItemId,
   type OreKind,
 } from "../data/industry.ts";
+import type { StationId } from "../data/quest.ts";
+import { QUARRY } from "../data/regions.ts";
 import { GEAR, GEAR_TIERS, shipClass, type GearSlot } from "../data/ships.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { damageFoe } from "./combat.ts";
@@ -28,13 +30,14 @@ import type { Rock } from "./world.ts";
  * real time (wall clock, given by the presentation layer in `s.clock`), and the consumables used in flight.
  */
 
-const MINEABLE: readonly Rock["kind"][] = ["rock", "cinder", "crystal"];
+const MINEABLE: readonly Rock["kind"][] = ["rock", "cinder", "crystal", "vein"];
 
 export const isMineable = (r: Rock): boolean => MINEABLE.includes(r.kind);
 
 export const rockOre = (r: Rock): OreKind => ZONE_ORE[zoneIndexAt(Math.hypot(r.x, r.y))] ?? "ferrite";
 
-export const rockYield = (r: Rock): number => MINING.min + Math.floor(r.r / MINING.perRadius);
+export const rockYield = (r: Rock): number =>
+  (MINING.min + Math.floor(r.r / MINING.perRadius)) * (r.kind === "vein" ? QUARRY.veinYield : 1);
 
 export const mineTime = (r: Rock): number => MINING.baseTime + r.r * MINING.timePerRadius;
 
@@ -54,7 +57,7 @@ export function finishMining(s: GameState, i: number): void {
   const p = s.progress;
   const ore = rockOre(r);
   const n = Math.min(rockYield(r), holdMax(p) - holdUsed(p));
-  s.salvaged.set(i, s.time + MINING.cooldown);
+  s.salvaged.set(i, s.time + (r.kind === "vein" ? QUARRY.veinCooldown : MINING.cooldown));
   if (n <= 0) return;
   p.ore[ore] += n;
   p.mined++;
@@ -65,12 +68,14 @@ export function finishMining(s: GameState, i: number): void {
   dailyEvent(s, "mine", n);
 }
 
-export const oreValue = (p: Progress): number => ORES.reduce((n, o) => n + p.ore[o.kind] * o.price, 0);
+/** What the hold sells for at a station: the Quarries' trading post pays above the market. */
+export const oreValue = (p: Progress, port: StationId = "origin"): number =>
+  Math.round(ORES.reduce((n, o) => n + p.ore[o.kind] * o.price, 0) * (port === "comptoir" ? QUARRY.oreBonus : 1));
 
-/** Sells all the ore. Returns the credits earned. */
+/** Sells all the ore at the station docked at. Returns the credits earned. */
 export function sellOre(s: GameState): number {
   const p = s.progress;
-  const gain = oreValue(p);
+  const gain = oreValue(p, s.port);
   p.credits += gain;
   for (const o of ORES) p.ore[o.kind] = 0;
   return gain;

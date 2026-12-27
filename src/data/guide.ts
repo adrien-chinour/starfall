@@ -2,6 +2,7 @@ import { CONTRACTS, INCIDENTS, NAMED } from "./contracts.ts";
 import { DAILY } from "./endgame.ts";
 import { ARCHIVES, EXPLORE } from "./exploration.ts";
 import { MINING, PLAN_LEVEL } from "./industry.ts";
+import { WEEKLY, WEST_RELAY } from "./regions.ts";
 import { COMBAT, DRONE, FOES, JUMP, SALVAGE, STATION_RULES } from "./tuning.ts";
 
 /** The guide shown from the title screen and the pause menu: text that the tables of `src/data` cannot give. */
@@ -100,6 +101,14 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
       `des consommables de combat et, sur plan (dès le niveau ${PLAN_LEVEL}), l'équipement Mk V.`,
   },
   {
+    name: "Régions de l'ouest",
+    when: "Dès le grade Lieutenant",
+    text:
+      `Deux relais éteints à rallumer en restant ${WEST_RELAY.time} s à côté. Les Carrières : filons à triple ` +
+      "rendement, comptoir qui paie mieux le minerai, pillards attirés par le laser. Le Cimetière de la Flotte : " +
+      `croiseurs brisés à fouiller, et chaque semaine une épave qui cache ${WEEKLY.insignes} insignes.`,
+  },
+  {
     name: "Élites nommés",
     when: "Partout",
     text:
@@ -173,8 +182,8 @@ export const FAQ: readonly { q: string; a: string }[] = [
     q: "Comment gagner des crédits et des insignes ?",
     a:
       "Les crédits viennent des missions, des contrats, des incidents, des élites nommés et de la vente au quai. Les " +
-      "insignes, qui paient les vaisseaux, viennent de la quête, des journalières et de leur série, des primes " +
-      "nommées, des élites nommés, des boss errants et des reliques.",
+      "insignes, qui paient les vaisseaux, viennent de la quête, des journalières et de leur série, de l'épave de la " +
+      "semaine, des primes nommées, des élites nommés, des boss errants et des reliques.",
   },
   {
     q: "À quoi servent le minerai et l'Atelier ?",
@@ -182,6 +191,12 @@ export const FAQ: readonly { q: string; a: string }[] = [
       `Le minerai, extrait des rochers dès le niveau ${MINING.level} (touche R ou bouton d'action), se vend au quai ou ` +
       "paie les commandes de l'Atelier : consommables de combat (touches 5 à 8) et, sur plan, équipement Mk V. Une " +
       "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez.",
+  },
+  {
+    q: "Comment aller vite à l'ouest de la carte ?",
+    a:
+      "Deux relais de saut y sont éteints, marqués en orange sur la carte. Volez jusqu'à l'un d'eux et restez à côté " +
+      `${WEST_RELAY.time} s : il devient une destination de saut. Préparez-vous, son signal attire des pillards.`,
   },
   {
     q: "Comment changer de vaisseau ?",

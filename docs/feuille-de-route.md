@@ -93,6 +93,13 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Embuscades au décodage, journalière « Exploration », douze pages d'archives.
 - Épaves, nids et anomalies à sonder.
 
+## Régions de l'ouest
+
+- [x] Relais éteints à rallumer, Les Carrières et leur comptoir, le Cimetière de la Flotte, contrats tout autour des
+  trois premiers anneaux.
+- Fiefs de la Rouille (Frontière) et l'Orage (sud lointain).
+- Le Miroir (Abysse) et un chapitre 6.
+
 ## Ensuite
 
 Expéditions, boss errants, contenu de fin de partie.

@@ -7,12 +7,13 @@ import {
   CONTRACTS,
   NAMED,
   ROSTER,
+  SPREAD_ZONE,
   TARGET_NAMES,
   WRECK_ZONES,
   type ContractKind,
   type HuntTarget,
 } from "../data/contracts.ts";
-import { STATIONS, stationDef, type StationId } from "../data/quest.ts";
+import { CIMETIERE, STATIONS, stationDef, type StationId } from "../data/quest.ts";
 import { xpNeeded } from "../data/tuning.ts";
 import { levelAt, ZONES, zoneIndexAt } from "../data/zones.ts";
 import { makeFoe } from "./combat.ts";
@@ -47,14 +48,14 @@ const levelZone = (p: Progress): number => {
   return z;
 };
 
-/** A point in a zone's ring, toward `angle` if given, inside the flight limit and out of any safe zone. */
-function zonePoint(rng: Rng, p: Progress, zone: number, angle: number | null): Vec {
+/** A point in a zone's ring, within 0.8 rad of `angle`, inside the flight limit and out of any safe zone. */
+function zonePoint(rng: Rng, p: Progress, zone: number, angle: number): Vec {
   const z = ZONES[zone];
   const hi = Math.min(z.outer - 300, flightLimit(p).radius - 300);
   const lo = Math.min(z.inner + 300, hi);
   let best: Vec = { x: (lo + hi) / 2, y: 0 };
   for (let i = 0; i < 12; i++) {
-    const a = angle === null ? rng() * TAU : angle + (rng() - 0.5) * 1.6;
+    const a = angle + (rng() - 0.5) * 1.6;
     const d = lo + rng() * (hi - lo);
     best = { x: Math.cos(a) * d, y: Math.sin(a) * d };
     if (!inSafeZone(best.x, best.y, 1.3)) break;
@@ -78,7 +79,6 @@ export function offers(p: Progress, station: StationId): Contract[] {
   const st = stationDef(station);
   const reach = reachZone(p);
   const home = zoneIndexAt(Math.hypot(st.at.x, st.at.y));
-  const angle = station === "origin" ? null : Math.atan2(st.at.y, st.at.x);
   const deliveries = STATIONS.filter(
     (o) =>
       o.id !== station &&
@@ -99,6 +99,9 @@ export function offers(p: Progress, station: StationId): Contract[] {
   return kinds.map((kind): Contract => {
     const zone = Math.min(reach, Math.max(home, levelZone(p) - (rng() < 0.3 ? 1 : 0)));
     const base = { kind, progress: 0, from: station, level: p.level, zone };
+    // Anywhere around the ring, so that the whole map gets visited; the outer zones keep to the station's side.
+    const angle = zone <= SPREAD_ZONE || station === "origin" ? rng() * TAU : Math.atan2(st.at.y, st.at.x);
+    const way = (q: Vec) => Math.hypot(q.x - st.at.x, q.y - st.at.y);
     if (kind === "bounty") {
       const foe: HuntTarget = pick(rng, ROSTER[zone]);
       const [lo, hi] = BOUNTY_GOAL[foe];
@@ -110,7 +113,9 @@ export function offers(p: Progress, station: StationId): Contract[] {
         ROSTER[zone].filter((f) => f !== "swarm"),
       );
       const name = pick(rng, NAMED.names[zone]);
-      return { ...base, foe, goal: 1, name, points: [zonePoint(rng, p, zone, angle)], ...reward(kind, p.level) };
+      const q = zonePoint(rng, p, zone, angle);
+      const extra = way(q) * CONTRACTS.named.perUnit;
+      return { ...base, foe, goal: 1, name, points: [q], ...reward(kind, p.level, extra) };
     }
     if (kind === "salvage") {
       const z = salvageZones.reduce((a, b) => (Math.abs(b - zone) < Math.abs(a - zone) ? b : a));
@@ -127,7 +132,12 @@ export function offers(p: Progress, station: StationId): Contract[] {
       if (points.every((o) => Math.hypot(o.x - q.x, o.y - q.y) > CONTRACTS.survey.spacing)) points.push(q);
     }
     while (points.length < CONTRACTS.survey.points) points.push(zonePoint(rng, p, zone, angle));
-    return { ...base, goal: points.length, points, ...reward(kind, p.level) };
+    return {
+      ...base,
+      goal: points.length,
+      points,
+      ...reward(kind, p.level, way(points[0]) * CONTRACTS.survey.perUnit),
+    };
   });
 }
 
@@ -156,6 +166,8 @@ export function contractTarget(s: GameState): Vec | null {
   }
   if (c.kind === "survey") return c.points?.[c.progress] ?? null;
   if (c.kind === "delivery") return stationDef(c.to ?? "origin").at;
+  // The nebula's only wrecks lie in the Graveyard.
+  if (c.kind === "salvage" && c.zone === 2) return s.region === "cimetiere" ? null : CIMETIERE;
   return null;
 }
 

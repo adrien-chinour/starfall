@@ -1,5 +1,6 @@
 import { holdMax, holdUsed, isMineable, rockOre } from "./industry.ts";
 import { ORES } from "../data/industry.ts";
+import { CRUISERS } from "../data/regions.ts";
 import { nearestWork } from "./salvage.ts";
 import type { GameState } from "./state.ts";
 import { nearestStation } from "./station.ts";
@@ -26,7 +27,13 @@ export function nearAction(s: GameState): NearAction | null {
   const d = Math.max(0, Math.hypot(r.x - pl.x, r.y - pl.y) - rockRadius(r));
   if (isMineable(r)) {
     const ore = ORES.find((o) => o.kind === rockOre(r))?.name ?? "";
-    return { kind: "mine", rock: i, label: `Miner · ${ore}`, short: "Miner", d };
+    return r.kind === "vein"
+      ? { kind: "mine", rock: i, label: `Miner · filon de ${ore.toLowerCase()}`, short: "Filon", d }
+      : { kind: "mine", rock: i, label: `Miner · ${ore}`, short: "Miner", d };
+  }
+  if (r.kind === "cargo") {
+    const name = CRUISERS[r.cruiser ?? 0].name;
+    return { kind: "salvage", rock: i, label: `Récupérer · « ${name} »`, short: "Croiseur", d };
   }
   return r.kind === "vigilant"
     ? { kind: "salvage", rock: i, label: "Récupérer · boîte noire", short: "Boîte noire", d }

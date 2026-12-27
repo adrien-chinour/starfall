@@ -560,12 +560,19 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
               const dist = Math.hypot(d.at.x - P.x, d.at.y - P.y);
               return (
                 <button key={d.id} disabled={!known || dist <= 500 || inCombat(game)} onClick={() => a.jump(d.id)}>
-                  {known ? `${d.name} · ${(dist / 1000).toFixed(1)} ku` : "Destination inconnue"}
+                  {known
+                    ? `${d.name} · ${(dist / 1000).toFixed(1)} ku`
+                    : d.relay
+                      ? "Relais éteint"
+                      : "Destination inconnue"}
                 </button>
               );
             })}
           </div>
-          <p class="mute small">La carte suspend le vol. Une destination s'ajoute en passant près d'elle.</p>
+          <p class="mute small">
+            La carte suspend le vol. Une destination s'ajoute en passant près d'elle. Un relais éteint se rallume en
+            restant à côté quelques secondes.
+          </p>
         </aside>
       </div>
     </div>
@@ -1095,7 +1102,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
           <div class="stat">
             <span>Minerai</span>
             <b>
-              {holdUsed(p)} / {holdMax(p)} <small class="mute">· {oreValue(p)} cr</small>
+              {holdUsed(p)} / {holdMax(p)} <small class="mute">· {oreValue(p, game.port)} cr</small>
             </b>
           </div>
           <div class="menu">
@@ -1106,7 +1113,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
               {p.parts ? `Vendre les pièces · +${partsValue(game)} cr` : "Pas de pièces"}
             </button>
             <button disabled={holdUsed(p) === 0} onClick={() => a.sell("ore")}>
-              {holdUsed(p) ? `Vendre le minerai · +${oreValue(p)} cr` : "Pas de minerai"}
+              {holdUsed(p) ? `Vendre le minerai · +${oreValue(p, game.port)} cr` : "Pas de minerai"}
             </button>
             <p class="mute small">L'Atelier fabrique avec la ferraille, les pièces et le minerai : gardez-en.</p>
           </div>

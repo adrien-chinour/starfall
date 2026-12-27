@@ -45,19 +45,23 @@ export const TARGET_NAMES: Record<HuntTarget, readonly [string, string]> = {
 };
 
 /** Zones where wrecks can be salvaged. */
-export const WRECK_ZONES = [1, 3, 4] as const;
+export const WRECK_ZONES = [1, 2, 3, 4] as const;
+
+/** Outermost zone whose contracts go all around the ring: past it, no jump point serves the west yet. */
+export const SPREAD_ZONE = 2;
 
 export const CONTRACTS = {
+  /** Prize and survey credits also pay for the way there: `perUnit` per unit from the station. */
   /** Offers on each station's board. */
   offers: 3,
   /** New offers, in credits per pilot level. */
   reroll: 15,
   bounty: { xp: 0.14, credits: 30, insignes: 0, parts: 0 },
-  named: { xp: 0.22, credits: 55, insignes: 1, parts: 3, trigger: 900 },
+  named: { xp: 0.22, credits: 55, insignes: 1, parts: 3, trigger: 900, perUnit: 0.04 },
   salvage: { xp: 0.12, credits: 35, insignes: 0, parts: 2 },
   /** Delivery credits: per level, plus per unit of distance between the two stations. */
   delivery: { xp: 0.1, credits: 20, insignes: 0, parts: 0, perUnit: 0.25, minDistance: 1500 },
-  survey: { xp: 0.12, credits: 30, insignes: 0, parts: 1, points: 3, radius: 150, spacing: 600 },
+  survey: { xp: 0.12, credits: 30, insignes: 0, parts: 1, points: 3, radius: 150, spacing: 600, perUnit: 0.04 },
 } as const;
 
 /** Named elites: a name per zone; one rises in a contract or, rarely, among roaming elites. */
