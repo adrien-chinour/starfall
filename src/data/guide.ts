@@ -2,7 +2,7 @@ import { CONTRACTS, INCIDENTS, NAMED } from "./contracts.ts";
 import { DAILY } from "./endgame.ts";
 import { ARCHIVES, EXPLORE } from "./exploration.ts";
 import { MINING, PLAN_LEVEL } from "./industry.ts";
-import { WEEKLY, WEST_RELAY } from "./regions.ts";
+import { FIEF, STORM, WEEKLY, WEST_RELAY } from "./regions.ts";
 import { COMBAT, DRONE, FOES, JUMP, SALVAGE, STATION_RULES } from "./tuning.ts";
 
 /** The guide shown from the title screen and the pause menu: text that the tables of `src/data` cannot give. */
@@ -109,6 +109,22 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
       `croiseurs brisés à fouiller, et chaque semaine une épave qui cache ${WEEKLY.insignes} insignes.`,
   },
   {
+    name: "Fiefs de la Rouille",
+    when: "Frontière, dès le chapitre 4",
+    text:
+      `Quatre postes ennemis à prendre : abattez la garnison et son chef, puis restez ${FIEF.time} s à côté. Un poste ` +
+      `pris devient un quai et un point de saut, et verse un tribut même jeu fermé (${FIEF.tribute.hours} h au plus). ` +
+      "La Rouille revient de temps en temps : défendez-le, ou reprenez-le.",
+  },
+  {
+    name: "L'Orage",
+    when: "Frontière, dès le chapitre 4",
+    text:
+      "Le bouclier ne s'y recharge plus et la foudre tombe là où vous allez : un cercle au sol l'annonce, changez de " +
+      `cap. Les paratonnerres abritent et rechargent. Entre eux, ${STORM.relics} reliques par jour, ` +
+      `${STORM.loot.insignes} insignes chacune.`,
+  },
+  {
     name: "Élites nommés",
     when: "Partout",
     text:
@@ -195,7 +211,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   {
     q: "Comment aller vite à l'ouest de la carte ?",
     a:
-      "Deux relais de saut y sont éteints, marqués en orange sur la carte. Volez jusqu'à l'un d'eux et restez à côté " +
+      "Des relais de saut y sont éteints, marqués en orange sur la carte. Volez jusqu'à l'un d'eux et restez à côté " +
       `${WEST_RELAY.time} s : il devient une destination de saut. Préparez-vous, son signal attire des pillards.`,
   },
   {
@@ -213,8 +229,8 @@ export const FAQ: readonly { q: string; a: string }[] = [
   {
     q: "J'ai fini la quête : et ensuite ?",
     a:
-      "Contrats, journalières et leur série, boss errants, élites nommés, incidents en vol, sites cachés du jour et " +
-      "pages d'archives de la Chute : tout se renouvelle.",
+      "Contrats, journalières et leur série, boss errants, élites nommés, incidents en vol, sites cachés du jour, " +
+      "reliques de l'Orage, fiefs à tenir et pages d'archives de la Chute : tout se renouvelle.",
   },
   {
     q: "Peut-on jouer sur téléphone ou à la manette ?",

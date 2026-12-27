@@ -22,7 +22,7 @@ import {
   VIGILANT,
   WELL,
 } from "../data/quest.ts";
-import { CRUISER, CRUISERS, cruiserHalf, QUARRY, REGIONS } from "../data/regions.ts";
+import { CRUISER, CRUISERS, cruiserHalf, FIEFS, QUARRY, REGIONS, RODS, STORM, STORM_SPOTS } from "../data/regions.ts";
 import { HOLD, RIFT, WORLD } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 
@@ -301,19 +301,82 @@ function generateGraveyard(seed: number, sites: Site[]): Rock[] {
   return out;
 }
 
+type Spot = readonly [Vec, number];
+
+const clearOf = (spots: readonly Spot[], x: number, y: number, r: number): boolean =>
+  spots.every(([p, c]) => Math.hypot(p.x - x, p.y - y) > c + r);
+
+/** What must stay free of rocks in the Fiefs and in the Storm. */
+const FIEF_CLEAR: readonly Spot[] = [[REGIONS[2].relay, 300], ...FIEFS.map((f): Spot => [f.at, 640])];
+const STORM_CLEAR: readonly Spot[] = [
+  [REGIONS[3].relay, 300],
+  ...RODS.map((p): Spot => [p, STORM.shelter + 40]),
+  ...STORM_SPOTS.map((p): Spot => [p, STORM.reach + 60]),
+];
+
+/** Scatters `n` rocks around a point, clear of `spots` and `gap` apart. */
+function scatterRocks(
+  rng: Rng,
+  out: Rock[],
+  spots: readonly Spot[],
+  o: { at: Vec; lo: number; hi: number; n: number; r: readonly [number, number]; gap: number; wrecks: number },
+): void {
+  for (let placed = 0, tries = 0; placed < o.n && tries < o.n * 40; tries++) {
+    const p = ringPoint(rng, o.lo, o.hi);
+    const r = o.r[0] + rng() * (o.r[1] - o.r[0]);
+    const kind = rng() < o.wrecks ? "wreck" : "rock";
+    const x = o.at.x + p.x;
+    const y = o.at.y + p.y;
+    if (!clearOf(spots, x, y, r) || roomAround(out, x, y, r) < o.gap) continue;
+    out.push(piece(rng, x, y, r, kind));
+    placed++;
+  }
+}
+
+/** The Fiefs, from an eighth seed: a belt of scrap around every post, and rocks between them. */
+function generateFiefs(seed: number): Rock[] {
+  const rng = mulberry32(seed + 7);
+  const out: Rock[] = [];
+  for (const f of FIEFS)
+    scatterRocks(rng, out, FIEF_CLEAR, { at: f.at, lo: 660, hi: 1000, n: 16, r: [22, 62], gap: 90, wrecks: 0.75 });
+  const { at, radius } = REGIONS[2];
+  scatterRocks(rng, out, FIEF_CLEAR, { at, lo: 0, hi: radius, n: 60, r: [16, 70], gap: 120, wrecks: 0.4 });
+  return out;
+}
+
+/** The Storm, from a ninth seed: rocks to weave around, none near a rod or a relic. */
+function generateStorm(seed: number): Rock[] {
+  const out: Rock[] = [];
+  const { at, radius } = REGIONS[3];
+  scatterRocks(mulberry32(seed + 8), out, STORM_CLEAR, {
+    at,
+    lo: 0,
+    hi: radius,
+    n: 90,
+    r: [18, 85],
+    gap: 130,
+    wrecks: 0.15,
+  });
+  return out;
+}
+
 /** Lays the regions of the west over the finished field: nothing else moves, what stood in the way goes. */
 function layRegions(seed: number, rocks: Rock[], sites: Site[]): Rock[] {
   const [quarry, graveyard] = REGIONS;
   const added = [...generateQuarry(seed), ...generateGraveyard(seed, sites)];
+  const frontier = [...generateFiefs(seed), ...generateStorm(seed)];
   const kept = rocks.filter(
     (r) =>
+      clearOf(FIEF_CLEAR, r.x, r.y, r.r) &&
+      clearOf(STORM_CLEAR, r.x, r.y, r.r) &&
+      (Math.hypot(r.x, r.y) < ZONES[3].inner || roomAround(frontier, r.x, r.y, r.r) > 60) &&
       Math.hypot(r.x - quarry.at.x, r.y - quarry.at.y) > quarry.radius + r.r &&
       Math.hypot(r.x - graveyard.relay.x, r.y - graveyard.relay.y) > 300 + r.r &&
       (Math.hypot(r.x - graveyard.at.x, r.y - graveyard.at.y) > graveyard.radius ||
         (roomAround(added, r.x, r.y, r.r) > 50 &&
           !CRUISERS.some((c) => Math.hypot(c.at.x - r.x, c.at.y - r.y) < 190 + r.r))),
   );
-  return [...kept, ...added];
+  return [...kept, ...added, ...frontier];
 }
 
 /**

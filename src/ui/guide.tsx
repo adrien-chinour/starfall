@@ -36,7 +36,7 @@ function About({ onControls }: { onControls: () => void }) {
     [CHAPTERS.length, "chapitres"],
     [QUEST.length, "missions"],
     [ZONES.length, "zones"],
-    [STATIONS.length, "stations"],
+    [STATIONS.filter((st) => !st.fief).length, "stations"],
     [SHIPS.length, "vaisseaux"],
     [Object.keys(BESTIARY).length, "types d'ennemis"],
   ];

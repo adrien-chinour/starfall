@@ -8,6 +8,8 @@ import { VERSION } from "../data/version.ts";
 import { zoneAt, ZONES } from "../data/zones.ts";
 import { combatLeft, inCombat } from "../game/player.ts";
 import { currentChapter } from "../game/progress.ts";
+import { FIEF, FIEFS } from "../data/regions.ts";
+import { heldCount, tribute, tributeRate } from "../game/fiefs.ts";
 import { droneHaul, droneNext, droneRate, droneTier, fmtHours } from "../game/drone.ts";
 import { canBuyGear, canBuyShip, dps, nextGear, shipStats, type ShipStats } from "../game/ship.ts";
 import { contractText, contractTitle, offers, rerollCost } from "../game/contracts.ts";
@@ -42,6 +44,7 @@ export interface Actions {
   craftItem: (id: ItemId, n: number) => void;
   craftGear: (slot: GearSlot) => void;
   collectDrone: () => void;
+  collectTribute: () => void;
   upgradeDrone: () => void;
   toggleSound: () => void;
   toggleBloom: () => void;
@@ -555,7 +558,7 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
             </p>
           )}
           <div class="menu">
-            {DESTINATIONS.map((d) => {
+            {DESTINATIONS.filter((d) => !d.fief || p.known[d.id]).map((d) => {
               const known = p.known[d.id];
               const dist = Math.hypot(d.at.x - P.x, d.at.y - P.y);
               return (
@@ -571,7 +574,7 @@ function MapScreen({ a, game }: { a: Actions; game: GameState }) {
           </div>
           <p class="mute small">
             La carte suspend le vol. Une destination s'ajoute en passant près d'elle. Un relais éteint se rallume en
-            restant à côté quelques secondes.
+            restant à côté quelques secondes. Un fief n'y figure que tant que vous le tenez.
           </p>
         </aside>
       </div>
@@ -693,6 +696,39 @@ function Outfitter({ game, a }: { game: GameState; a: Actions }) {
         );
       })}
     </div>
+  );
+}
+
+/** The Fiefs' tribute, on the quay of any post held. */
+function FiefPanel({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  if (!stationDef(game.port).fief) return null;
+  const held = heldCount(p);
+  const { credits, full } = tribute(p, Date.now());
+  const all = held === FIEFS.length;
+  return (
+    <>
+      <h3>Tribut des fiefs</h3>
+      <div class="stat">
+        <span>
+          {held} / {FIEFS.length} postes tenus
+        </span>
+        <b>{num(tributeRate(p))} cr/h</b>
+      </div>
+      <Meter v={credits} m={Math.max(1, tributeRate(p) * FIEF.tribute.hours)} cls={full ? "low" : "drone"} />
+      <p class="mute small">
+        {full
+          ? `Coffres pleins : ils ne contiennent que ${FIEF.tribute.hours} h de tribut.`
+          : all
+            ? "Les quatre postes tenus : tribut augmenté de moitié."
+            : "Il s'accumule jeu ouvert ou fermé. Les quatre postes tenus, il augmente de moitié."}
+      </p>
+      <div class="menu">
+        <button disabled={!credits} onClick={a.collectTribute}>
+          {credits ? `Encaisser · +${num(credits)} cr` : "Rien à encaisser"}
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -1117,6 +1153,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
             </button>
             <p class="mute small">L'Atelier fabrique avec la ferraille, les pièces et le minerai : gardez-en.</p>
           </div>
+          <FiefPanel game={game} a={a} />
           <DronePanel game={game} a={a} />
           <h3>Grade</h3>
           <div class="grade">

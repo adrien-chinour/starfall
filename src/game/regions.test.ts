@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { CARRIERES, CARRIERES_RELAY, CIMETIERE, CIMETIERE_RELAY, QUEST } from "../data/quest.ts";
-import { CRUISERS, QUARRY, REGIONS, WEEKLY, weeklyCruiser, WEST_RELAY, weekOf } from "../data/regions.ts";
+import { CRUISERS, QUARRY, WEEKLY, weeklyCruiser, WEST_RELAY, weekOf } from "../data/regions.ts";
 import { ZONES } from "../data/zones.ts";
 import { contractTarget, offers } from "./contracts.ts";
 import { finishMining, oreValue, rockYield, sellOre } from "./industry.ts";
@@ -156,6 +156,15 @@ describe("contracts around the ring", () => {
     expect(west / all).toBeLessThan(0.6);
   });
 
+  it("spreads over the Frontier too, now that relays serve its west and south", () => {
+    const p = ship({ level: 21, questIndex: QUEST.findIndex((m) => m.id === "4.4"), beam: true }).progress;
+    const points = Array.from({ length: 300 }, (_, seed) => offers({ ...p, boardSeed: seed }, "citadel")).flatMap(
+      (list) => list.filter((c) => c.zone === 3).flatMap((c) => c.points?.slice(0, 1) ?? []),
+    );
+    expect(points.length).toBeGreaterThan(100);
+    expect(points.filter((q) => q.x < 0).length / points.length).toBeGreaterThan(0.4);
+  });
+
   it("points the nebula's salvage contracts to the Graveyard", () => {
     const s = ship({ level: 15 });
     dockNow(s, "origin");
@@ -173,6 +182,5 @@ describe("contracts around the ring", () => {
     };
     expect(contractTarget(s)).toEqual(CIMETIERE);
     expect(field.rocks.filter((r) => r.kind === "cargo")).toHaveLength(CRUISERS.length * 2);
-    expect(REGIONS).toHaveLength(2);
   });
 });

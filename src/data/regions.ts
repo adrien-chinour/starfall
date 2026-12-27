@@ -1,12 +1,24 @@
 import type { Vec } from "../core/math.ts";
-import { CARRIERES, CIMETIERE, CIMETIERE_RELAY, CARRIERES_RELAY, type DestId } from "./quest.ts";
+import {
+  CARRIERES,
+  CARRIERES_RELAY,
+  CIMETIERE,
+  CIMETIERE_RELAY,
+  FIEF_POSTS,
+  FIEFS_AT,
+  FIEFS_RELAY,
+  ORAGE,
+  ORAGE_RELAY,
+  type DestId,
+  type FiefId,
+} from "./quest.ts";
 
 /**
  * Regions of the west: places drawn by hand in the rings the quest never crosses, each with its own jump relay to
  * reactivate. See docs/game-design.md, « Régions de l'ouest ».
  */
 
-export type RegionId = "carrieres" | "cimetiere";
+export type RegionId = "carrieres" | "cimetiere" | "fiefs" | "orage";
 
 export interface Region {
   id: RegionId;
@@ -41,6 +53,26 @@ export const REGIONS: readonly Region[] = [
     color: "#9fb4d6",
     relay: CIMETIERE_RELAY,
     dest: "cimetiere",
+  },
+  {
+    id: "fiefs",
+    name: "Fiefs de la Rouille",
+    hint: "quatre postes à prendre, puis à défendre",
+    at: FIEFS_AT,
+    radius: 4200,
+    color: "#ff8a5c",
+    relay: FIEFS_RELAY,
+    dest: "fiefs",
+  },
+  {
+    id: "orage",
+    name: "L'Orage",
+    hint: "bouclier coupé, abritez-vous sous les paratonnerres",
+    at: ORAGE,
+    radius: 4200,
+    color: "#c792ea",
+    relay: ORAGE_RELAY,
+    dest: "orage",
   },
 ];
 
@@ -117,3 +149,122 @@ export const weekOf = (day: number): number => (day > 0 ? Math.floor((day + 3) /
 
 /** Which cruiser holds something this week: never the same one twice in a row. */
 export const weeklyCruiser = (day: number): number => (weekOf(day) * 3) % CRUISERS.length;
+
+/** A post of the Rust: its chief (a named elite), and who guards it. */
+export interface Fief {
+  id: FiefId;
+  at: Vec;
+  /** `hull`: on top of a named elite's, so that a small ship still holds a post. */
+  chief: { type: "raider" | "stalker" | "frigate"; name: string; hull: number };
+  turrets: number;
+  guards: readonly ("raider" | "stalker")[];
+}
+
+export const FIEFS: readonly Fief[] = [
+  {
+    id: "ecluse",
+    at: FIEF_POSTS.ecluse,
+    chief: { type: "raider", name: "Vieux Varan", hull: 3 },
+    turrets: 2,
+    guards: ["raider", "raider", "raider"],
+  },
+  {
+    id: "grandclou",
+    at: FIEF_POSTS.grandclou,
+    chief: { type: "stalker", name: "La Soudure", hull: 3 },
+    turrets: 3,
+    guards: ["raider", "raider", "stalker"],
+  },
+  {
+    id: "scorie",
+    at: FIEF_POSTS.scorie,
+    chief: { type: "frigate", name: "Grande-Gueule", hull: 1.4 },
+    turrets: 3,
+    guards: ["raider", "raider", "stalker"],
+  },
+  {
+    id: "briselame",
+    at: FIEF_POSTS.briselame,
+    chief: { type: "frigate", name: "Mère Cendrier", hull: 1.4 },
+    turrets: 4,
+    guards: ["raider", "raider", "stalker", "stalker"],
+  },
+];
+
+export const FIEF = {
+  /** The garrison rises when the ship comes this close, and goes back whole past `leave`. */
+  wake: 1500,
+  leave: 1950,
+  /** Distance of the garrison's turrets from the middle of the post, and of its ships. */
+  turrets: 300,
+  ships: 210,
+  /** Garrison down: stay this close for this long to take the post. */
+  radius: 330,
+  time: 6,
+  /** Taking a post: insignia, and credits per level of the zone. */
+  take: { insignes: 1, credits: 60 },
+  /** Tribute: credits per hour and per pilot level for each post held, over at most `hours`; `all` once all are. */
+  tribute: { perLevel: 8, hours: 8, all: 1.5 },
+  /** Flight time between two assaults on a post held, and how long the pilot has to get there. */
+  assault: { every: 1200, time: 240, near: 900, distance: 720, insignes: 2, credits: 50 },
+} as const;
+
+/** The two waves of an assault. */
+export const ASSAULT_WAVES = [
+  ["raider", "raider", "raider", "stalker"],
+  ["frigate", "raider", "raider", "stalker"],
+] as const;
+
+/** From the heart of the Storm: `u` toward the relay, `v` across. */
+const inStorm = (u: number, v: number): Vec => {
+  const d = Math.hypot(ORAGE_RELAY.x - ORAGE.x, ORAGE_RELAY.y - ORAGE.y);
+  const c = (ORAGE_RELAY.x - ORAGE.x) / d;
+  const s = (ORAGE_RELAY.y - ORAGE.y) / d;
+  return { x: Math.round(ORAGE.x + c * u - s * v), y: Math.round(ORAGE.y + s * u + c * v) };
+};
+
+/** Lightning rods: the shelters one hops between, from the relay to the heart. */
+export const RODS: readonly Vec[] = [
+  inStorm(3500, 0),
+  inStorm(2500, 650),
+  inStorm(2300, -800),
+  inStorm(1200, 200),
+  inStorm(900, -1500),
+  inStorm(700, 1700),
+  inStorm(0, -200),
+  inStorm(-900, 900),
+  inStorm(-1100, -900),
+  inStorm(-2200, 100),
+];
+
+/** Where relics can surface: deep in, always out of the rods' reach. */
+export const STORM_SPOTS: readonly Vec[] = [
+  inStorm(300, 800),
+  inStorm(-600, -350),
+  inStorm(-1700, 750),
+  inStorm(-1900, -1000),
+  inStorm(-100, -1400),
+  inStorm(-400, 1750),
+];
+
+export const STORM = {
+  /** Inside this distance of a rod, the shield recharges and no lightning falls. */
+  shelter: 240,
+  /** Seconds between two volleys at the edge, less `rush` at the heart. */
+  every: 3.4,
+  rush: 1.2,
+  /** Seconds between the mark on the ground and the strike, and its reach. */
+  warn: 1.3,
+  radius: 120,
+  /** Strikes of a volley: the first where the ship will be, give or take `aim`, the others around. */
+  strikes: 3,
+  aim: 50,
+  /** Damage: times the foe scale of the place for the ship, share of the hull for foes. */
+  damage: 4,
+  foes: 0.3,
+  /** Relics up each day; stay this close for this long. */
+  relics: 3,
+  reach: 140,
+  time: 7,
+  loot: { insignes: 2, credits: 40, parts: 4, xp: 0.12 },
+} as const;

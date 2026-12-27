@@ -7,6 +7,7 @@ import { NAMED } from "../data/contracts.ts";
 import { sentinelAi, shardAi, spawnAbyss, watcherAi, wraithAi } from "./abyss.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
 import { freeName, nameFoe } from "./contracts.ts";
+import { underAssault } from "./fiefs.ts";
 import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
@@ -921,7 +922,7 @@ export function stationDefense(s: GameState, dt: number): void {
   for (let i = s.foes.length - 1; i >= 0; i--) {
     const f = s.foes[i];
     const st = STATIONS.find((x) => Math.hypot(f.x - x.at.x, f.y - x.at.y) < x.guard);
-    if (!st || f.boss) continue;
+    if (!st || f.boss || (st.fief && (!s.progress.known[st.fief] || underAssault(s, st.fief)))) continue;
     f.hp -= f.max * 0.9 * dt;
     if (s.rng() < dt * 6) s.events.push({ type: "stationFire", x1: st.at.x, y1: st.at.y, x2: f.x, y2: f.y });
     if (f.hp <= 0) {

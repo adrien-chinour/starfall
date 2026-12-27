@@ -19,7 +19,9 @@ import {
   VIGILANT,
   type DestId,
 } from "../data/quest.ts";
-import { REGIONS, WEST_RELAY } from "../data/regions.ts";
+import { ASSAULT_WAVES, FIEF, FIEFS, REGIONS, STORM, STORM_SPOTS, WEST_RELAY } from "../data/regions.ts";
+import { fiefName, holds } from "../game/fiefs.ts";
+import { openRelics } from "../game/storm.ts";
 import { HOLD, PLAYER, RIFT, xpNeeded } from "../data/tuning.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
@@ -130,6 +132,7 @@ type Banner =
 
 const CONTRACT_COL = "#c39bff";
 const INCIDENT_COL = "#ffab40";
+const STORM_COL = "#d8b0ff";
 const ROVER_COL = "#ff6e6e";
 const EXPLORE_COL = "#5ff2d6";
 const ITEM_COL: Record<ItemId, string> = {
@@ -582,6 +585,15 @@ export class Hud {
     const inc = s.incident;
     if (inc && inc.kind !== "ambush")
       this.drawPointer(c, view, W, H, inc, Math.hypot(inc.x - P.x, inc.y - P.y), INCIDENT_COL);
+    if (s.assault) {
+      const { at } = FIEFS[s.assault.post];
+      this.drawPointer(c, view, W, H, at, Math.hypot(at.x - P.x, at.y - P.y), ROVER_COL, "!");
+    }
+    if (s.region === "orage")
+      for (const i of openRelics(s)) {
+        const q = STORM_SPOTS[i];
+        this.drawPointer(c, view, W, H, q, Math.hypot(q.x - P.x, q.y - P.y), STORM_COL);
+      }
     const rv = s.foes.find((f) => f.rover);
     if (rv) this.drawPointer(c, view, W, H, rv, Math.hypot(rv.x - P.x, rv.y - P.y), ROVER_COL);
     // Hidden sites: the spot once known, else the circle the probes narrowed it down to.
@@ -818,7 +830,7 @@ export class Hud {
     const mh = maxHull(pr);
     const low = P.hull / mh < 0.3;
     bar(c, 24, by, bw, P.hull, mh, low ? "#8f1f17" : "#8e9aa8", low ? COL.foe : "#eef3f8", "Coque");
-    bar(c, 24, by + 24, bw, P.shield, maxShield(pr), "#1f7fb0", COL.cy, "Bouclier");
+    bar(c, 24, by + 24, bw, P.shield, maxShield(pr), "#1f7fb0", COL.cy, s.ionized ? "Bouclier coupé" : "Bouclier");
     // Afterburner gauge: amber, red while it refills after running dry.
     const ew = bw - 46;
     c.fillStyle = "#0a111b";
@@ -937,6 +949,13 @@ export class Hud {
     for (const rg of REGIONS) {
       if (Math.hypot(rg.relay.x, rg.relay.y) > reach) continue;
       const on = pr.known[rg.dest];
+      if (on && rg.id === "fiefs") {
+        FIEFS.forEach((f, i) => {
+          c.fillStyle = holds(pr, i) ? COL.cy : "#ff5a1e";
+          c.fillRect(ox + f.at.x * sc - 1.5, oy + f.at.y * sc - 1.5, 3, 3);
+        });
+        continue;
+      }
       const at = on ? rg.at : rg.relay;
       c.fillStyle = on ? rg.color : "#ff8a5a";
       c.fillRect(ox + at.x * sc - (on ? 2 : 1.5), oy + at.y * sc - (on ? 2 : 1.5), on ? 4 : 3, on ? 4 : 3);
@@ -948,6 +967,7 @@ export class Hud {
       [qt, COL.gold],
       [ct, CONTRACT_COL],
       [inc, INCIDENT_COL],
+      [s.assault ? FIEFS[s.assault.post].at : undefined, ROVER_COL],
       [s.foes.find((f) => f.rover), ROVER_COL],
       ...openSites(s)
         .map((x) => ({ x, fz: siteFuzz(s, x) }))
@@ -1128,6 +1148,33 @@ export class Hud {
       fitText(c, text, lx, y + 39, mw, compact ? 12 : 13);
       y += 58;
     }
+    const g = s.assault;
+    const siege = s.siege;
+    if (g || siege) {
+      this.panel(c, W - fw - 12, y, fw, 50);
+      c.textAlign = "left";
+      c.fillStyle = ROVER_COL;
+      font(c, 11);
+      const post = g?.post ?? siege?.post ?? 0;
+      c.fillText(`${g ? "FIEF ATTAQUÉ" : "FIEF ENNEMI"} · ${fiefName(post).toUpperCase()}`, lx, y + 18);
+      c.textAlign = "right";
+      if (g && !g.wave)
+        c.fillText(`${Math.floor(g.t / 60)}:${String(Math.floor(g.t % 60)).padStart(2, "0")}`, W - 24, y + 18);
+      c.textAlign = "left";
+      c.fillStyle = COL.ink;
+      const n = (g ?? siege)?.left.length ?? 0;
+      const { at } = FIEFS[post];
+      const left = `${n} restant${n > 1 ? "s" : ""}`;
+      const text = g
+        ? g.wave
+          ? `Vague ${g.wave} / ${ASSAULT_WAVES.length} · ${left}`
+          : `Le rejoindre · ${fmtDist(Math.hypot(at.x - P.x, at.y - P.y))}`
+        : n
+          ? `Abattre la garnison · ${left}`
+          : "Rester près du poste pour le prendre";
+      fitText(c, text, lx, y + 39, mw, compact ? 12 : 13);
+      y += 58;
+    }
     this.sideBottom = y;
   }
 
@@ -1237,7 +1284,27 @@ export class Hud {
       c.fillStyle = COL.gold;
       c.fillRect(bx + 12, by + 30, ((bw - 24) * s.hold) / total, 7);
     }
-    const dec = s.decode;
+    // The post being taken, or the Storm's relic: same place as the decoding of a hidden site.
+    const work =
+      s.siege && !s.siege.left.length && s.siege.hold > 0
+        ? { text: `Prise de ${fiefName(s.siege.post)}…`, k: s.siege.hold / FIEF.time, col: COL.cy }
+        : s.relic
+          ? { text: "Relique de l'Orage · décodage…", k: s.relic.t / STORM.time, col: STORM_COL }
+          : null;
+    if (work) {
+      const bw = Math.min(W - 24, 300);
+      const bx = (W - bw) / 2;
+      const by = H * 0.68;
+      this.panel(c, bx, by, bw, 48, work.col);
+      c.textAlign = "left";
+      c.fillStyle = work.col;
+      fitText(c, work.text, bx + 12, by + 20, bw - 24, 15, 700);
+      c.fillStyle = "#0a111b";
+      c.fillRect(bx + 12, by + 30, bw - 24, 7);
+      c.fillStyle = work.col;
+      c.fillRect(bx + 12, by + 30, (bw - 24) * Math.min(1, work.k), 7);
+    }
+    const dec = work ? null : s.decode;
     const site = dec ? openSites(s).find((x) => x.index === dec.index) : undefined;
     if (dec && site) {
       const bw = Math.min(W - 24, 300);

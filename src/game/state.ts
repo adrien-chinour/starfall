@@ -300,6 +300,40 @@ export interface Progress {
   crafted: number;
   /** Last week whose wreck of the Graveyard was searched (weekOf in data/regions.ts), 0 for none. */
   weekly: number;
+  /**
+   * The Fiefs: tribute put aside, wall-clock time (ms) it grows from, flight time since the last assault. Which posts
+   * are held is in `known`.
+   */
+  fiefs: { stock: number; since: number; calm: number };
+  /** The Storm's relics already decoded, the day they were. */
+  storm: { day: number; done: number[] };
+}
+
+/** The garrison of a post under attack; once down, seconds spent taking the post. */
+export interface Siege {
+  post: number;
+  /** Ids of the garrison still standing. */
+  left: number[];
+  hold: number;
+}
+
+/** The Rust comes back for a post held: seconds left to get there, then waves. */
+export interface Assault {
+  post: number;
+  t: number;
+  /** 0 until the pilot arrives. */
+  wave: number;
+  left: number[];
+}
+
+/** Lightning about to fall. */
+export interface Strike {
+  x: number;
+  y: number;
+  /** Seconds left. */
+  t: number;
+  /** Caught by a rod: harmless. */
+  rod: boolean;
 }
 
 export type GameEvent =
@@ -351,6 +385,13 @@ export type GameEvent =
   | { type: "discover"; dest: DestId }
   | { type: "relayOn"; dest: DestId; x: number; y: number }
   | { type: "raid"; x: number; y: number }
+  | { type: "fiefTaken"; post: number; x: number; y: number; credits: number; held: number }
+  | { type: "fiefAssault"; post: number }
+  | { type: "fiefSaved"; post: number; x: number; y: number }
+  | { type: "fiefLost"; post: number }
+  | { type: "tribute"; credits: number }
+  | { type: "lightning"; x: number; y: number; rod: boolean }
+  | { type: "stormRelic"; index: number; x: number; y: number }
   | { type: "weeklyWreck"; name: string; x: number; y: number; insignes: number; credits: number; parts: number }
   | { type: "stationFire"; x1: number; y1: number; x2: number; y2: number }
   | { type: "bossSpawn"; id: number }
@@ -399,6 +440,14 @@ export interface GameState {
   noise: number;
   /** Week whose wreck already woke its guards. */
   guarded: number;
+  /** The Fiefs: garrison under attack, and assault on a post held. */
+  siege: Siege | null;
+  assault: Assault | null;
+  /** The Storm: shield cut (out of a rod's reach), lightning on its way, time to the next volley, relic in progress. */
+  ionized: boolean;
+  strikes: Strike[];
+  strikeT: number;
+  relic: { index: number; t: number } | null;
   /** Damage over time gathered since the last tick, and who dealt most of it. */
   burn: number;
   burnT: number;
@@ -457,6 +506,12 @@ export const newProgress = (): Progress => ({
     phare: false,
     carrieres: false,
     cimetiere: false,
+    fiefs: false,
+    orage: false,
+    ecluse: false,
+    grandclou: false,
+    scorie: false,
+    briselame: false,
   },
   kills: 0,
   droneKills: 0,
@@ -485,6 +540,8 @@ export const newProgress = (): Progress => ({
   mined: 0,
   crafted: 0,
   weekly: 0,
+  fiefs: { stock: 0, since: 0, calm: 0 },
+  storm: { day: 0, done: [] },
 });
 
 export function createState(progress: Progress = newProgress(), hullRatio = 1, seed: number = WORLD.seed): GameState {
@@ -536,6 +593,12 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     region: null,
     noise: 0,
     guarded: 0,
+    siege: null,
+    assault: null,
+    ionized: false,
+    strikes: [],
+    strikeT: 0,
+    relic: null,
     burn: 0,
     burnT: 0,
     burnBy: null,

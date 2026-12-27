@@ -354,7 +354,8 @@ export function stepPlayer(s: GameState, dt: number): void {
   if (s.jump) pl.boosting = false;
   pl.sinceHit += dt;
   pl.sinceFight += dt;
-  if (pl.sinceHit > PLAYER.shieldDelay) pl.shield = Math.min(st.maxShield, pl.shield + st.shieldRegen * dt);
+  if (pl.sinceHit > PLAYER.shieldDelay && !s.ionized)
+    pl.shield = Math.min(st.maxShield, pl.shield + st.shieldRegen * dt);
   if (s.dockOnArrival) {
     const st = stationDef(s.dockOnArrival);
     if (Math.hypot(pl.x - st.at.x, pl.y - st.at.y) < st.dock) {

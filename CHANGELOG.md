@@ -7,6 +7,16 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- Les Fiefs de la Rouille, à l'ouest de la Frontière : quatre postes ennemis à prendre, chacun avec sa garnison et son
+  chef. Un poste pris devient un quai et un point de saut, et verse un tribut en crédits, même jeu fermé.
+- La Rouille revient pour ses postes : une alerte vous laisse quatre minutes pour aller repousser deux vagues. Un poste
+  défendu rapporte des insignes, un poste abandonné est perdu, mais peut être repris.
+- L'Orage, au sud de la Frontière : une tempête où le bouclier ne se recharge plus et où la foudre vise le vaisseau.
+  Un cercle au sol l'annonce. On avance d'un paratonnerre à l'autre vers trois reliques, nouvelles chaque jour.
+- Les primes nommées et les relevés de la Frontière vous envoient aussi à l'ouest et au sud.
+
+## 0.15.0 · 2026-12-27 · Cap à l'ouest
+
 - L'ouest de la carte s'ouvre : deux relais de saut éteints y attendent d'être rallumés. Restez huit secondes à côté
   d'un relais pour ajouter sa région aux destinations ; son signal attire des pillards.
 - Les Carrières, au sud du Champ de débris : un anneau serré de gros astéroïdes autour d'un comptoir minier qui achète

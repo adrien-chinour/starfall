@@ -366,6 +366,21 @@ export class Sound {
         case "siteDecode":
           this.tone("triangle", 220, 440, 1.2, 0.05);
           break;
+        case "lightning":
+          // Thunder, softer when a rod takes it.
+          this.burst(0.7, e.rod ? 0.05 : 0.16, 2600, 90, 0);
+          break;
+        case "fiefAssault":
+          [0, 0.45, 0.9].forEach((d) => this.tone("sawtooth", 440, 220, 0.4, 0.08, d));
+          break;
+        case "fiefLost":
+          this.tone("sawtooth", 220, 82, 1.1, 0.1);
+          break;
+        case "fiefTaken":
+        case "fiefSaved":
+          [392, 523, 659, 1046].forEach((f, i) => this.tone("sawtooth", f, f * 1.002, 0.5, 0.06, i * 0.11));
+          break;
+        case "stormRelic":
         case "weeklyWreck":
         case "siteDone":
           [587, 880, 1175, 1760].forEach((f, i) => this.tone("sine", f, f * 1.003, 0.6, 0.08, i * 0.1));

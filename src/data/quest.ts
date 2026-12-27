@@ -60,6 +60,19 @@ export const CARRIERES_RELAY: Vec = { x: -2216, y: 4599 };
 export const CIMETIERE: Vec = { x: -9000, y: -8600 };
 /** Its jump relay, on the side of Origine. */
 export const CIMETIERE_RELAY: Vec = { x: -6900, y: -6600 };
+/** The Rust's fiefs: four fortified posts Varek's lieutenants kept, in the west of the Frontier. */
+export const FIEFS_AT: Vec = { x: -20600, y: -1200 };
+export const FIEFS_RELAY: Vec = { x: -16500, y: -3300 };
+/** The posts, from the nearest to Origine to the farthest. */
+export const FIEF_POSTS = {
+  ecluse: { x: -18300, y: -500 },
+  grandclou: { x: -20800, y: 1300 },
+  scorie: { x: -21200, y: -3800 },
+  briselame: { x: -23500, y: -1100 },
+} as const satisfies Record<string, Vec>;
+/** The Storm: an ion tempest in the south of the Frontier, its relay on the edge, toward Origine. */
+export const ORAGE: Vec = { x: -7600, y: 20000 };
+export const ORAGE_RELAY: Vec = { x: -6002, y: 15792 };
 /** Distance from the Well to its sentinels. */
 export const SENTINEL_RING = 640;
 
@@ -605,7 +618,12 @@ export type DestId =
   | "citadel"
   | "phare"
   | "carrieres"
-  | "cimetiere";
+  | "cimetiere"
+  | "fiefs"
+  | "orage"
+  | FiefId;
+
+export type FiefId = keyof typeof FIEF_POSTS;
 
 export interface Destination {
   id: DestId;
@@ -617,7 +635,17 @@ export interface Destination {
   reveal: number;
   /** Served by a dead relay: known once reactivated (game/regions.ts), not on approach. */
   relay?: boolean;
+  /** A post of the Fiefs: known as long as the pilot holds it (game/fiefs.ts). */
+  fief?: boolean;
 }
+
+const FIEF_NAMES: Record<FiefId, string> = {
+  ecluse: "L'Écluse",
+  grandclou: "Grand-Clou",
+  scorie: "La Scorie",
+  briselame: "Brise-Lame",
+};
+const FIEF_IDS = Object.keys(FIEF_POSTS) as FiefId[];
 
 export const DESTINATIONS: readonly Destination[] = [
   { id: "origin", name: "Station Origine", at: { x: 0, y: 300 }, near: STATION, reveal: 0 },
@@ -650,9 +678,33 @@ export const DESTINATIONS: readonly Destination[] = [
     reveal: 0,
     relay: true,
   },
+  {
+    id: "fiefs",
+    name: "Fiefs de la Rouille",
+    at: { x: FIEFS_RELAY.x, y: FIEFS_RELAY.y + 140 },
+    near: FIEFS_RELAY,
+    reveal: 0,
+    relay: true,
+  },
+  {
+    id: "orage",
+    name: "L'Orage",
+    at: { x: ORAGE_RELAY.x, y: ORAGE_RELAY.y + 140 },
+    near: ORAGE_RELAY,
+    reveal: 0,
+    relay: true,
+  },
+  ...FIEF_IDS.map((id): Destination => ({
+    id,
+    name: FIEF_NAMES[id],
+    at: { x: FIEF_POSTS[id].x, y: FIEF_POSTS[id].y + 430 },
+    near: FIEF_POSTS[id],
+    reveal: 0,
+    fief: true,
+  })),
 ];
 
-export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare" | "comptoir";
+export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare" | "comptoir" | FiefId;
 
 export interface StationDef {
   id: StationId;
@@ -671,6 +723,8 @@ export interface StationDef {
   dock: number;
   /** Jump destination that serves the station. */
   dest: DestId;
+  /** A post of the Fiefs: a station only while the pilot holds it. */
+  fief?: FiefId;
 }
 
 export const STATIONS: readonly StationDef[] = [
@@ -746,6 +800,19 @@ export const STATIONS: readonly StationDef[] = [
     dock: 280,
     dest: "carrieres",
   },
+  ...FIEF_IDS.map((id): StationDef => ({
+    id,
+    name: FIEF_NAMES[id],
+    subtitle: "Frontière · fief pris à la Rouille, quai et tribut tant que vous le tenez",
+    at: FIEF_POSTS[id],
+    guard: 460,
+    safe: 1100,
+    city: false,
+    berth: { x: 0, y: 170 },
+    dock: 280,
+    dest: id,
+    fief: id,
+  })),
 ];
 
 export const stationDef = (id: StationId): StationDef => STATIONS.find((x) => x.id === id) ?? STATIONS[0];

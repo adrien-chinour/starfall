@@ -48,7 +48,7 @@ export const TARGET_NAMES: Record<HuntTarget, readonly [string, string]> = {
 export const WRECK_ZONES = [1, 2, 3, 4] as const;
 
 /** Outermost zone whose contracts go all around the ring: past it, no jump point serves the west yet. */
-export const SPREAD_ZONE = 2;
+export const SPREAD_ZONE = 3;
 
 export const CONTRACTS = {
   /** Prize and survey credits also pay for the way there: `perUnit` per unit from the station. */
