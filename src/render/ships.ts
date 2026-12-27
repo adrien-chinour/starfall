@@ -1810,7 +1810,7 @@ Object.assign(FORMS, {
   /** War axe: a wide, nearly straight edge, horns hooked back. */
   guerre: (k: Kit) => mass(k, { c: -20, R: 74, tip: 51, hook: [2, 57], belly: 24 }),
   /** Heavy crescent: the round blade of the first sketch, now solid. */
-  croissant: (k: Kit) => mass(k, { c: 3, R: 51, tip: 48, hook: [-12, 50], belly: 23 }),
+  croissant: (k: Kit) => mass(k, { c: 0, R: 54, tip: 46, hook: [-18, 51], belly: 20 }),
   /** Siege axe: the war axe, its bow open on a cannon sunk between the two halves. */
   siege(k: Kit) {
     const z = mass(k, { c: -46, R: 100, tip: 47, hook: [16, 58], belly: 22, notch: 8.5 });
