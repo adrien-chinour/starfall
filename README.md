@@ -50,7 +50,10 @@ dans `data/`. Image de production : `docker build -t starfall .` puis
   ```
 
 - Secrets de l'environnement GitHub `production` (ouvert aux seuls tags `v*`) : `COOLIFY_URL` et `COOLIFY_TOKEN`,
-  jeton d'API Coolify limité au déploiement. Détail et secours à la main : `.claude/skills/deployer-prod/SKILL.md`.
+  jeton d'API Coolify limité au déploiement.
+- Si le workflow échoue : `gh run view <run> --log-failed`. Un build raté laisse l'ancien conteneur en service.
+  Secours, sans Actions : `coolify deploy uuid thjubtxkndmd68pfif9kc64m` (CLI Coolify), qui construit la tête de
+  `main`.
 
 Statistiques de jeu anonymes (désactivables à l'écran titre) : tableau de bord `/admin` (page `admin/` en React et
 shadcn/ui, `vp run admin` ; variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du serveur ; sans elles, pas
