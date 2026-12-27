@@ -194,6 +194,10 @@ describe("/admin", () => {
       expect(body.report?.devices).toBe(1);
       expect(body.report?.missions).toEqual([{ id: "1.1", players: 1, medianMinutes: 5, medianDeaths: 1 }]);
       expect(body.saves).toEqual({ saves: 1, active: 1, devices: 1, shared: 0 });
+      // The 30 days before hold nothing: no change to show. The new player's mission counts in how far they got.
+      expect(body.previous?.devices).toBe(0);
+      expect(body.insights?.funnel).toEqual({ players: 1, flew: 1, missions: [{ id: "1.1", players: 1 }] });
+      expect(body.insights?.live).toBe(0);
       const fallback = (await (
         await fetch(`${base}/admin/api/report?days=12`, { headers: auth })
       ).json()) as AdminReport;

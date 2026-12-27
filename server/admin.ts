@@ -3,6 +3,7 @@
  * reads (GET /admin/api/report). The page itself is the admin/ build (React, shadcn/ui), served from dist/admin/.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
+import type { Insights } from "./insights.ts";
 import type { Report } from "./stats.ts";
 import type { SaveSummary } from "./store.ts";
 
@@ -52,5 +53,8 @@ export interface AdminReport {
   now: number;
   /** Null when the server keeps no statistics. */
   report: Report | null;
+  /** The period just before, as long: for the changes shown beside each figure. */
+  previous: Report | null;
+  insights: Insights | null;
   saves: SaveSummary;
 }

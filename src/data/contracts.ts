@@ -82,6 +82,18 @@ export const NAMED = {
 export type IncidentKind = "distress" | "cache" | "ambush";
 
 /** Random events in flight, rolled every `every` seconds spent out of safe zones. */
+/** Contract kinds, as the board and the HUD name them. */
+export const CONTRACT_NAMES = {
+  bounty: "Prime",
+  named: "Prime nommée",
+  salvage: "Récupération",
+  delivery: "Livraison",
+  survey: "Relevé",
+} as const;
+
+/** In-flight incidents, as the HUD names them. */
+export const INCIDENT_NAMES = { distress: "Signal de détresse", cache: "Cache d'épave", ambush: "Embuscade" } as const;
+
 export const INCIDENTS = {
   every: 150,
   /** Chance that a roll starts something. */

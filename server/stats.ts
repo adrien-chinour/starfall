@@ -37,21 +37,21 @@ export interface Report {
   perf: { samples: number; medianFps: number; slowShare: number; qualityDown: number };
 }
 
-/** Everything the report shows, for events received since `since` (ms). */
-export function report(db: EventStore, since: number): Report {
-  const q = (sql: string, ...p: (string | number)[]): Row[] => db.all(sql, since, ...p);
+/** Everything the report shows, for events received from `since` to before `until` (ms). */
+export function report(db: EventStore, since: number, until = Number.MAX_SAFE_INTEGER): Report {
+  const q = (sql: string): Row[] => db.all(sql, since, until);
   const one = (sql: string): number => num(Object.values(q(sql)[0] ?? {})[0]);
   const sessionPlay = q(
     `SELECT session, MAX(CAST(json_extract(data, '$.play') AS REAL)) AS play FROM events
-     WHERE received_at >= ? AND type IN ('heartbeat', 'session_end') GROUP BY session`,
+     WHERE received_at >= ? AND received_at < ? AND type IN ('heartbeat', 'session_end') GROUP BY session`,
   ).map((r) => num(r.play));
   const starts = q(
-    `SELECT json_extract(data, '$.touch') AS touch FROM events WHERE received_at >= ? AND type = 'session_start'`,
+    `SELECT json_extract(data, '$.touch') AS touch FROM events WHERE received_at >= ? AND received_at < ? AND type = 'session_start'`,
   );
   const missions = q(
     `SELECT json_extract(data, '$.id') AS id, device, json_extract(data, '$.secs') AS secs,
             json_extract(data, '$.deaths') AS deaths
-     FROM events WHERE received_at >= ? AND type = 'mission_done'`,
+     FROM events WHERE received_at >= ? AND received_at < ? AND type = 'mission_done'`,
   );
   const byMission = new Map<string, { devices: Set<string>; secs: number[]; deaths: number[] }>();
   for (const r of missions) {
@@ -64,7 +64,7 @@ export function report(db: EventStore, since: number): Report {
   }
   const bossRows = q(
     `SELECT type, json_extract(data, '$.name') AS name, json_extract(data, '$.secs') AS secs FROM events
-     WHERE received_at >= ? AND type IN ('boss_spawn', 'boss_kill')`,
+     WHERE received_at >= ? AND received_at < ? AND type IN ('boss_spawn', 'boss_kill')`,
   );
   const bosses = new Map<string, { spawns: number; kills: number; secs: number[] }>();
   for (const r of bossRows) {
@@ -76,24 +76,28 @@ export function report(db: EventStore, since: number): Report {
     }
     bosses.set(String(r.name), b);
   }
-  const fps = q(`SELECT json_extract(data, '$.fps') AS fps FROM events WHERE received_at >= ? AND type = 'perf'`)
+  const fps = q(
+    `SELECT json_extract(data, '$.fps') AS fps FROM events WHERE received_at >= ? AND received_at < ? AND type = 'perf'`,
+  )
     .map((r) => num(r.fps))
     .filter((f) => f > 0);
   const cloud: Record<string, number> = {};
   for (const r of q(
-    `SELECT type, COUNT(*) AS n FROM events WHERE received_at >= ? AND type LIKE 'cloud_%' GROUP BY type`,
+    `SELECT type, COUNT(*) AS n FROM events WHERE received_at >= ? AND received_at < ? AND type LIKE 'cloud_%' GROUP BY type`,
   ))
     cloud[String(r.type)] = num(r.n);
   return {
     since,
-    devices: one(`SELECT COUNT(DISTINCT device) FROM events WHERE received_at >= ?`),
-    sessions: one(`SELECT COUNT(DISTINCT session) FROM events WHERE received_at >= ?`),
+    devices: one(`SELECT COUNT(DISTINCT device) FROM events WHERE received_at >= ? AND received_at < ?`),
+    sessions: one(`SELECT COUNT(DISTINCT session) FROM events WHERE received_at >= ? AND received_at < ?`),
     playMinutes: Math.round(sessionPlay.reduce((a, b) => a + b, 0) / 60),
     medianSessionMinutes: Math.round(median(sessionPlay) / 6) / 10,
     inputs: {
       touch: starts.filter((r) => num(r.touch) === 1).length,
       mouse: starts.filter((r) => num(r.touch) !== 1).length,
-      gamepad: one(`SELECT COUNT(DISTINCT session) FROM events WHERE received_at >= ? AND type = 'gamepad'`),
+      gamepad: one(
+        `SELECT COUNT(DISTINCT session) FROM events WHERE received_at >= ? AND received_at < ? AND type = 'gamepad'`,
+      ),
     },
     missions: [...byMission]
       .map(([id, m]) => ({
@@ -105,11 +109,11 @@ export function report(db: EventStore, since: number): Report {
       .sort((a, b) => a.id.localeCompare(b.id, "fr", { numeric: true })),
     deathsByZone: q(
       `SELECT json_extract(data, '$.zone') AS zone, COUNT(*) AS n FROM events
-       WHERE received_at >= ? AND type = 'death' GROUP BY zone ORDER BY n DESC`,
+       WHERE received_at >= ? AND received_at < ? AND type = 'death' GROUP BY zone ORDER BY n DESC`,
     ).map((r) => ({ zone: String(r.zone), deaths: num(r.n) })),
     deathsByCause: q(
       `SELECT json_extract(data, '$.by') AS by, COUNT(*) AS n FROM events
-       WHERE received_at >= ? AND type = 'death' GROUP BY by ORDER BY n DESC`,
+       WHERE received_at >= ? AND received_at < ? AND type = 'death' GROUP BY by ORDER BY n DESC`,
     ).map((r) => ({ by: String(r.by), deaths: num(r.n) })),
     bosses: [...bosses].map(([name, b]) => ({
       name,
@@ -120,28 +124,30 @@ export function report(db: EventStore, since: number): Report {
     levels: q(
       `SELECT level, COUNT(*) AS n FROM (
          SELECT device, MAX(CAST(json_extract(data, '$.level') AS INTEGER)) AS level FROM events
-         WHERE received_at >= ? AND json_extract(data, '$.level') IS NOT NULL GROUP BY device)
+         WHERE received_at >= ? AND received_at < ? AND json_extract(data, '$.level') IS NOT NULL GROUP BY device)
        GROUP BY level ORDER BY level`,
     ).map((r) => ({ level: num(r.level), players: num(r.n) })),
     errors: q(
       `SELECT json_extract(data, '$.msg') AS msg, COUNT(*) AS n FROM events
-       WHERE received_at >= ? AND type = 'error' GROUP BY msg ORDER BY n DESC LIMIT 10`,
+       WHERE received_at >= ? AND received_at < ? AND type = 'error' GROUP BY msg ORDER BY n DESC LIMIT 10`,
     ).map((r) => ({ msg: String(r.msg), count: num(r.n) })),
     cloud,
     daily: q(
       `SELECT CAST(received_at / 86400000 AS INTEGER) AS day, COUNT(DISTINCT device) AS devices,
               COUNT(DISTINCT session) AS sessions
-       FROM events WHERE received_at >= ? GROUP BY day ORDER BY day`,
+       FROM events WHERE received_at >= ? AND received_at < ? GROUP BY day ORDER BY day`,
     ).map((r) => ({ day: num(r.day), devices: num(r.devices), sessions: num(r.sessions) })),
     versions: q(
-      `SELECT version, COUNT(DISTINCT session) AS n FROM events WHERE received_at >= ?
+      `SELECT version, COUNT(DISTINCT session) AS n FROM events WHERE received_at >= ? AND received_at < ?
        GROUP BY version ORDER BY n DESC, version DESC`,
     ).map((r) => ({ version: String(r.version), sessions: num(r.n) })),
     perf: {
       samples: fps.length,
       medianFps: Math.round(median(fps)),
       slowShare: fps.length ? Math.round((fps.filter((f) => f < 40).length / fps.length) * 100) / 100 : 0,
-      qualityDown: one(`SELECT COUNT(*) FROM events WHERE received_at >= ? AND type = 'quality_down'`),
+      qualityDown: one(
+        `SELECT COUNT(*) FROM events WHERE received_at >= ? AND received_at < ? AND type = 'quality_down'`,
+      ),
     },
   };
 }

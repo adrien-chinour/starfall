@@ -4,8 +4,11 @@ import {
   ExternalLink,
   Gauge,
   LayoutDashboard,
+  Package,
   RefreshCw,
   Route,
+  Timer,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -37,15 +40,19 @@ import { clock } from "@/lib/format";
 import type { AdminReport, View } from "@/lib/model";
 import { VERSION } from "../../src/data/version.ts";
 import { Combat } from "./views/combat.tsx";
+import { Content } from "./views/content.tsx";
 import { Overview } from "./views/overview.tsx";
+import { Players } from "./views/players.tsx";
 import { Progression } from "./views/progression.tsx";
 import { Saves } from "./views/saves.tsx";
 import { Technique } from "./views/technique.tsx";
 
 const VIEWS: { id: View; title: string; icon: LucideIcon }[] = [
   { id: "apercu", title: "Vue d'ensemble", icon: LayoutDashboard },
+  { id: "joueurs", title: "Joueurs", icon: Users },
   { id: "progression", title: "Progression", icon: Route },
   { id: "combat", title: "Combat", icon: Crosshair },
+  { id: "contenu", title: "Contenu", icon: Package },
   { id: "technique", title: "Technique", icon: Gauge },
   { id: "sauvegardes", title: "Sauvegardes", icon: CloudUpload },
 ];
@@ -102,6 +109,36 @@ function useReport(days: number): Load & { reload: () => void } {
     return () => ctl.abort();
   }, [days, tick]);
   return { ...state, reload: useCallback(() => setTick((t) => t + 1), []) };
+}
+
+const AUTO_KEY = "starfall.admin.auto";
+/** Seconds between two automatic refreshes. */
+const AUTO_EVERY = 60;
+
+/** Refreshes every minute while switched on and the page is visible; the choice is kept in this browser. */
+function useAutoRefresh(reload: () => void): [boolean, () => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(AUTO_KEY) === "1");
+  useEffect(() => {
+    if (!on) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, AUTO_EVERY * 1000);
+    const back = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [on, reload]);
+  const toggle = useCallback(() => {
+    setOn((v) => {
+      localStorage.setItem(AUTO_KEY, v ? "0" : "1");
+      return !v;
+    });
+  }, []);
+  return [on, toggle];
 }
 
 function Nav({ view, go }: { view: View; go: (v: View) => void }) {
@@ -183,6 +220,7 @@ export function App() {
   const [view, go] = useView();
   const [days, setDays] = useState(daysFromUrl);
   const { data, error, loading, at, reload } = useReport(days);
+  const [auto, toggleAuto] = useAutoRefresh(reload);
   const periods = data?.periods ?? PERIODS;
   const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
 
@@ -247,6 +285,23 @@ export function App() {
                 </TooltipTrigger>
                 <TooltipContent>{at ? `Chiffres de ${clock(at)}. Actualiser` : "Actualiser"}</TooltipContent>
               </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={toggleAuto}
+                    aria-pressed={auto}
+                    aria-label="Actualiser toutes les minutes"
+                    className="aria-pressed:bg-primary/15 aria-pressed:text-primary"
+                  >
+                    <Timer />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {auto ? "Actualisé toutes les minutes. Arrêter" : "Actualiser toutes les minutes"}
+                </TooltipContent>
+              </Tooltip>
             </div>
           </header>
           <div className="mx-auto flex w-full max-w-[96rem] min-w-0 flex-col gap-4 p-4 md:p-6" aria-busy={loading}>
@@ -279,12 +334,16 @@ export function App() {
                   </Button>
                 </AlertAction>
               </Alert>
+            ) : view === "joueurs" ? (
+              data.insights && <Players insights={data.insights} days={data.days} />
+            ) : view === "contenu" ? (
+              data.insights && <Content insights={data.insights} />
             ) : view === "progression" ? (
               <Progression report={r} />
             ) : view === "combat" ? (
-              <Combat report={r} />
+              <Combat report={r} insights={data.insights} />
             ) : view === "technique" ? (
-              <Technique report={r} />
+              <Technique report={r} insights={data.insights} />
             ) : (
               <Overview data={data} report={r} go={go} />
             )}

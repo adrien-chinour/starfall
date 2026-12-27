@@ -1,10 +1,12 @@
 import { BarList } from "@/components/bar-list";
+import { DeathMap } from "@/components/death-map";
 import { Figures } from "@/components/figures";
 import { Panel } from "@/components/panel";
 import { dec, int } from "@/lib/format";
+import type { Insights } from "@/lib/insights";
 import { causeName, total, zoneColor, type Report } from "@/lib/model";
 
-export function Combat({ report: r }: { report: Report }) {
+export function Combat({ report: r, insights }: { report: Report; insights: Insights | null }) {
   const deaths = total(r.deathsByZone, (d) => d.deaths);
   const hours = r.playMinutes / 60;
   const worst = r.deathsByZone[0];
@@ -29,6 +31,11 @@ export function Combat({ report: r }: { report: Report }) {
           },
         ]}
       />
+      {insights && (
+        <Panel title="Carte des morts" description="Où les vaisseaux ont été détruits dans le système.">
+          <DeathMap deaths={insights.deaths} total={deaths} />
+        </Panel>
+      )}
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Morts par zone" description="Où le vaisseau a été détruit.">
           <BarList

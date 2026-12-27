@@ -1,4 +1,6 @@
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { pct } from "@/lib/format";
 
 export interface FigureItem {
   label: string;
@@ -6,6 +8,25 @@ export interface FigureItem {
   note?: string;
   /** A word, not a number: set smaller so a zone's name fits. */
   word?: boolean;
+  /** Change from the period before, as a share; null or absent when there is nothing to compare with. */
+  change?: number | null;
+}
+
+/** Up or down from the period before: the arrow and the word carry it, the colour only repeats it. */
+function Change({ share }: { share: number }) {
+  const flat = Math.abs(share) < 0.005;
+  const up = share > 0;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 text-xs nums ${flat ? "text-muted-foreground" : up ? "text-ok" : "text-warn"}`}
+      title="Par rapport à la période précédente, de même durée"
+    >
+      {!flat && <Icon aria-hidden className="size-3.5" />}
+      {flat ? "stable" : `${up ? "+" : "−"}${pct(Math.abs(share))}`}
+      <span className="sr-only"> par rapport à la période précédente</span>
+    </span>
+  );
 }
 
 /** The period in a few numbers, side by side in one strip, ruled between them. */
@@ -21,7 +42,12 @@ export function Figures({ items }: { items: FigureItem[] }) {
             >
               {i.value}
             </dd>
-            {i.note && <dd className="mt-1.5 text-xs text-muted-foreground">{i.note}</dd>}
+            {(i.note || (i.change !== undefined && i.change !== null)) && (
+              <dd className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                {i.change !== undefined && i.change !== null && <Change share={i.change} />}
+                {i.note && <span>{i.note}</span>}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
