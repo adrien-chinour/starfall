@@ -145,3 +145,13 @@ export const PLAN_NAMES: Record<GearSlot, string> = {
 
 /** Workshop orders: one at a time, a batch of the same item. */
 export const WORKSHOP = { batches: [1, 3] } as const;
+
+/** What a station sells against credits, for the workshop. */
+export type Good = "scrap" | "parts" | OreKind;
+
+/** Shop: price as a multiple of the sale price (above any trading post's bonus), and the lots on offer. */
+export const SHOP = { markup: 3, lots: [1, 5, 20] } as const;
+
+/** Pilot level from which the shop sells an ore: that of the first recipe that needs it. */
+export const oreShopLevel = (k: OreKind): number =>
+  Math.min(...ITEMS.filter((i) => (i.cost.ore as Cost["ore"])?.[k]).map((i) => i.level));

@@ -11,6 +11,7 @@ import { createState, maxHull, type Foe, type GameState } from "./game/state.ts"
 import { emergencyRepair, repair, repairCost, sellParts, sellScrap } from "./game/station.ts";
 import { craftGear, craftItem, sellOre } from "./game/industry.ts";
 import { buyGear, buyShip, flyShip } from "./game/shipyard.ts";
+import { buyGood } from "./game/shop.ts";
 import { abandonContract, acceptContract, nameFoe, rerollBoard, rerollCost } from "./game/contracts.ts";
 import { startIncident } from "./game/incidents.ts";
 import { spawnRover } from "./game/rovers.ts";
@@ -349,6 +350,14 @@ const actions: Actions = {
     telemetry.track("sell", { credits, what, station: game.port });
     sound.click();
     persist();
+    store.bump();
+  },
+  buyGood: (what, n) => {
+    const credits = buyGood(game, what, n);
+    if (!credits) return;
+    telemetry.track("shop_buy", { what, n, credits, station: game.port, level: game.progress.level });
+    sound.purchase();
+    persist(true);
     store.bump();
   },
   craftItem: (id, n) => {

@@ -70,6 +70,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `rift_probe` | faille sondée 8 s (mission 5.3) | `index` (0 à 2), `level`, `play` |
 | `fragment` | fragment de ce qui est tombé récupéré (mission 5.6) | `index` (0 à 2), `level`, `play` |
 | `ship_buy`, `ship_switch` | chantier naval de Lumen | `ship`, `level`, `credits`, `insignes` (prix payé) ; `ship`, `level` |
+| `shop_buy` | achat à la Boutique d'une station | `what` (`scrap`, `parts` ou le minerai), `n`, `credits`, `station`, `level` |
 | `gear_buy` | équipementier de Lumen | `slot`, `mk` (niveau atteint), `credits`, `level` |
 | `drone_collect`, `drone_upgrade` | drone de récolte déchargé, amélioré | `hours`, `value` (crédits de valeur), `mk`, `full` (soute pleine), `level` ; `mk` (niveau atteint), `credits`, `level` |
 | `map_open`, `settings`, `stats_on` | interface | — ; `muted`, `bloom` ; — |

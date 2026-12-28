@@ -1,7 +1,7 @@
 import { CONTRACTS, INCIDENTS, NAMED } from "./contracts.ts";
 import { DAILY } from "./endgame.ts";
 import { ARCHIVES, EXPLORE } from "./exploration.ts";
-import { MINING, PLAN_LEVEL } from "./industry.ts";
+import { MINING, PLAN_LEVEL, SHOP } from "./industry.ts";
 import { FIEF, STORM, WEEKLY, WEST_RELAY } from "./regions.ts";
 import { COMBAT, DRONE, FOES, JUMP, SALVAGE, STATION_RULES } from "./tuning.ts";
 
@@ -99,6 +99,13 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
     text:
       "Le laser minier extrait ferrite, cendrite, iridium ou abyssite des rochers. L'Atelier de toute station en fait " +
       `des consommables de combat et, sur plan (dès le niveau ${PLAN_LEVEL}), l'équipement Mk V.`,
+  },
+  {
+    name: "Boutique",
+    when: "Toute station",
+    text:
+      `Ferraille, pièces et minerai contre des crédits, ${SHOP.markup} fois plus cher qu'à la vente : de quoi lancer ` +
+      "une commande à l'Atelier sans partir en récolte. Chaque minerai y arrive avec la première recette qui en demande.",
   },
   {
     name: "Régions de l'ouest",
@@ -206,7 +213,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
     a:
       `Le minerai, extrait des rochers dès le niveau ${MINING.level} (touche R ou bouton d'action), se vend au quai ou ` +
       "paie les commandes de l'Atelier : consommables de combat (touches 5 à 8) et, sur plan, équipement Mk V. Une " +
-      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez.",
+      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez. S'il en manque, la Boutique en vend.",
   },
   {
     q: "Comment aller vite à l'ouest de la carte ?",

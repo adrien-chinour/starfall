@@ -583,10 +583,10 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce), des pièces (12 crédits pièce) et du minerai (4 à 16 crédits l'unité) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats, Mk V |
-| Ferraille | ennemis détruits, épaves | vente, fabrication à l'Atelier |
-| Pièces récupérées | épaves vidées au rayon | vente, fabrication à l'Atelier |
-| Minerai | rochers, au laser minier | vente, fabrication à l'Atelier |
+| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce), des pièces (12 crédits pièce) et du minerai (4 à 16 crédits l'unité) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats, Mk V, Boutique |
+| Ferraille | ennemis détruits, épaves, Boutique | vente, fabrication à l'Atelier |
+| Pièces récupérées | épaves vidées au rayon, Boutique | vente, fabrication à l'Atelier |
+| Minerai | rochers, au laser minier, Boutique | vente, fabrication à l'Atelier |
 | Insignes | missions de quête, journalières, primes nommées, élites nommés, boss errants | achat des vaisseaux (dépensés) |
 
 ## Stations
@@ -771,6 +771,22 @@ Une seconde sépare deux consommables, quels qu'ils soient ; on ne s'en sert ni 
 abyssite, en 20 min. Le Mk V ajoute un niveau de bonus (+12 % de dégâts pour les canons, etc.) ; l'équipementier ne
 le vend pas. Les **plans** tombent dès le niveau 20, un par emplacement qui en manque : à coup sûr sur un boss errant,
 une fois sur cinq sur une relique décodée, une fois sur vingt-cinq sur un élite nommé.
+
+**Boutique**, dans toute station : ferraille, pièces et minerai s'achètent en crédits, par 1, 5 ou 20, à trois fois
+leur prix de vente. Farmer reste donc plus rentable, et acheter pour revendre fait toujours perdre, même au Comptoir
+des Carrières. Le stock est illimité ; le minerai acheté doit tenir dans la soute. Un achat ne compte ni pour la
+quête ni pour les journalières.
+
+| Ressource | Achat | En vente dès le niveau |
+|---|---|---|
+| Ferraille | 6 crédits | 1 |
+| Pièce récupérée | 36 crédits | 1 |
+| Ferrite | 12 crédits | 3 |
+| Cendrite | 21 crédits | 8 |
+| Iridium | 33 crédits | 16 |
+| Abyssite | 48 crédits | 20 |
+
+Chaque minerai arrive en vente avec la première recette de l'Atelier qui en demande, même si sa zone est encore fermée.
 
 ### Exploration par sondes (EVE Online) · jouable
 
