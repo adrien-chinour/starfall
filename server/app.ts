@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
-import type { Catalog, NodeVigie, ServerReporter } from "@adrien-chinour/vigie/node";
+import type { Catalog, NodeVigie, ServerReporter } from "vigie/node";
 import type { CloudDoc } from "../src/save/protocol.ts";
 import { checkBasic, parseDays, PERIODS, type AdminCreds, type AdminReport } from "./admin.ts";
 import { InvalidBatch, parseBatch, type EventStore } from "./events.ts";

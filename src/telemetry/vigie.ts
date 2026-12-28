@@ -1,4 +1,4 @@
-import { agentOf, createVigie } from "@adrien-chinour/vigie";
+import { agentOf, createVigie } from "vigie";
 import type { EventValue } from "./protocol.ts";
 
 export interface VigieHooks {

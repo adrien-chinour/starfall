@@ -10,7 +10,7 @@ COPY . .
 # The release the image is for (scripts/release.ts): build variables the deploy workflow sets on the Coolify app,
 # which passes them as build arguments. Unset, the build is a development one (version "dev").
 ARG GAME_VERSION="" GAME_RELEASE_DATE="" GAME_RELEASE_TITLE=""
-RUN pnpm build && pnpm run design && pnpm run admin && cp -rL node_modules/@adrien-chinour/vigie /vigie
+RUN pnpm build && pnpm run design && pnpm run admin && cp -rL node_modules/vigie /vigie
 
 # Run: Node serves the game and the save API (server/, TypeScript run as is). Its one dependency is the Vigie SDK.
 # Alpine brings wget, which the Coolify health check needs.
@@ -21,7 +21,7 @@ COPY server ./server
 COPY src/save/protocol.ts ./src/save/protocol.ts
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/dist-maps ./dist-maps
-COPY --from=build /vigie ./node_modules/@adrien-chinour/vigie
+COPY --from=build /vigie ./node_modules/vigie
 RUN mkdir -p /data && chown node:node /data && rm -f server/*.test.ts server/tsconfig.json
 USER node
 VOLUME /data
