@@ -14,6 +14,7 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 - L'Orage, au sud de la Frontière : une tempête où le bouclier ne se recharge plus et où la foudre vise le vaisseau.
   Un cercle au sol l'annonce. On avance d'un paratonnerre à l'autre vers trois reliques, nouvelles chaque jour.
 - Les primes nommées et les relevés de la Frontière vous envoient aussi à l'ouest et au sud.
+- Le jeu a une nouvelle icône : un chasseur en vol au-dessus d'une planète, dans l'onglet et sur l'écran d'accueil.
 
 ## 0.15.0 · 2026-12-27 · Cap à l'ouest
 

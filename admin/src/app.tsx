@@ -150,7 +150,7 @@ function Nav({ view, go }: { view: View; go: (v: View) => void }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Starfall">
               <a href="#apercu">
-                <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
+                <img src="/favicon-192.png" alt="" className="size-8 shrink-0" />
                 <span className="grid leading-tight">
                   <span className="font-heading text-lg font-bold">Starfall</span>
                   <span className="text-xs text-muted-foreground">Tableau de bord</span>

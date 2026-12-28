@@ -34,7 +34,7 @@ src/
   input/     souris, toucher, clavier, manette → commandes
   ui/        HUD canvas, carte du système, écrans Preact, store des écrans, mesure des images (perf.ts)
   audio/     sons procéduraux
-  pwa/       jeu installable : icônes dessinées en Node (icon.ts), service worker (sw.js), installation (install.ts)
+  pwa/       jeu installable : service worker (sw.js), installation (install.ts)
   design/    planche du système de design (design/index.html) : catalogue des modèles, visionneuse 3D
   main.ts    assemblage et boucle
 admin/       tableau de bord (React, shadcn/ui) : lib/ (chargement, formats, modèle testé), components/, views/
@@ -204,9 +204,9 @@ erreurs réunies), tableau de bord sous `/admin`
 
 Image Docker (`Dockerfile`) : build Vite+, puis `node:24-alpine` qui lance `server/main.ts` sur le port 3000, en
 utilisateur `node`, avec le volume `/data` pour la base et ses copies. Cache long sur `assets/` (noms hachés), aucun
-cache sur `index.html`. Le jeu est installable : `public/manifest.webmanifest`, icônes PNG produites au build par le
-plugin `installable` de `vite.config.ts` (`src/pwa/icon.ts`, servies aussi par le serveur de dev), et `sw.js`, émis au
-build avec la version dans le nom de son cache. Le service worker précharge la page et les fichiers qu'elle nomme,
+cache sur `index.html`. Le jeu est installable : `public/manifest.webmanifest`, icônes PNG de `public/`
+(`favicon-*.png` détourées, `apple-touch-icon.png` et `favicon-maskable-512.png` carrées et opaques), et `sw.js`, émis
+au build par le plugin `installable` de `vite.config.ts` avec la version dans le nom de son cache. Le service worker précharge la page et les fichiers qu'elle nomme,
 sert les pages réseau d'abord (cache si hors ligne), les fichiers hachés et les polices cache d'abord, et laisse
 passer `/api`. Il n'est enregistré qu'en production (`setupInstall`). Déployé par Coolify, projet Starfall, sur
 <https://starfall.chinour.fr> ; contrôle de santé `/api/health`. L'image construit aussi le système de design
