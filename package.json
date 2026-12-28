@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "preact": "^11.3.0",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "vigie": "file:vendor/vigie-0.3.0.tgz"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

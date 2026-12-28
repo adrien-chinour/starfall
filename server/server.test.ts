@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { createVigie, type Catalog, type NodeVigie } from "vigie/node";
 import type { CloudDoc } from "../src/save/protocol.ts";
 import { createApp } from "./app.ts";
 import { HISTORY, LINK_TTL, normalizeCode, SaveStore } from "./store.ts";
@@ -188,5 +189,43 @@ describe("HTTP API", () => {
     const copy = new SaveStore(target);
     expect(copy.get(c.id)?.doc.progress.level).toBe(3);
     copy.close();
+  });
+});
+
+describe("Vigie", () => {
+  const start = async (vigie?: NodeVigie<Catalog>) => {
+    const store = new SaveStore(":memory:");
+    const server = createServer(createApp({ store, vigie }));
+    await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    return { base, stop: () => (server.close(), store.close()) };
+  };
+
+  it("relays the player's batch, and ties its own timings to the visit", async () => {
+    const sent: { source: string; signals: { name: string; session?: string }[] }[] = [];
+    const vigie = createVigie({
+      release: "1",
+      endpoint: "http://vigie.test",
+      key: "secret",
+      fetch: ((_url: string, init: RequestInit) => {
+        sent.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(null, { status: 202 }));
+      }) as unknown as typeof fetch,
+    });
+    const { base, stop } = await start(vigie);
+    const body = JSON.stringify({ id: "batch-1", signals: [] });
+    expect((await fetch(`${base}/api/vigie`, { method: "POST", body })).status).toBe(202);
+    await fetch(`${base}/api/saves/me`, { headers: { "x-vigie-session": "session-1" } });
+    await fetch(`${base}/api/invented`);
+    await vigie.flush();
+    stop();
+    expect(sent[0].source).toBe("browser");
+    expect(sent[1].signals).toMatchObject([{ name: "GET /api/saves/me", session: "session-1" }]);
+  });
+
+  it("drops the batches when Vigie is not configured", async () => {
+    const { base, stop } = await start();
+    expect((await fetch(`${base}/api/vigie`, { method: "POST", body: "{}" })).status).toBe(204);
+    stop();
   });
 });

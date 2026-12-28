@@ -27,6 +27,8 @@ export interface TelemetryHooks {
   /** The player's setting: when off, nothing is recorded nor sent. */
   enabled: () => boolean;
   id: () => string;
+  /** Told of every event recorded. */
+  tracked?: (type: string, data?: Record<string, EventValue>) => void;
 }
 
 /** Anonymous game statistics: a queue of events, sent in batches to POST /api/events. */
@@ -58,6 +60,7 @@ export class Telemetry {
 
   track(type: string, data?: Record<string, EventValue>): void {
     if (!this.hooks.enabled()) return;
+    this.hooks.tracked?.(type, data);
     this.queue.push(data ? { t: this.hooks.now(), type, data } : { t: this.hooks.now(), type });
     if (this.queue.length > MAX_QUEUE) this.queue.splice(0, this.queue.length - MAX_QUEUE);
   }

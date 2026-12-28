@@ -24,6 +24,7 @@ import { adoptDoc, clear, load, migrate, save, SAVE_VERSION, type SaveData, type
 import { CloudSync } from "./save/sync.ts";
 import { randomId, Telemetry, FLUSH_EVERY } from "./telemetry/telemetry.ts";
 import { GameTracker } from "./telemetry/tracker.ts";
+import { connectVigie } from "./telemetry/vigie.ts";
 import { installed, setupInstall } from "./pwa/install.ts";
 import { FrameStats, ResolutionGovernor } from "./ui/perf.ts";
 import { FOLDS, Hud, type UiState } from "./ui/hud.ts";
@@ -167,8 +168,20 @@ function adopt(raw: Record<string, unknown>): void {
 /** Set once the statistics exist: the online save reports changes from its constructor on. */
 let ready = false;
 let cloudActive = false;
+const vigie = connectVigie({
+  release: VERSION,
+  // The development server has no API.
+  endpoint: import.meta.env.PROD ? "/api/vigie" : undefined,
+  device: () => telemetry.device,
+  save: () => cloud.saveId,
+  enabled: () => store.settings.stats,
+});
 const cloud = new CloudSync(storage, {
-  fetch: (input, init) => fetch(input, init),
+  fetch: (input, init) =>
+    // The visit is named to our own server only: another one may refuse a header it does not know.
+    typeof input === "string" && input.startsWith("/")
+      ? fetch(input, { ...init, headers: { ...(init?.headers as Record<string, string>), ...vigie.headers() } })
+      : fetch(input, init),
   now: () => Date.now(),
   adopt,
   canAdopt: () =>
@@ -194,6 +207,7 @@ const telemetry = new Telemetry(
     save: () => cloud.saveId,
     enabled: () => store.settings.stats,
     id: () => randomId((n) => crypto.getRandomValues(new Uint8Array(n))),
+    tracked: (type, data) => vigie.track(type, data),
   },
   VERSION,
 );
@@ -676,6 +690,7 @@ window.addEventListener("pagehide", () => {
   if (doc) cloud.flush(doc);
   telemetry.track("session_end", { secs: Math.round(performance.now() / 1000), play: Math.round(tracker.play) });
   void telemetry.flush(true);
+  void vigie.flush(true);
 });
 void cloud.check(saved);
 

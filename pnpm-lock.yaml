@@ -203,6 +203,9 @@ importers:
       three:
         specifier: ^0.188.0
         version: 0.188.0
+      vigie:
+        specifier: file:vendor/vigie-0.3.0.tgz
+        version: file:vendor/vigie-0.3.0.tgz
     devDependencies:
       '@tailwindcss/vite':
         specifier: 4.3.5
@@ -2345,6 +2348,10 @@ packages:
   victory-vendor@37.4.1:
     resolution: {integrity: sha512-geV4p2GVfVM9lgm9ZRS3pvsbAPS+BUGhM9W9nPzPHTKi+/+KjNrFXdgP6KkG+XspNZuvcXmchcrtklfuQ4gniw==}
 
+  vigie@file:vendor/vigie-0.3.0.tgz:
+    resolution: {integrity: sha512-8W1zceL761G+Etdizz2B44Hy31emf9Q0SyHz62LCYZke2a3lHW8pd2z2//VFKekHNvZVfn67xbTDIB+pMfFv7g==, tarball: file:vendor/vigie-0.3.0.tgz}
+    version: 0.3.0
+
   vite-plus@1.5.0:
     resolution: {integrity: sha512-4MIyj2aLe+n4wGnjPr3g56nF164aZFcd+UJQ50hpJ88rJv6EYRRAaR4AQhi9s32uD1TiNPqvKe33Klxmq7BeOg==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
@@ -4192,6 +4199,8 @@ snapshots:
       d3-shape: 3.2.1
       d3-time: 3.1.1
       d3-timer: 3.0.2
+
+  vigie@file:vendor/vigie-0.3.0.tgz: {}
 
   vite-plus@1.5.0(@types/node@24.19.5)(@vitest/ui@5.1.0)(jiti@2.7.0):
     dependencies:

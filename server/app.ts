@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
+import type { Catalog, NodeVigie, ServerReporter } from "vigie/node";
 import type { CloudDoc } from "../src/save/protocol.ts";
 import { checkBasic, parseDays, PERIODS, type AdminCreds, type AdminReport } from "./admin.ts";
 import { InvalidBatch, parseBatch, type EventStore } from "./events.ts";
@@ -9,6 +10,10 @@ import { insights } from "./insights.ts";
 import type { SaveStore } from "./store.ts";
 
 export const MAX_BODY = 64 * 1024;
+/** A batch of signals: what Vigie itself accepts. */
+const MAX_BATCH = 256 * 1024;
+/** Routes timed for Vigie. */
+const WATCHED = new Set(["/api/saves", "/api/saves/me", "/api/saves/me/link", "/api/saves/me/recovery", "/api/claim"]);
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -40,6 +45,8 @@ export interface AppOptions {
   events?: EventStore;
   /** Admin dashboard credentials (ADMIN_USER, ADMIN_PASSWORD); without them /admin does not exist. */
   admin?: AdminCreds;
+  /** Observability; without it, what the browsers send for it is dropped. */
+  vigie?: NodeVigie<Catalog>;
   /** Built game (dist/); without it only the API answers. */
   staticDir?: string;
   now?: () => number;
@@ -82,16 +89,21 @@ export function parseDoc(x: unknown): CloudDoc {
   return { v: d.v as number, progress: d.progress, hullRatio: d.hullRatio, savedAt: d.savedAt };
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readText(req: IncomingMessage, max: number): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new HttpError(413, "body too large");
+    if (size > max) throw new HttpError(413, "body too large");
     chunks.push(chunk);
   }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const text = await readText(req, MAX_BODY);
   try {
-    const v: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    const v: unknown = JSON.parse(text || "{}");
     if (!v || typeof v !== "object") throw new Error();
     return v as Record<string, unknown>;
   } catch {
@@ -184,6 +196,11 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
           throw e;
         }
         res.writeHead(204, { "Cache-Control": "no-store" });
+        return void res.end();
+      }
+      case "POST /api/vigie": {
+        const status = o.vigie ? await o.vigie.relay(await readText(req, MAX_BATCH), ip) : 204;
+        res.writeHead(status, { "Cache-Control": "no-store" });
         return void res.end();
       }
       case "POST /api/claim": {
@@ -288,6 +305,17 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     res.end(await readFile(target));
   }
 
+  /** Times a call to the save API. Paths are taken from a list: anyone can invent one. */
+  function watch(req: IncomingMessage, res: ServerResponse, path: string): ServerReporter<Catalog> | undefined {
+    if (!o.vigie || !WATCHED.has(path) || req.method === "OPTIONS") return undefined;
+    const signals = o.vigie.request(req.headers);
+    const start = performance.now();
+    res.on("finish", () =>
+      signals.timing(`${req.method} ${path}`, performance.now() - start, { status: res.statusCode }),
+    );
+    return signals;
+  }
+
   return (req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
     const path = url.pathname;
@@ -304,9 +332,13 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
         return void res.end();
       }
     }
+    const signals = watch(req, res, path);
     (isApi ? api(req, res, path) : isAdmin ? admin(req, res, url) : file(req, res, path)).catch((e: unknown) => {
       const status = e instanceof HttpError ? e.status : 500;
-      if (status === 500) console.error(e);
+      if (status === 500) {
+        console.error(e);
+        (signals ?? o.vigie)?.error(e, { path });
+      }
       if (res.headersSent) return void res.end();
       if (isApi) send(res, status, { error: e instanceof HttpError ? e.message : "server error" });
       else {
