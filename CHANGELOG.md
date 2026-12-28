@@ -7,6 +7,10 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- L'icône du jeu installé remplit tout son carré : plus de bord blanc sur l'écran d'accueil de l'iPhone.
+
+## 0.16.1 · 2026-12-28 · Nouvelle icône
+
 - Le jeu a une nouvelle icône : un chasseur en vol au-dessus d'une planète, dans l'onglet et sur l'écran d'accueil.
 
 ## 0.16.0 · 2026-12-27 · La Rouille et l'Orage
