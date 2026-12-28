@@ -104,7 +104,7 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
     name: "Boutique",
     when: `Dès le niveau ${SHOP.level}`,
     text:
-      "Toute station vend ferraille, pièces et minerai au prix fort, et les prix montent avec votre niveau : un " +
+      "Toute station vend du minerai au prix fort, et les prix montent avec votre niveau : un " +
       "dépannage quand il manque de quoi lancer une commande à l'Atelier. Récolter reste bien plus avantageux.",
   },
   {
@@ -213,7 +213,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
     a:
       `Le minerai, extrait des rochers dès le niveau ${MINING.level} (touche R ou bouton d'action), se vend au quai ou ` +
       "paie les commandes de l'Atelier : consommables de combat (touches 5 à 8) et, sur plan, équipement Mk V. Une " +
-      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez. S'il en manque, la Boutique en vend, cher.",
+      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez. S'il manque du minerai, la Boutique en vend, cher.",
   },
   {
     q: "Comment aller vite à l'ouest de la carte ?",

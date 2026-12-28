@@ -146,11 +146,8 @@ export const PLAN_NAMES: Record<GearSlot, string> = {
 /** Workshop orders: one at a time, a batch of the same item. */
 export const WORKSHOP = { batches: [1, 3] } as const;
 
-/** What a station sells against credits, for the workshop. */
-export type Good = "scrap" | "parts" | OreKind;
-
 /**
- * Shop: a costly way out for seasoned pilots, never the easy one; beginners gather. It opens at `level` and asks
+ * Shop, ore only: a costly way out for seasoned pilots, never the easy one; beginners gather. It opens at `level` and asks
  * `perLevel` times the pilot's level times the sale price, as contracts pay per level. `lots`: units per purchase.
  */
 export const SHOP = { level: 12, perLevel: 2, lots: [1, 5, 20] } as const;

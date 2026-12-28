@@ -29,11 +29,12 @@ import {
   type Cost,
   type ItemId,
   SHOP,
-  type Good,
+  type OreKind,
+  oreShopLevel,
 } from "../data/industry.ts";
 import { canCraftGear, canCraftItem, craftName, holdMax, holdUsed, oreValue } from "../game/industry.ts";
 import type { Contract, GameState } from "../game/state.ts";
-import { buyPrice, canBuyGood, shopLevel, shopMarkup, stock } from "../game/shop.ts";
+import { buyPrice, canBuyOre, shopMarkup } from "../game/shop.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
@@ -53,7 +54,7 @@ export interface Actions {
   repair: () => void;
   emergency: () => void;
   sell: (what: "scrap" | "parts" | "ore") => void;
-  buyGood: (what: Good, n: number) => void;
+  buyOre: (ore: OreKind, n: number) => void;
   craftItem: (id: ItemId, n: number) => void;
   craftGear: (slot: GearSlot) => void;
   collectDrone: () => void;
@@ -1042,13 +1043,7 @@ function Workshop({ game, a }: { game: GameState; a: Actions }) {
   );
 }
 
-const GOODS: readonly { id: Good; name: string; color?: string }[] = [
-  { id: "scrap", name: "Ferraille" },
-  { id: "parts", name: "Pièces récupérées" },
-  ...ORES.map((o) => ({ id: o.kind, name: o.name, color: o.color })),
-];
-
-/** Station shop: the workshop's materials against credits. */
+/** Station shop: the workshop's ores against credits. */
 function Shop({ game, a }: { game: GameState; a: Actions }) {
   const p = game.progress;
   const room = holdMax(p) - holdUsed(p);
@@ -1058,9 +1053,7 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
       <section class="panel shop-panel">
         <h3>Boutique</h3>
         <p>{`Réservée aux pilotes confirmés : elle ouvre au grade ${GRADES[gradeAt(SHOP.level)].name}, niveau ${SHOP.level}.`}</p>
-        <p class="mute small">
-          D'ici là, ferraille, pièces et minerai se gagnent en vol : ennemis, épaves, rochers au laser minier.
-        </p>
+        <p class="mute small">D'ici là, le minerai s'extrait des rochers au laser minier.</p>
       </section>
     );
   return (
@@ -1070,37 +1063,37 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
         {`Dépannage au prix fort : ${shopMarkup(p)} fois le prix de vente, et les prix montent avec votre niveau. Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}.`}
       </p>
       <div class="recipes shop">
-        {GOODS.map((g) => {
-          const locked = p.level < shopLevel(g.id);
+        {ORES.map((o) => {
+          const locked = p.level < oreShopLevel(o.kind);
           return (
-            <div key={g.id} class="recipe">
+            <div key={o.kind} class="recipe">
               <div class="stat">
                 <span class="ore">
-                  {g.color && <OreGem color={g.color} />}
-                  <b>{g.name}</b>
+                  <OreGem color={o.color} />
+                  <b>{o.name}</b>
                 </span>
                 <span>
                   <small class="mute">En réserve </small>
-                  <b>{stock(p, g.id)}</b>
+                  <b>{p.ore[o.kind]}</b>
                 </span>
               </div>
               <p class="mute small">
                 {locked
-                  ? `En vente dès le niveau ${shopLevel(g.id)}.`
-                  : `${num(buyPrice(p, g.id))} crédits l'unité${g.color && tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
+                  ? `En vente dès le niveau ${oreShopLevel(o.kind)}.`
+                  : `${num(buyPrice(p, o.kind))} crédits l'unité${tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
               </p>
               <div class="menu row">
                 {SHOP.lots.map((n) => {
-                  const ck = canBuyGood(game, g.id, n);
+                  const ck = canBuyOre(game, o.kind, n);
                   return (
                     <button
                       key={n}
                       disabled={!ck.ok}
                       title={ck.ok ? undefined : ck.why}
-                      onClick={() => a.buyGood(g.id, n)}
+                      onClick={() => a.buyOre(o.kind, n)}
                     >
                       <b>{`× ${n}`}</b>
-                      <small>{`${num(buyPrice(p, g.id) * n)} cr`}</small>
+                      <small>{`${num(buyPrice(p, o.kind) * n)} cr`}</small>
                     </button>
                   );
                 })}
@@ -1237,10 +1230,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
             <button disabled={holdUsed(p) === 0} onClick={() => a.sell("ore")}>
               {holdUsed(p) ? `Vendre le minerai · +${oreValue(p, game.port)} cr` : "Pas de minerai"}
             </button>
-            <p class="mute small">
-              L'Atelier fabrique avec la ferraille, les pièces et le minerai : gardez-en, la Boutique les revend plus
-              cher.
-            </p>
+            <p class="mute small">L'Atelier fabrique avec la ferraille, les pièces et le minerai : gardez-en.</p>
           </div>
           <FiefPanel game={game} a={a} />
           <DronePanel game={game} a={a} />

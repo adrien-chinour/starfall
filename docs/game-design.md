@@ -584,8 +584,8 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 | Ressource | Source | Usage |
 |---|---|---|
 | Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce), des pièces (12 crédits pièce) et du minerai (4 à 16 crédits l'unité) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats, Mk V, Boutique |
-| Ferraille | ennemis détruits, épaves, Boutique | vente, fabrication à l'Atelier |
-| Pièces récupérées | épaves vidées au rayon, Boutique | vente, fabrication à l'Atelier |
+| Ferraille | ennemis détruits, épaves | vente, fabrication à l'Atelier |
+| Pièces récupérées | épaves vidées au rayon | vente, fabrication à l'Atelier |
 | Minerai | rochers, au laser minier, Boutique | vente, fabrication à l'Atelier |
 | Insignes | missions de quête, journalières, primes nommées, élites nommés, boss errants | achat des vaisseaux (dépensés) |
 
@@ -772,17 +772,16 @@ abyssite, en 20 min. Le Mk V ajoute un niveau de bonus (+12 % de dégâts pour l
 le vend pas. Les **plans** tombent dès le niveau 20, un par emplacement qui en manque : à coup sûr sur un boss errant,
 une fois sur cinq sur une relique décodée, une fois sur vingt-cinq sur un élite nommé.
 
-**Boutique**, dans toute station, dès le niveau 12 (Commandant) : ferraille, pièces et minerai s'achètent en crédits,
-par 1, 5 ou 20. C'est un dépannage au prix fort, pas la solution de facilité : un débutant doit récolter. Une unité
-coûte son prix de vente multiplié par deux fois le niveau du pilote. Les gains (contrats, journalières, tributs) sont
-proportionnels au niveau : la même commande de l'Atelier coûte donc autant de contrats au niveau 12 qu'au niveau 30,
-environ cinq primes pour une dose de nanites. Le stock est illimité ; le minerai acheté doit tenir dans la soute. Un
-achat ne compte ni pour la quête ni pour les journalières. Réglages : `SHOP`, `src/data/industry.ts`.
+**Boutique**, dans toute station, dès le niveau 12 (Commandant) : les minerais s'achètent en crédits, par 1, 5 ou 20.
+C'est un dépannage au prix fort, pas la solution de facilité : un débutant doit miner. Ferraille et pièces ne se
+vendent pas, elles se récoltent. Une unité coûte son prix de vente multiplié par deux fois le niveau du pilote. Les
+gains (contrats, journalières, tributs) sont proportionnels au niveau : la même quantité de minerai coûte donc autant
+de contrats au niveau 12 qu'au niveau 30, environ deux primes pour la ferrite d'une dose de nanites. Le stock est
+illimité ; le minerai acheté doit tenir dans la soute. Un achat ne compte pas pour les journalières. Réglages : `SHOP`,
+`src/data/industry.ts`.
 
-| Ressource | En vente dès le niveau | Prix au niveau 12 | Au niveau 20 | Au niveau 30 |
+| Minerai | En vente dès le niveau | Prix au niveau 12 | Au niveau 20 | Au niveau 30 |
 |---|---|---|---|---|
-| Ferraille | 12 | 48 | 80 | 120 |
-| Pièce récupérée | 12 | 288 | 480 | 720 |
 | Ferrite | 12 | 96 | 160 | 240 |
 | Cendrite | 12 | 168 | 280 | 420 |
 | Iridium | 16 | — | 440 | 660 |
