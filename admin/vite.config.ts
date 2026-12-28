@@ -19,7 +19,7 @@ export default defineConfig({
   define: releaseDefine(),
   oxc: { jsx: { runtime: "automatic", importSource: "react" } },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: { proxy: { "/admin/api": server, "/fonts": server, "/favicon.svg": server } },
+  server: { proxy: { "/admin/api": server, "/fonts": server, "/favicon-48.png": server, "/favicon-192.png": server } },
   build: {
     outDir: "../dist/admin",
     emptyOutDir: true,

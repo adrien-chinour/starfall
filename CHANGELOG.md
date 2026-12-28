@@ -7,6 +7,10 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- Le jeu a une nouvelle icône : un chasseur en vol au-dessus d'une planète, dans l'onglet et sur l'écran d'accueil.
+
+## 0.16.0 · 2026-12-27 · La Rouille et l'Orage
+
 - Les Fiefs de la Rouille, à l'ouest de la Frontière : quatre postes ennemis à prendre, chacun avec sa garnison et son
   chef. Un poste pris devient un quai et un point de saut, et verse un tribut en crédits, même jeu fermé.
 - La Rouille revient pour ses postes : une alerte vous laisse quatre minutes pour aller repousser deux vagues. Un poste
