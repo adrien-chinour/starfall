@@ -7,6 +7,8 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+## 0.17.0 · 2026-12-28 · La Boutique
+
 - Une Boutique dans chaque station, dès le grade Commandant (niveau 12) : du minerai contre des crédits, au
   prix fort, pour dépanner l'Atelier. Miner reste bien plus avantageux.
 
