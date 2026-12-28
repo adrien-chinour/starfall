@@ -149,9 +149,12 @@ export const WORKSHOP = { batches: [1, 3] } as const;
 /** What a station sells against credits, for the workshop. */
 export type Good = "scrap" | "parts" | OreKind;
 
-/** Shop: price as a multiple of the sale price (above any trading post's bonus), and the lots on offer. */
-export const SHOP = { markup: 3, lots: [1, 5, 20] } as const;
+/**
+ * Shop: a costly way out for seasoned pilots, never the easy one; beginners gather. It opens at `level` and asks
+ * `perLevel` times the pilot's level times the sale price, as contracts pay per level. `lots`: units per purchase.
+ */
+export const SHOP = { level: 12, perLevel: 2, lots: [1, 5, 20] } as const;
 
-/** Pilot level from which the shop sells an ore: that of the first recipe that needs it. */
+/** Pilot level from which the shop sells an ore: that of the first recipe that needs it, once the shop is open. */
 export const oreShopLevel = (k: OreKind): number =>
-  Math.min(...ITEMS.filter((i) => (i.cost.ore as Cost["ore"])?.[k]).map((i) => i.level));
+  Math.max(SHOP.level, Math.min(...ITEMS.filter((i) => (i.cost.ore as Cost["ore"])?.[k]).map((i) => i.level)));

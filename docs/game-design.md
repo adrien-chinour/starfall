@@ -285,7 +285,7 @@ seuil de niveau de ce contenu tombe sur le niveau d'un grade.
 | Enseigne | 3 | 2 chevrons d'argent | laser minier, Atelier, nanites de réparation |
 | Lieutenant | 5 | 3 chevrons d'argent | Faucon, Champ de débris, sondes d'exploration |
 | Capitaine | 8 | 2 galons d'or | équipement Mk III, cellule de bouclier |
-| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre, équipement Mk IV |
+| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre, équipement Mk IV, Boutique |
 | Capitaine de frégate | 16 | 4 galons d'or | surcharge de canons, drone d'escorte |
 | Capitaine de vaisseau | 20 | 5 galons d'or | Héron, charge IEM, plans Mk V |
 | Commodore | 25 | 1 étoile | second drone d'escorte |
@@ -772,21 +772,23 @@ abyssite, en 20 min. Le Mk V ajoute un niveau de bonus (+12 % de dégâts pour l
 le vend pas. Les **plans** tombent dès le niveau 20, un par emplacement qui en manque : à coup sûr sur un boss errant,
 une fois sur cinq sur une relique décodée, une fois sur vingt-cinq sur un élite nommé.
 
-**Boutique**, dans toute station : ferraille, pièces et minerai s'achètent en crédits, par 1, 5 ou 20, à trois fois
-leur prix de vente. Farmer reste donc plus rentable, et acheter pour revendre fait toujours perdre, même au Comptoir
-des Carrières. Le stock est illimité ; le minerai acheté doit tenir dans la soute. Un achat ne compte ni pour la
-quête ni pour les journalières.
+**Boutique**, dans toute station, dès le niveau 12 (Commandant) : ferraille, pièces et minerai s'achètent en crédits,
+par 1, 5 ou 20. C'est un dépannage au prix fort, pas la solution de facilité : un débutant doit récolter. Une unité
+coûte son prix de vente multiplié par deux fois le niveau du pilote. Les gains (contrats, journalières, tributs) sont
+proportionnels au niveau : la même commande de l'Atelier coûte donc autant de contrats au niveau 12 qu'au niveau 30,
+environ cinq primes pour une dose de nanites. Le stock est illimité ; le minerai acheté doit tenir dans la soute. Un
+achat ne compte ni pour la quête ni pour les journalières. Réglages : `SHOP`, `src/data/industry.ts`.
 
-| Ressource | Achat | En vente dès le niveau |
-|---|---|---|
-| Ferraille | 6 crédits | 1 |
-| Pièce récupérée | 36 crédits | 1 |
-| Ferrite | 12 crédits | 3 |
-| Cendrite | 21 crédits | 8 |
-| Iridium | 33 crédits | 16 |
-| Abyssite | 48 crédits | 20 |
+| Ressource | En vente dès le niveau | Prix au niveau 12 | Au niveau 20 | Au niveau 30 |
+|---|---|---|---|---|
+| Ferraille | 12 | 48 | 80 | 120 |
+| Pièce récupérée | 12 | 288 | 480 | 720 |
+| Ferrite | 12 | 96 | 160 | 240 |
+| Cendrite | 12 | 168 | 280 | 420 |
+| Iridium | 16 | — | 440 | 660 |
+| Abyssite | 20 | — | 640 | 960 |
 
-Chaque minerai arrive en vente avec la première recette de l'Atelier qui en demande, même si sa zone est encore fermée.
+L'iridium et l'abyssite arrivent en vente avec la première recette de l'Atelier qui en demande.
 
 ### Exploration par sondes (EVE Online) · jouable
 

@@ -7,12 +7,15 @@ import type { GameState, Progress } from "./state.ts";
 
 const isOre = (g: Good) => g !== "scrap" && g !== "parts";
 
+/** How many times the sale price the shop asks from this pilot. */
+export const shopMarkup = (p: Progress): number => SHOP.perLevel * p.level;
+
 /** Credits for one unit. */
-export const buyPrice = (g: Good): number =>
-  SHOP.markup * (g === "scrap" ? STATION_RULES.scrapPrice : g === "parts" ? SALVAGE.partPrice : oreDef(g).price);
+export const buyPrice = (p: Progress, g: Good): number =>
+  shopMarkup(p) * (g === "scrap" ? STATION_RULES.scrapPrice : g === "parts" ? SALVAGE.partPrice : oreDef(g).price);
 
 /** Pilot level from which the shop sells it. */
-export const shopLevel = (g: Good): number => (g === "scrap" || g === "parts" ? 1 : oreShopLevel(g));
+export const shopLevel = (g: Good): number => (g === "scrap" || g === "parts" ? SHOP.level : oreShopLevel(g));
 
 export const stock = (p: Progress, g: Good): number => (g === "scrap" || g === "parts" ? p[g] : p.ore[g]);
 
@@ -21,7 +24,7 @@ export function canBuyGood(s: GameState, g: Good, n: number): Check {
   if (p.level < shopLevel(g)) return { ok: false, why: `Niveau ${shopLevel(g)} requis` };
   if (!s.player.docked) return { ok: false, why: "À quai seulement" };
   if (isOre(g) && holdUsed(p) + n > holdMax(p)) return { ok: false, why: "Pas assez de place en soute" };
-  if (buyPrice(g) * n > p.credits) return { ok: false, why: "Crédits insuffisants" };
+  if (buyPrice(p, g) * n > p.credits) return { ok: false, why: "Crédits insuffisants" };
   return { ok: true };
 }
 
@@ -29,7 +32,7 @@ export function canBuyGood(s: GameState, g: Good, n: number): Check {
 export function buyGood(s: GameState, g: Good, n: number): number {
   if (!canBuyGood(s, g, n).ok) return 0;
   const p = s.progress;
-  const cost = buyPrice(g) * n;
+  const cost = buyPrice(p, g) * n;
   p.credits -= cost;
   if (g === "scrap" || g === "parts") p[g] += n;
   else p.ore[g] += n;

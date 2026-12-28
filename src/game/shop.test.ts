@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ORES, SHOP, type Good } from "../data/industry.ts";
+import { ORES, type Good } from "../data/industry.ts";
 import { STATIONS } from "../data/quest.ts";
 import { canCraftItem, holdMax, oreValue, sellOre } from "./industry.ts";
-import { buyGood, buyPrice, canBuyGood, shopLevel } from "./shop.ts";
+import { buyGood, buyPrice, canBuyGood, shopLevel, shopMarkup } from "./shop.ts";
 import { createState, newProgress, type Progress } from "./state.ts";
 import { sellParts, sellScrap } from "./station.ts";
 
@@ -16,21 +16,21 @@ const GOODS: Good[] = ["scrap", "parts", ...ORES.map((o) => o.kind)];
 
 describe("station shop", () => {
   it("sells what an order at the workshop needs", () => {
-    const s = pilot({ level: 3, scrap: 0 });
+    const s = pilot({ level: 12, scrap: 0 });
     expect(canCraftItem(s, "nanites", 1).ok).toBe(false);
-    expect(buyGood(s, "scrap", 20)).toBe(120);
-    expect(buyGood(s, "ferrite", 8)).toBe(96);
-    expect(s.progress.credits).toBe(10_000 - 216);
+    expect(buyGood(s, "scrap", 20)).toBe(960);
+    expect(buyGood(s, "ferrite", 8)).toBe(768);
+    expect(s.progress.credits).toBe(10_000 - 1728);
     expect(canCraftItem(s, "nanites", 1).ok).toBe(true);
   });
 
   it("never pays to buy and sell back, at any station", () => {
     for (const g of GOODS)
       for (const st of STATIONS) {
-        const s = pilot({ scrap: 0, parts: 0 });
+        const s = pilot({ level: shopLevel(g), credits: 1e6, scrap: 0, parts: 0 });
         s.port = st.id;
         const cost = buyGood(s, g, 5);
-        expect(cost).toBe(buyPrice(g) * 5);
+        expect(cost).toBe(buyPrice(s.progress, g) * 5);
         const back = sellScrap(s) + sellParts(s) + sellOre(s);
         expect(back).toBeGreaterThan(0);
         expect(back).toBeLessThan(cost);
@@ -38,9 +38,9 @@ describe("station shop", () => {
   });
 
   it("refuses without credits, room, level or dock, and takes nothing", () => {
-    const poor = pilot({ credits: buyPrice("parts") - 1 });
+    const poor = pilot({ credits: 719 });
     expect(buyGood(poor, "parts", 1)).toBe(0);
-    expect(poor.progress.credits).toBe(buyPrice("parts") - 1);
+    expect(poor.progress.credits).toBe(719);
 
     const full = pilot();
     full.progress.ore.ferrite = holdMax(full.progress) - 4;
@@ -59,8 +59,18 @@ describe("station shop", () => {
   });
 
   it("opens each ore with the first recipe that needs it", () => {
-    expect(ORES.map((o) => shopLevel(o.kind))).toEqual([3, 8, 16, 20]);
-    expect(SHOP.markup).toBeGreaterThan(1);
+    expect(ORES.map((o) => shopLevel(o.kind))).toEqual([12, 12, 16, 20]);
+  });
+
+  it("is closed to beginners, whatever their credits", () => {
+    const s = pilot({ level: 11, credits: 1e6 });
+    for (const g of GOODS) expect(buyGood(s, g, 1)).toBe(0);
+    expect(s.progress.credits).toBe(1e6);
+  });
+
+  it("asks more from a higher pilot, as contracts pay more", () => {
+    expect([12, 20, 30].map((level) => shopMarkup(pilot({ level }).progress))).toEqual([24, 40, 60]);
+    expect(buyPrice(pilot({ level: 30 }).progress, "parts")).toBe(720);
   });
 
   it("does not fill the mining and scrap dailies", () => {

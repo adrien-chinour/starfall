@@ -1,6 +1,6 @@
 import { EXPLORE } from "./exploration.ts";
 import { GRADES, LIVERY_GRADE, ZONE_GRADES } from "./grades.ts";
-import { ITEMS, MINING, PLAN_LEVEL } from "./industry.ts";
+import { ITEMS, MINING, PLAN_LEVEL, SHOP } from "./industry.ts";
 import { GEAR_TIERS, SHIPS } from "./ships.ts";
 import { ESCORT } from "./tuning.ts";
 import { ZONES } from "./zones.ts";
@@ -22,6 +22,7 @@ export function gradeUnlocks(i: number): string[] {
   if (MINING.level === lv) out.push("laser minier");
   if (Math.min(...ITEMS.map((it) => it.level)) === lv) out.push("Atelier");
   for (const it of ITEMS) if (it.level === lv) out.push(lower(it.name));
+  if (SHOP.level === lv) out.push("Boutique");
   if (EXPLORE.level === lv) out.push("sondes d'exploration");
   if (PLAN_LEVEL === lv) out.push("plans Mk V");
   if (ESCORT.grades[0] === i) out.push("drone d'escorte");
@@ -35,5 +36,6 @@ export const UNLOCK_LEVELS: readonly number[] = [
   MINING.level,
   EXPLORE.level,
   PLAN_LEVEL,
+  SHOP.level,
   ...ITEMS.map((it) => it.level),
 ];

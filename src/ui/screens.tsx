@@ -33,7 +33,7 @@ import {
 } from "../data/industry.ts";
 import { canCraftGear, canCraftItem, craftName, holdMax, holdUsed, oreValue } from "../game/industry.ts";
 import type { Contract, GameState } from "../game/state.ts";
-import { buyPrice, canBuyGood, shopLevel, stock } from "../game/shop.ts";
+import { buyPrice, canBuyGood, shopLevel, shopMarkup, stock } from "../game/shop.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
@@ -1053,11 +1053,21 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
   const p = game.progress;
   const room = holdMax(p) - holdUsed(p);
   const tight = room < Math.max(...SHOP.lots);
+  if (p.level < SHOP.level)
+    return (
+      <section class="panel shop-panel">
+        <h3>Boutique</h3>
+        <p>{`Réservée aux pilotes confirmés : elle ouvre au grade ${GRADES[gradeAt(SHOP.level)].name}, niveau ${SHOP.level}.`}</p>
+        <p class="mute small">
+          D'ici là, ferraille, pièces et minerai se gagnent en vol : ennemis, épaves, rochers au laser minier.
+        </p>
+      </section>
+    );
   return (
     <section class="panel shop-panel">
       <h3>Boutique</h3>
       <p class="mute small">
-        {`De quoi fournir l'Atelier sans partir en récolte, ${SHOP.markup} fois plus cher qu'à la vente. Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}.`}
+        {`Dépannage au prix fort : ${shopMarkup(p)} fois le prix de vente, et les prix montent avec votre niveau. Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}.`}
       </p>
       <div class="recipes shop">
         {GOODS.map((g) => {
@@ -1077,7 +1087,7 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
               <p class="mute small">
                 {locked
                   ? `En vente dès le niveau ${shopLevel(g.id)}.`
-                  : `${buyPrice(g.id)} crédits l'unité${g.color && tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
+                  : `${num(buyPrice(p, g.id))} crédits l'unité${g.color && tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
               </p>
               <div class="menu row">
                 {SHOP.lots.map((n) => {
@@ -1090,7 +1100,7 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
                       onClick={() => a.buyGood(g.id, n)}
                     >
                       <b>{`× ${n}`}</b>
-                      <small>{`${num(buyPrice(g.id) * n)} cr`}</small>
+                      <small>{`${num(buyPrice(p, g.id) * n)} cr`}</small>
                     </button>
                   );
                 })}

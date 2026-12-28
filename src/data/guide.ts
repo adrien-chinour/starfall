@@ -102,10 +102,10 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
   },
   {
     name: "Boutique",
-    when: "Toute station",
+    when: `Dès le niveau ${SHOP.level}`,
     text:
-      `Ferraille, pièces et minerai contre des crédits, ${SHOP.markup} fois plus cher qu'à la vente : de quoi lancer ` +
-      "une commande à l'Atelier sans partir en récolte. Chaque minerai y arrive avec la première recette qui en demande.",
+      "Toute station vend ferraille, pièces et minerai au prix fort, et les prix montent avec votre niveau : un " +
+      "dépannage quand il manque de quoi lancer une commande à l'Atelier. Récolter reste bien plus avantageux.",
   },
   {
     name: "Régions de l'ouest",
@@ -213,7 +213,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
     a:
       `Le minerai, extrait des rochers dès le niveau ${MINING.level} (touche R ou bouton d'action), se vend au quai ou ` +
       "paie les commandes de l'Atelier : consommables de combat (touches 5 à 8) et, sur plan, équipement Mk V. Une " +
-      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez. S'il en manque, la Boutique en vend.",
+      "commande avance en temps réel, même jeu fermé, et se livre où que vous soyez. S'il en manque, la Boutique en vend, cher.",
   },
   {
     q: "Comment aller vite à l'ouest de la carte ?",
