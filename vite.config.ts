@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { sourceMaps } from "vigie/vite";
+import { sourceMaps } from "@adrien-chinour/vigie/vite";
 import { defineConfig, type Plugin } from "vite-plus";
 import { gameRelease, releaseDefine } from "./scripts/release.ts";
 

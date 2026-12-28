@@ -7,6 +7,12 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+## 0.16.3 · 2026-12-28 · Erreurs mieux suivies
+
+- Une erreur du jeu nous arrive avec l'endroit exact où elle s'est produite : les bugs se corrigent plus vite.
+
+## 0.16.2 · 2026-12-28 · Icône pleine
+
 - L'icône du jeu installé remplit tout son carré : plus de bord blanc sur l'écran d'accueil de l'iPhone.
 
 ## 0.16.1 · 2026-12-28 · Nouvelle icône

@@ -15,9 +15,9 @@
     "qa": "vp check --deny-warnings && vp test"
   },
   "dependencies": {
+    "@adrien-chinour/vigie": "0.3.0",
     "preact": "^11.3.0",
-    "three": "^0.188.0",
-    "vigie": "file:vendor/vigie-0.3.0.tgz"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
