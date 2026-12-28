@@ -113,6 +113,15 @@ describe("HTTP API", () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
+  it("answers an uptime probe, with GET as with HEAD", async () => {
+    const get = await call("GET", "/api/health");
+    expect(get.status).toBe(200);
+    expect(await get.json()).toEqual({ ok: true });
+    const head = await call("HEAD", "/api/health");
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+  });
+
   it("syncs a save between two devices and reports conflicts", async () => {
     const created = (await (await call("POST", "/api/saves", { doc: doc(5) })).json()) as { token: string };
     let r = await call("PUT", "/api/saves/me", { doc: doc(6), baseRev: 1 }, created.token);

@@ -162,6 +162,8 @@ export function createApp(o: AppOptions): (req: IncomingMessage, res: ServerResp
     limit("api", ip);
     switch (route) {
       case "GET /api/health":
+      // Uptime probes ask with HEAD; Node leaves the body out by itself.
+      case "HEAD /api/health":
         return send(res, 200, { ok: true });
       case "POST /api/saves": {
         limit("create", ip);
