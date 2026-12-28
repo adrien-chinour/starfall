@@ -123,7 +123,8 @@ erreurs réunies), tableau de bord sous `/admin`
 (`server/admin.ts` pour l'accès, HTTP Basic sur `ADMIN_USER` et `ADMIN_PASSWORD`, et le contrat `AdminReport` de
 `GET /admin/api/report` ; page `admin/` ; comptes des sauvegardes par `SaveStore.summary()`). Tout chemin sous
 `/admin` passe par le mot de passe ; la route des fichiers publics refuse `dist/admin/`, chemin décodé (`/%61dmin/`). Catalogue, règles et lecture :
-[statistiques.md](statistiques.md).
+[statistiques.md](statistiques.md). Le tout part aussi vers Vigie, avec les erreurs et leur pile
+(`src/telemetry/vigie.ts`, `POST /api/vigie`).
 
 ## Monde et performances
 

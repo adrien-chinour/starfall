@@ -197,6 +197,9 @@ importers:
 
   .:
     dependencies:
+      '@adrien-chinour/vigie':
+        specifier: file:vendor/adrien-chinour-vigie-0.2.0.tgz
+        version: file:vendor/adrien-chinour-vigie-0.2.0.tgz
       preact:
         specifier: ^11.3.0
         version: 11.3.0
@@ -260,6 +263,10 @@ importers:
         version: 1.5.0(@types/node@24.19.5)(@vitest/ui@5.1.0)(jiti@2.7.0)
 
 packages:
+
+  '@adrien-chinour/vigie@file:vendor/adrien-chinour-vigie-0.2.0.tgz':
+    resolution: {integrity: sha512-Zye6snyvirAuvuYQBCUEkjj6iol/96B+sEkvXhhsCBpaSWqvcy012pE8KyAAJ217h3Fil2Sa3p06GuCLLkBWhw==, tarball: file:vendor/adrien-chinour-vigie-0.2.0.tgz}
+    version: 0.2.0
 
   '@babel/code-frame@7.29.20':
     resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
@@ -2428,6 +2435,8 @@ packages:
     engines: {node: '>=14.18.0'}
 
 snapshots:
+
+  '@adrien-chinour/vigie@file:vendor/adrien-chinour-vigie-0.2.0.tgz': {}
 
   '@babel/code-frame@7.29.20':
     dependencies:

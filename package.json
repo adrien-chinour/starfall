@@ -15,6 +15,7 @@
     "qa": "vp check --deny-warnings && vp test"
   },
   "dependencies": {
+    "@adrien-chinour/vigie": "file:vendor/adrien-chinour-vigie-0.2.0.tgz",
     "preact": "^11.3.0",
     "three": "^0.188.0"
   },

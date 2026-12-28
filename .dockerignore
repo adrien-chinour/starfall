@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-design
+dist-maps
 .git
 .github
 .claude

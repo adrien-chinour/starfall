@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { sourceMaps } from "@adrien-chinour/vigie/vite";
 import { defineConfig, type Plugin } from "vite-plus";
 import { gameRelease, releaseDefine } from "./scripts/release.ts";
 import { ICONS, iconPng } from "./src/pwa/icon.ts";
@@ -24,12 +25,16 @@ const installable = (): Plugin => ({
       gameRelease().version,
     );
     this.emitFile({ type: "asset", fileName: "sw.js", source: sw });
+    // Read by the server, so that its signals carry the same release as the game it serves.
+    const release = JSON.stringify({ release: gameRelease().version });
+    this.emitFile({ type: "asset", fileName: "release.json", source: release });
   },
 });
 
 export default defineConfig({
   base: "./",
-  plugins: [installable()],
+  // The source maps go next to dist/, never in it: the server gives them to Vigie (server/main.ts).
+  plugins: [installable(), sourceMaps(new URL("./dist-maps", import.meta.url).pathname)],
   define: releaseDefine(),
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
   build: { chunkSizeWarningLimit: 1600, target: "es2022" },

@@ -21,6 +21,22 @@ vidée.
   copiée chaque jour avec la base des sauvegardes (`backups/events-AAAA-MM-JJ.db`, 14 gardées) et purgée au-delà de
   365 jours.
 
+## Vigie
+
+Les mêmes événements partent aussi vers Vigie (`code/vigie`), l'outil d'observabilité commun aux projets, le temps de
+vérifier qu'il remplace la base ci-dessus et `/admin`. `src/telemetry/vigie.ts` fait le lien :
+
+- même identifiant d'appareil et de sauvegarde, même réglage : statistiques coupées, rien ne part ;
+- `session_start` y ajoute la famille du navigateur et du système (`browser`, `os`), et Vigie reçoit les temps de
+  chargement de la page (Web Vitals) ; `perf` devient la mesure `fps` ;
+- les erreurs y ont leur pile d'appels, traduite vers nos sources.
+
+Le navigateur envoie à `POST /api/vigie`, que notre serveur relaie avec la clé : Vigie ne voit pas l'adresse du joueur.
+Le serveur y ajoute la durée des appels de sauvegarde et ses erreurs. Variables d'exécution : `VIGIE_URL` et `VIGIE_KEY` ;
+sans elles, le relais jette ce qu'il reçoit. Au démarrage, le serveur donne à Vigie les source maps du build, que
+`vite.config.ts` range dans `dist-maps/` : elles ne sont jamais servies. Le SDK n'est pas encore sur npm : son archive est
+dans `vendor/`.
+
 ## Catalogue des événements
 
 Chaque événement porte son heure (client, en ms) et son type ; les données sont plates.

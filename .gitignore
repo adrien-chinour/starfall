@@ -28,3 +28,6 @@ dist-ssr
 
 # Design board build
 dist-design
+
+# Source maps of the build, for Vigie
+dist-maps
