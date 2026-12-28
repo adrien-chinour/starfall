@@ -34,8 +34,8 @@ vérifier qu'il remplace la base ci-dessus et `/admin`. `src/telemetry/vigie.ts`
 Le navigateur envoie à `POST /api/vigie`, que notre serveur relaie avec la clé : Vigie ne voit pas l'adresse du joueur.
 Le serveur y ajoute la durée des appels de sauvegarde et ses erreurs. Variables d'exécution : `VIGIE_URL` et `VIGIE_KEY` ;
 sans elles, le relais jette ce qu'il reçoit. Au démarrage, le serveur donne à Vigie les source maps du build, que
-`vite.config.ts` range dans `dist-maps/` : elles ne sont jamais servies. Le SDK n'est pas encore sur npm : son archive est
-dans `vendor/`.
+`vite.config.ts` range dans `dist-maps/` : elles ne sont jamais servies. Le SDK est le paquet npm
+`@adrien-chinour/vigie`.
 
 ## Catalogue des événements
 

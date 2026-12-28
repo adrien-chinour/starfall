@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createVigie, type Catalog, type NodeVigie } from "vigie/node";
+import { createVigie, type Catalog, type NodeVigie } from "@adrien-chinour/vigie/node";
 import type { CloudDoc } from "../src/save/protocol.ts";
 import { createApp } from "./app.ts";
 import { HISTORY, LINK_TTL, normalizeCode, SaveStore } from "./store.ts";
