@@ -34,7 +34,7 @@ import {
 } from "../data/industry.ts";
 import { canCraftGear, canCraftItem, craftName, holdMax, holdUsed, oreValue } from "../game/industry.ts";
 import type { Contract, GameState } from "../game/state.ts";
-import { buyPrice, canBuyOre, shopMarkup } from "../game/shop.ts";
+import { buyPrice, canBuyOre } from "../game/shop.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
@@ -1060,7 +1060,7 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
     <section class="panel shop-panel">
       <h3>Boutique</h3>
       <p class="mute small">
-        {`Dépannage au prix fort : ${shopMarkup(p)} fois le prix de vente, et les prix montent avec votre niveau. Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}.`}
+        {`Dépannage au prix fort : ${SHOP.markup} fois le prix de vente. Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}.`}
       </p>
       <div class="recipes shop">
         {ORES.map((o) => {
@@ -1080,7 +1080,7 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
               <p class="mute small">
                 {locked
                   ? `En vente dès le niveau ${oreShopLevel(o.kind)}.`
-                  : `${num(buyPrice(p, o.kind))} crédits l'unité${tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
+                  : `${num(buyPrice(o.kind))} crédits l'unité${tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
               </p>
               <div class="menu row">
                 {SHOP.lots.map((n) => {
@@ -1093,7 +1093,7 @@ function Shop({ game, a }: { game: GameState; a: Actions }) {
                       onClick={() => a.buyOre(o.kind, n)}
                     >
                       <b>{`× ${n}`}</b>
-                      <small>{`${num(buyPrice(p, o.kind) * n)} cr`}</small>
+                      <small>{`${num(buyPrice(o.kind) * n)} cr`}</small>
                     </button>
                   );
                 })}

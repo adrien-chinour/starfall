@@ -8,7 +8,7 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 ## À venir
 
 - Une Boutique dans chaque station, dès le grade Commandant (niveau 12) : du minerai contre des crédits, au
-  prix fort, pour dépanner l'Atelier. Les prix montent avec votre niveau, miner reste bien plus avantageux.
+  prix fort, pour dépanner l'Atelier. Miner reste bien plus avantageux.
 - L'icône du jeu installé remplit tout son carré : plus de bord blanc sur l'écran d'accueil de l'iPhone.
 
 ## 0.16.1 · 2026-12-28 · Nouvelle icône

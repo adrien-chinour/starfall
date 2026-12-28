@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { oreShopLevel, ORES } from "../data/industry.ts";
 import { STATIONS } from "../data/quest.ts";
 import { canCraftItem, holdMax, sellOre } from "./industry.ts";
-import { buyOre, buyPrice, canBuyOre, shopMarkup } from "./shop.ts";
+import { buyOre, buyPrice, canBuyOre } from "./shop.ts";
 import { createState, newProgress, type Progress } from "./state.ts";
 
 const pilot = (extra: Partial<Progress> = {}) => {
@@ -15,8 +15,8 @@ describe("station shop", () => {
   it("sells the ore an order at the workshop lacks", () => {
     const s = pilot({ level: 12, scrap: 20 });
     expect(canCraftItem(s, "nanites", 1).ok).toBe(false);
-    expect(buyOre(s, "ferrite", 8)).toBe(768);
-    expect(s.progress.credits).toBe(10_000 - 768);
+    expect(buyOre(s, "ferrite", 8)).toBe(1920);
+    expect(s.progress.credits).toBe(10_000 - 1920);
     expect(canCraftItem(s, "nanites", 1).ok).toBe(true);
   });
 
@@ -26,7 +26,7 @@ describe("station shop", () => {
         const s = pilot({ level: oreShopLevel(o.kind), credits: 1e6 });
         s.port = st.id;
         const cost = buyOre(s, o.kind, 5);
-        expect(cost).toBe(buyPrice(s.progress, o.kind) * 5);
+        expect(cost).toBe(buyPrice(o.kind) * 5);
         const back = sellOre(s);
         expect(back).toBeGreaterThan(0);
         expect(back).toBeLessThan(cost);
@@ -59,9 +59,9 @@ describe("station shop", () => {
     expect(s.progress.credits).toBe(1e6);
   });
 
-  it("asks more from a higher pilot, as contracts pay more", () => {
-    expect([12, 20, 30].map((level) => shopMarkup(pilot({ level }).progress))).toEqual([24, 40, 60]);
-    expect(buyPrice(pilot({ level: 30 }).progress, "iridium")).toBe(660);
+  it("asks the same from every pilot", () => {
+    expect(ORES.map((o) => buyPrice(o.kind))).toEqual([240, 420, 660, 960]);
+    for (const level of [20, 30, 40]) expect(buyOre(pilot({ level }), "iridium", 1)).toBe(660);
   });
 
   it("does not fill the mining daily", () => {

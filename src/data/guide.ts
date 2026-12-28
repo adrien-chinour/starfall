@@ -103,9 +103,7 @@ export const ACTIVITIES: readonly { name: string; when: string; text: string }[]
   {
     name: "Boutique",
     when: `Dès le niveau ${SHOP.level}`,
-    text:
-      "Toute station vend du minerai au prix fort, et les prix montent avec votre niveau : un " +
-      "dépannage quand il manque de quoi lancer une commande à l'Atelier. Récolter reste bien plus avantageux.",
+    text: "Toute station vend du minerai au prix fort : un dépannage quand il manque de quoi lancer une commande à l'Atelier. Récolter reste bien plus avantageux.",
   },
   {
     name: "Régions de l'ouest",

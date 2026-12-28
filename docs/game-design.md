@@ -774,18 +774,17 @@ une fois sur cinq sur une relique décodée, une fois sur vingt-cinq sur un éli
 
 **Boutique**, dans toute station, dès le niveau 12 (Commandant) : les minerais s'achètent en crédits, par 1, 5 ou 20.
 C'est un dépannage au prix fort, pas la solution de facilité : un débutant doit miner. Ferraille et pièces ne se
-vendent pas, elles se récoltent. Une unité coûte son prix de vente multiplié par deux fois le niveau du pilote. Les
-gains (contrats, journalières, tributs) sont proportionnels au niveau : la même quantité de minerai coûte donc autant
-de contrats au niveau 12 qu'au niveau 30, environ deux primes pour la ferrite d'une dose de nanites. Le stock est
-illimité ; le minerai acheté doit tenir dans la soute. Un achat ne compte pas pour les journalières. Réglages : `SHOP`,
-`src/data/industry.ts`.
+vendent pas, elles se récoltent. Une unité coûte 60 fois son prix de vente, le même prix pour tous les niveaux : la
+ferrite d'une dose de nanites revient à 1 920 crédits, environ cinq primes au niveau 12, deux au niveau 30. Le stock
+est illimité ; le minerai acheté doit tenir dans la soute. Un achat ne compte pas pour les journalières. Réglages :
+`SHOP`, `src/data/industry.ts`.
 
-| Minerai | En vente dès le niveau | Prix au niveau 12 | Au niveau 20 | Au niveau 30 |
-|---|---|---|---|---|
-| Ferrite | 12 | 96 | 160 | 240 |
-| Cendrite | 12 | 168 | 280 | 420 |
-| Iridium | 16 | — | 440 | 660 |
-| Abyssite | 20 | — | 640 | 960 |
+| Minerai | En vente dès le niveau | Prix |
+|---|---|---|
+| Ferrite | 12 | 240 crédits |
+| Cendrite | 12 | 420 crédits |
+| Iridium | 16 | 660 crédits |
+| Abyssite | 20 | 960 crédits |
 
 L'iridium et l'abyssite arrivent en vente avec la première recette de l'Atelier qui en demande.
 
