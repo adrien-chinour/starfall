@@ -431,6 +431,15 @@ td {
   flex-wrap: nowrap;
 }
 
+.shop-panel {
+  width: min(1100px, 100%);
+}
+
+.shop .menu.row button {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
 .recipe .menu.row button {
   flex: 1;
   font-size: 15px;

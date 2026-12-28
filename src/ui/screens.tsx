@@ -19,9 +19,22 @@ import { EXPLORE } from "../data/exploration.ts";
 import { roverOpen } from "../game/rovers.ts";
 import { DAILY, ROVERS } from "../data/endgame.ts";
 import { ARCHIVES } from "../data/exploration.ts";
-import { ITEMS, MINING, MK5, ORES, PLAN_LEVEL, WORKSHOP, type Cost, type ItemId } from "../data/industry.ts";
+import {
+  ITEMS,
+  MINING,
+  MK5,
+  ORES,
+  PLAN_LEVEL,
+  WORKSHOP,
+  type Cost,
+  type ItemId,
+  SHOP,
+  type OreKind,
+  oreShopLevel,
+} from "../data/industry.ts";
 import { canCraftGear, canCraftItem, craftName, holdMax, holdUsed, oreValue } from "../game/industry.ts";
 import type { Contract, GameState } from "../game/state.ts";
+import { buyPrice, canBuyOre } from "../game/shop.ts";
 import { canEmergencyRepair, partsValue, repairCost, scrapValue } from "../game/station.ts";
 import { questTarget } from "../game/targets.ts";
 import { formatCode, summary } from "../save/cloud.ts";
@@ -41,6 +54,7 @@ export interface Actions {
   repair: () => void;
   emergency: () => void;
   sell: (what: "scrap" | "parts" | "ore") => void;
+  buyOre: (ore: OreKind, n: number) => void;
   craftItem: (id: ItemId, n: number) => void;
   craftGear: (slot: GearSlot) => void;
   collectDrone: () => void;
@@ -1029,7 +1043,70 @@ function Workshop({ game, a }: { game: GameState; a: Actions }) {
   );
 }
 
-type StationTab = "port" | "contracts" | "workshop" | "shipyard" | "outfitter";
+/** Station shop: the workshop's ores against credits. */
+function Shop({ game, a }: { game: GameState; a: Actions }) {
+  const p = game.progress;
+  const room = holdMax(p) - holdUsed(p);
+  const tight = room < Math.max(...SHOP.lots);
+  if (p.level < SHOP.level)
+    return (
+      <section class="panel shop-panel">
+        <h3>Boutique</h3>
+        <p>{`Réservée aux pilotes confirmés : elle ouvre au grade ${GRADES[gradeAt(SHOP.level)].name}, niveau ${SHOP.level}.`}</p>
+        <p class="mute small">D'ici là, le minerai s'extrait des rochers au laser minier.</p>
+      </section>
+    );
+  return (
+    <section class="panel shop-panel">
+      <h3>Boutique</h3>
+      <p class="mute small">
+        {`Dépannage au prix fort : ${SHOP.markup} fois le prix de vente. Soute à minerai : ${holdUsed(p)} / ${holdMax(p)}.`}
+      </p>
+      <div class="recipes shop">
+        {ORES.map((o) => {
+          const locked = p.level < oreShopLevel(o.kind);
+          return (
+            <div key={o.kind} class="recipe">
+              <div class="stat">
+                <span class="ore">
+                  <OreGem color={o.color} />
+                  <b>{o.name}</b>
+                </span>
+                <span>
+                  <small class="mute">En réserve </small>
+                  <b>{p.ore[o.kind]}</b>
+                </span>
+              </div>
+              <p class="mute small">
+                {locked
+                  ? `En vente dès le niveau ${oreShopLevel(o.kind)}.`
+                  : `${num(buyPrice(o.kind))} crédits l'unité${tight ? ` · ${room ? `place pour ${room}` : "soute pleine"}` : ""}`}
+              </p>
+              <div class="menu row">
+                {SHOP.lots.map((n) => {
+                  const ck = canBuyOre(game, o.kind, n);
+                  return (
+                    <button
+                      key={n}
+                      disabled={!ck.ok}
+                      title={ck.ok ? undefined : ck.why}
+                      onClick={() => a.buyOre(o.kind, n)}
+                    >
+                      <b>{`× ${n}`}</b>
+                      <small>{`${num(buyPrice(o.kind) * n)} cr`}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+type StationTab = "port" | "contracts" | "workshop" | "shop" | "shipyard" | "outfitter";
 
 function StationScreen({ store, a, game }: { store: Store; a: Actions; game: GameState }) {
   const [tab, setTab] = useState<StationTab>("port");
@@ -1070,6 +1147,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
             ["port", "Quai"],
             ["contracts", "Contrats"],
             ["workshop", "Atelier"],
+            ["shop", "Boutique"],
             ...(st.city
               ? ([
                   ["shipyard", "Chantier naval"],
@@ -1085,6 +1163,7 @@ function StationScreen({ store, a, game }: { store: Store; a: Actions; game: Gam
       </nav>
       {tab === "contracts" && <Contracts game={game} a={a} />}
       {tab === "workshop" && <Workshop game={game} a={a} />}
+      {tab === "shop" && <Shop game={game} a={a} />}
       {st.city && tab === "shipyard" && <Shipyard game={game} a={a} />}
       {st.city && tab === "outfitter" && <Outfitter game={game} a={a} />}
       <div class="cols" hidden={tab !== "port"}>

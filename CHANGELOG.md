@@ -7,6 +7,9 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- Une Boutique dans chaque station, dès le grade Commandant (niveau 12) : du minerai contre des crédits, au
+  prix fort, pour dépanner l'Atelier. Miner reste bien plus avantageux.
+
 ## 0.16.3 · 2026-12-28 · Erreurs mieux suivies
 
 - Une erreur du jeu nous arrive avec l'endroit exact où elle s'est produite : les bugs se corrigent plus vite.

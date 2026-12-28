@@ -285,7 +285,7 @@ seuil de niveau de ce contenu tombe sur le niveau d'un grade.
 | Enseigne | 3 | 2 chevrons d'argent | laser minier, Atelier, nanites de réparation |
 | Lieutenant | 5 | 3 chevrons d'argent | Faucon, Champ de débris, sondes d'exploration |
 | Capitaine | 8 | 2 galons d'or | équipement Mk III, cellule de bouclier |
-| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre, équipement Mk IV |
+| Commandant | 12 | 3 galons d'or | Bastion, Nébuleuse Cendre, équipement Mk IV, Boutique |
 | Capitaine de frégate | 16 | 4 galons d'or | surcharge de canons, drone d'escorte |
 | Capitaine de vaisseau | 20 | 5 galons d'or | Héron, charge IEM, plans Mk V |
 | Commodore | 25 | 1 étoile | second drone d'escorte |
@@ -583,10 +583,10 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 | Ressource | Source | Usage |
 |---|---|---|
-| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce), des pièces (12 crédits pièce) et du minerai (4 à 16 crédits l'unité) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats, Mk V |
+| Crédits | missions, contrats, incidents, élites nommés, vente de la ferraille (2 crédits pièce), des pièces (12 crédits pièce) et du minerai (4 à 16 crédits l'unité) | réparations, vaisseaux, équipement, drone de récolte, nouvelles offres de contrats, Mk V, Boutique |
 | Ferraille | ennemis détruits, épaves | vente, fabrication à l'Atelier |
 | Pièces récupérées | épaves vidées au rayon | vente, fabrication à l'Atelier |
-| Minerai | rochers, au laser minier | vente, fabrication à l'Atelier |
+| Minerai | rochers, au laser minier, Boutique | vente, fabrication à l'Atelier |
 | Insignes | missions de quête, journalières, primes nommées, élites nommés, boss errants | achat des vaisseaux (dépensés) |
 
 ## Stations
@@ -771,6 +771,22 @@ Une seconde sépare deux consommables, quels qu'ils soient ; on ne s'en sert ni 
 abyssite, en 20 min. Le Mk V ajoute un niveau de bonus (+12 % de dégâts pour les canons, etc.) ; l'équipementier ne
 le vend pas. Les **plans** tombent dès le niveau 20, un par emplacement qui en manque : à coup sûr sur un boss errant,
 une fois sur cinq sur une relique décodée, une fois sur vingt-cinq sur un élite nommé.
+
+**Boutique**, dans toute station, dès le niveau 12 (Commandant) : les minerais s'achètent en crédits, par 1, 5 ou 20.
+C'est un dépannage au prix fort, pas la solution de facilité : un débutant doit miner. Ferraille et pièces ne se
+vendent pas, elles se récoltent. Une unité coûte 60 fois son prix de vente, le même prix pour tous les niveaux : la
+ferrite d'une dose de nanites revient à 1 920 crédits, environ cinq primes au niveau 12, deux au niveau 30. Le stock
+est illimité ; le minerai acheté doit tenir dans la soute. Un achat ne compte pas pour les journalières. Réglages :
+`SHOP`, `src/data/industry.ts`.
+
+| Minerai | En vente dès le niveau | Prix |
+|---|---|---|
+| Ferrite | 12 | 240 crédits |
+| Cendrite | 12 | 420 crédits |
+| Iridium | 16 | 660 crédits |
+| Abyssite | 20 | 960 crédits |
+
+L'iridium et l'abyssite arrivent en vente avec la première recette de l'Atelier qui en demande.
 
 ### Exploration par sondes (EVE Online) · jouable
 

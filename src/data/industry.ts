@@ -145,3 +145,13 @@ export const PLAN_NAMES: Record<GearSlot, string> = {
 
 /** Workshop orders: one at a time, a batch of the same item. */
 export const WORKSHOP = { batches: [1, 3] } as const;
+
+/**
+ * Shop, ore only: a costly way out for seasoned pilots, never the easy one; beginners mine. It opens at `level` and
+ * asks `markup` times the sale price, the same for every pilot. `lots`: units per purchase.
+ */
+export const SHOP = { level: 12, markup: 60, lots: [1, 5, 20] } as const;
+
+/** Pilot level from which the shop sells an ore: that of the first recipe that needs it, once the shop is open. */
+export const oreShopLevel = (k: OreKind): number =>
+  Math.max(SHOP.level, Math.min(...ITEMS.filter((i) => (i.cost.ore as Cost["ore"])?.[k]).map((i) => i.level)));
