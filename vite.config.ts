@@ -2,24 +2,14 @@ import { readFileSync } from "node:fs";
 import { sourceMaps } from "@adrien-chinour/vigie/vite";
 import { defineConfig, type Plugin } from "vite-plus";
 import { gameRelease, releaseDefine } from "./scripts/release.ts";
-import { ICONS, iconPng } from "./src/pwa/icon.ts";
 
 /**
- * Installable game: the PNG icons, drawn by code (src/pwa/icon.ts), and the service worker, whose cache is named after
- * the game version. Emitted at build; the dev server serves the icons, and registers no worker.
+ * Installable game: the service worker, whose cache is named after the game version. Emitted at build only; the dev
+ * server registers no worker. The manifest and the icons are plain files in public/.
  */
 const installable = (): Plugin => ({
   name: "starfall-installable",
-  configureServer(server) {
-    server.middlewares.use((req, res, next) => {
-      const icon = ICONS.find((i) => req.url === `/${i.file}`);
-      if (!icon) return next();
-      res.setHeader("Content-Type", "image/png");
-      res.end(iconPng(icon.size, icon.full));
-    });
-  },
   generateBundle() {
-    for (const i of ICONS) this.emitFile({ type: "asset", fileName: i.file, source: iconPng(i.size, i.full) });
     const sw = readFileSync(new URL("./src/pwa/sw.js", import.meta.url), "utf8").replace(
       "__VERSION__",
       gameRelease().version,

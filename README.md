@@ -79,6 +79,6 @@ de tableau de bord) ou
 
 ## Licences des ressources
 
-Aucune image ni aucun son externe : tout est généré par le code. Polices Rajdhani (Indian Type Foundry) et
+Aucune image ni aucun son externe, hors l'icône du jeu : tout est généré par le code. Polices Rajdhani (Indian Type Foundry) et
 Titillium Web (Accademia di Belle Arti di Urbino), sous licence SIL Open Font License 1.1, servies depuis
 `public/fonts`.

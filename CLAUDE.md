@@ -6,7 +6,8 @@ fait foi pour les règles du jeu, l'architecture pour le code.
 ## Stack
 
 - TypeScript, Vite+ (convention `tooling-js` du workspace), Three.js pour le monde (3D vue de haut), canvas 2D pour
-  le HUD, Preact pour les écrans, WebAudio pour le son. Tout le contenu visuel et sonore est généré par le code.
+  le HUD, Preact pour les écrans, WebAudio pour le son. Tout le contenu visuel et sonore est généré par le code,
+  sauf l'icône du jeu (`public/favicon*`, `app-icon*`, `apple-touch-icon.png`).
 - Tableau de bord `admin/` (servi sous `/admin`) : React, Tailwind et shadcn/ui, build à part (`vp run admin`) ;
   ajouter un composant : `pnpm dlx shadcn@latest add <nom>` dans un projet Vite à part, puis copier le fichier.
 - Serveur `server/` : Node 24 sans dépendance (TypeScript exécuté tel quel, `node:sqlite`), sert le jeu et l'API de
