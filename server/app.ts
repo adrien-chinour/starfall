@@ -92,10 +92,16 @@ export function parseDoc(x: unknown): CloudDoc {
 async function readText(req: IncomingMessage, max: number): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > max) throw new HttpError(413, "body too large");
-    chunks.push(chunk);
+  try {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > max) throw new HttpError(413, "body too large");
+      chunks.push(chunk);
+    }
+  } catch (e) {
+    // The player closed the page or lost the network while sending: not a failure of the server.
+    if ((e as NodeJS.ErrnoException).code === "ECONNRESET") throw new HttpError(400, "request interrupted");
+    throw e;
   }
   return Buffer.concat(chunks).toString("utf8");
 }

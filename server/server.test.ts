@@ -1,12 +1,13 @@
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { connect, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createVigie, type Catalog, type NodeVigie } from "@adrien-chinour/vigie/node";
 import type { CloudDoc } from "../src/save/protocol.ts";
 import { createApp } from "./app.ts";
+import { measureSaves } from "./measures.ts";
 import { HISTORY, LINK_TTL, normalizeCode, SaveStore } from "./store.ts";
 
 const doc = (level: number): CloudDoc => ({ v: 2, progress: { level, questIndex: 3 }, hullRatio: 1, savedAt: level });
@@ -230,6 +231,35 @@ describe("Vigie", () => {
     stop();
     expect(sent[0].source).toBe("browser");
     expect(sent[1].signals).toMatchObject([{ name: "GET /api/saves/me", session: "session-1" }]);
+  });
+
+  it("does not report a request the player interrupted, but still reports a failure", async () => {
+    const reported: string[] = [];
+    const vigie = createVigie({ release: "1" });
+    vigie.error = (e) => void reported.push((e as Error).message);
+    const { base, stop } = await start(vigie);
+    const socket = connect(Number(new URL(base).port), "127.0.0.1");
+    socket.write('POST /api/vigie HTTP/1.1\r\nHost: x\r\nContent-Length: 500\r\n\r\n{"id"');
+    await new Promise((r) => setTimeout(r, 100));
+    socket.destroy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(reported).toEqual([]);
+    vigie.relay = () => Promise.reject(new Error("broken"));
+    expect((await fetch(`${base}/api/vigie`, { method: "POST", body: "{}" })).status).toBe(500);
+    expect(reported).toEqual(["broken"]);
+    stop();
+  });
+
+  it("counts what the server keeps", () => {
+    const store = new SaveStore(":memory:");
+    const day = 24 * 3600_000;
+    store.create(doc(1), 0);
+    const recent = store.create(doc(2), 2 * day);
+    store.claim(store.link(recent.id, 2 * day).code, 2 * day);
+    const sent: Record<string, number> = {};
+    measureSaves(store, { metric: (name, value) => void (sent[name] = value) }, 2 * day + 1000);
+    store.close();
+    expect(sent).toEqual({ cloud_saves: 2, cloud_saves_day: 1, cloud_devices: 3, cloud_shared: 1 });
   });
 
   it("drops the batches when Vigie is not configured", async () => {
