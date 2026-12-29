@@ -1,6 +1,6 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
 import { FRAGMENTS, RIFTS } from "../data/quest.ts";
-import { BURN_TICK, FOES, foeScale, RIFT } from "../data/tuning.ts";
+import { BURN_TICK, FOES, foeDamage, RIFT } from "../data/tuning.ts";
 import { levelAt } from "../data/zones.ts";
 import { hurtPlayer, makeFoe } from "./combat.ts";
 import { questEvent } from "./progress.ts";
@@ -41,7 +41,7 @@ export function stepRifts(s: GameState, dt: number): void {
     const k = RIFT.accel * (1 - d / RIFT.pull) * dt;
     pl.vx += (dx / d) * k;
     pl.vy += (dy / d) * k;
-    if (d < RIFT.core) addBurn(s, RIFT.burn * foeScale(levelAt(Math.hypot(r.x, r.y))) * dt, null);
+    if (d < RIFT.core) addBurn(s, RIFT.burn * foeDamage(levelAt(Math.hypot(r.x, r.y))) * dt, null);
   }
 }
 
@@ -172,7 +172,7 @@ export function shardAi(s: GameState, f: Foe, dx: number, dy: number, d: number,
   if (f.cd > 0 || d > 400) return;
   f.cd = S.cooldown * (small ? 0.8 : 1) * (0.85 + s.rng() * 0.3);
   const aim = Math.atan2(dy, dx);
-  const dmg = S.bolt * foeScale(f.lv) * (small ? 0.6 : 1);
+  const dmg = S.bolt * foeDamage(f.lv) * (small ? 0.6 : 1);
   if (small) fire(s, f, aim, S.boltSpeed * 1.1, dmg, 2.2, 10);
   else for (const o of [-0.1, 0.1]) fire(s, f, aim + o, S.boltSpeed, dmg);
   s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
@@ -190,7 +190,7 @@ export function wraithAi(s: GameState, f: Foe, dx: number, dy: number, d: number
     f.vx *= 1 - 3 * dt;
     f.vy *= 1 - 3 * dt;
     if (f.cd <= 0 && pl.dead <= 0) {
-      fire(s, f, aim + (s.rng() - 0.5) * 0.08, W.boltSpeed, W.bolt * foeScale(f.lv), 2, 22);
+      fire(s, f, aim + (s.rng() - 0.5) * 0.08, W.boltSpeed, W.bolt * foeDamage(f.lv), 2, 22);
       s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
       f.shots--;
       f.cd = 0.13;
@@ -247,7 +247,7 @@ function sweep(s: GameState, f: Foe, dps: number, dt: number): void {
     const along = px * ux + py * uy;
     if (along < 0 || along > b.len) continue;
     if (Math.abs(px * uy - py * ux) < b.width / 2 + reach) {
-      addBurn(s, dps * foeScale(f.lv) * dt, f.type);
+      addBurn(s, dps * foeDamage(f.lv) * dt, f.type);
       return;
     }
   }
@@ -265,7 +265,7 @@ export function sentinelAi(s: GameState, f: Foe, dx: number, dy: number, d: numb
   if (f.cd > 0 || d > 650 || s.player.dead > 0) return;
   f.cd = S.ring;
   const n = 10;
-  for (let i = 0; i < n; i++) fire(s, f, (i / n) * TAU + f.wander, S.boltSpeed, S.bolt * foeScale(f.lv), 3.4, 36);
+  for (let i = 0; i < n; i++) fire(s, f, (i / n) * TAU + f.wander, S.boltSpeed, S.bolt * foeDamage(f.lv), 3.4, 36);
   s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
 }
 
@@ -299,7 +299,7 @@ export function watcherAi(s: GameState, f: Foe, dx: number, dy: number, d: numbe
   f.vy += (clamp(ty * 0.4, -60, 60) - f.vy) * dt;
   sweep(s, f, W.dps, dt);
   if (pl.dead > 0) return;
-  const dmg = W.bolt * foeScale(f.lv);
+  const dmg = W.bolt * foeDamage(f.lv);
   if (phase >= 1 && d < W.pull) {
     const k = W.accel * (1 - d / W.pull) * dt;
     pl.vx -= (dx / d) * k;

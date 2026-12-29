@@ -1,7 +1,7 @@
 import { TAU, type Vec } from "../core/math.ts";
 import { mulberry32 } from "../core/rng.ts";
 import { REGIONS, RODS, STORM, STORM_SPOTS } from "../data/regions.ts";
-import { foeScale, xpNeeded } from "../data/tuning.ts";
+import { foeDamage, xpNeeded } from "../data/tuning.ts";
 import { levelAt } from "../data/zones.ts";
 import { damageFoe, hurtPlayer } from "./combat.ts";
 import { dropPlan } from "./industry.ts";
@@ -58,7 +58,7 @@ function fall(s: GameState, x: number, y: number, rod: boolean): void {
   if (rod) return;
   const pl = s.player;
   if (Math.hypot(pl.x - x, pl.y - y) < STORM.radius + shipStats(s.progress).radius * 0.5)
-    hurtPlayer(s, STORM.damage * foeScale(levelAt(Math.hypot(x, y))));
+    hurtPlayer(s, STORM.damage * foeDamage(levelAt(Math.hypot(x, y))));
   // It strikes the foes too: a pilot can lead them under it.
   for (const f of s.foes)
     if (Math.hypot(f.x - x, f.y - y) < STORM.radius && damageFoe(s, f, f.max * STORM.foes))

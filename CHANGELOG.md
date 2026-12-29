@@ -7,6 +7,10 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- La fin du jeu est moins brutale : à partir du niveau 13, les ennemis frappent moins fort. Dans l'Abysse, on tient
+  deux à trois fois plus longtemps face aux éclats et aux spectres. Leur coque ne change pas.
+- Les niveaux après le 30 demandent plus d'XP. Les niveaux déjà gagnés restent acquis.
+
 ## 0.17.0 · 2026-12-28 · La Boutique
 
 - Une Boutique dans chaque station, dès le grade Commandant (niveau 12) : du minerai contre des crédits, au

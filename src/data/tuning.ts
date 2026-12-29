@@ -23,8 +23,21 @@ export const PLAYER = {
 } as const;
 
 export const boltDamage = (lv: number): number => 9 * 1.1 ** (lv - 1);
-export const xpNeeded = (lv: number): number => Math.round(40 * lv ** 1.5);
+/** Past this level each one asks 8 % more on top of the curve: packs of late foes would otherwise give a level a minute. */
+const XP_STEEP = { from: 30, by: 1.08 } as const;
+export const xpNeeded = (lv: number): number =>
+  Math.round(40 * lv ** 1.5 * XP_STEEP.by ** Math.max(0, lv - XP_STEEP.from));
+
+/** Hull of the foes: it follows the pilot's damage and gear. */
 export const foeScale = (lv: number): number => 1.18 ** (lv - 1);
+
+/**
+ * Damage of the foes, and of what surrounds them (rifts, lightning). As steep as their hull up to `from`, then gentler:
+ * the pilot's hull grows by a fixed amount per level, and could not follow.
+ */
+const FOE_DAMAGE = { from: 12, early: 1.18, late: 1.12 } as const;
+export const foeDamage = (lv: number): number =>
+  FOE_DAMAGE.early ** (Math.min(lv, FOE_DAMAGE.from) - 1) * FOE_DAMAGE.late ** Math.max(0, lv - FOE_DAMAGE.from);
 
 export const FOES = {
   drone: { hp: 22, speed: 110, radius: 14, xp: 6, contact: 10, aggro: 280, length: 30 },
