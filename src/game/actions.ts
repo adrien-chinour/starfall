@@ -16,7 +16,7 @@ export const ACTION_RANGE = 320;
 
 export function nearAction(s: GameState): NearAction | null {
   const pl = s.player;
-  if (pl.docked || pl.dead > 0 || s.jump || s.salvage || s.dockOnArrival) return null;
+  if (pl.docked || pl.dead > 0 || s.jump || s.salvage || s.dockOnArrival || s.wave) return null;
   const near = nearestStation(s);
   if (near.d < near.st.dock + 440)
     return { kind: "dock", label: `Amarrer · ${near.st.name}`, short: "Amarrer", d: near.d };

@@ -98,7 +98,8 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
 - [x] Relais éteints à rallumer, Les Carrières et leur comptoir, le Cimetière de la Flotte, contrats tout autour des
   trois premiers anneaux.
 - [x] Fiefs de la Rouille à prendre et à défendre, l'Orage et ses reliques, contrats tout autour de la Frontière.
-- Le Miroir (Abysse) et un chapitre 6.
+- [x] Le Miroir (Abysse) et le chapitre 6 : l'Envers, reflets, prismes, boss l'Autre, vaisseau Éclipse.
+- Chapitre 7, « Ce qui dort dessous » : écrit dans le game design, à réaliser.
 
 ## Ensuite
 

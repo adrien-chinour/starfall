@@ -197,6 +197,9 @@ export class GameTracker {
       case "fragment":
         t.track("fragment", { index: e.index, level: p.level, play: round(this.play) });
         break;
+      case "mirror":
+        t.track("mirror_step", { step: e.step, index: e.index, level: p.level, play: round(this.play) });
+        break;
       case "contractAccept": {
         const c = p.contract;
         t.track("contract_accept", { kind: e.kind, station: s.port, zone: c?.zone ?? 0, level: p.level });

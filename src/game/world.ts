@@ -7,14 +7,18 @@ import {
   CIMETIERE,
   CITADEL,
   DESTINATIONS,
+  ENVERS,
   FORGE,
+  GHOST,
   HIVE,
   HURLANT,
   KAPPA,
   LINE,
   LUMEN,
   MINEFIELDS,
+  MIROIR,
   PHARE,
+  PRISMS,
   PYLON_RING,
   RELAY,
   RIFTS,
@@ -46,7 +50,7 @@ export interface Rock {
 
 /** A fixed hostile post: abandoned turret on a large wreck, swarm nest, or shield pylon of the Forge. */
 export interface Site {
-  kind: "turret" | "nest" | "pylon" | "mine" | "sentinel";
+  kind: "turret" | "nest" | "pylon" | "mine" | "sentinel" | "prism";
   x: number;
   y: number;
   /** Turrets guarding the Vigilant. */
@@ -314,6 +318,14 @@ const STORM_CLEAR: readonly Spot[] = [
   ...STORM_SPOTS.map((p): Spot => [p, STORM.reach + 60]),
 ];
 
+/** What must stay free of rocks in the Mirror. */
+const MIRROR_CLEAR: readonly Spot[] = [
+  [MIROIR, SENTINEL_RING + 420],
+  [ENVERS, 1000],
+  [GHOST, 420],
+  ...PRISMS.map((p): Spot => [p, 330]),
+];
+
 /** Scatters `n` rocks around a point, clear of `spots` and `gap` apart. */
 function scatterRocks(
   rng: Rng,
@@ -369,6 +381,7 @@ function layRegions(seed: number, rocks: Rock[], sites: Site[]): Rock[] {
     (r) =>
       clearOf(FIEF_CLEAR, r.x, r.y, r.r) &&
       clearOf(STORM_CLEAR, r.x, r.y, r.r) &&
+      clearOf(MIRROR_CLEAR, r.x, r.y, r.r) &&
       (Math.hypot(r.x, r.y) < ZONES[3].inner || roomAround(frontier, r.x, r.y, r.r) > 60) &&
       Math.hypot(r.x - quarry.at.x, r.y - quarry.at.y) > quarry.radius + r.r &&
       Math.hypot(r.x - graveyard.relay.x, r.y - graveyard.relay.y) > 300 + r.r &&
@@ -376,6 +389,7 @@ function layRegions(seed: number, rocks: Rock[], sites: Site[]): Rock[] {
         (roomAround(added, r.x, r.y, r.r) > 50 &&
           !CRUISERS.some((c) => Math.hypot(c.at.x - r.x, c.at.y - r.y) < 190 + r.r))),
   );
+  for (const p of PRISMS) sites.push({ kind: "prism", x: p.x, y: p.y, vigilant: false });
   return [...kept, ...added, ...frontier];
 }
 

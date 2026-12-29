@@ -87,6 +87,8 @@ lancier 44 u, bombardier 92 u, brouilleur 60 u, mine 26 u, le « Hurlant » 210 
 proues parallèles réunies à la poupe, deux traverses dans la fente, blindage en plaques séparées par des encoches sur
 une ossature sombre ; dôme et passerelle de commandement au fond de la fente, silos à missiles, défense rapprochée sur
 les flancs, jupes évasées à radiateurs sur six réacteurs ; deux tourelles par proue) ; éclat 40 u (24 u brisé), spectre 56 u, sentinelle 80 u, le Veilleur 260 u.
+Éclipse 112 u (disque sombre à dôme de verre pris dans un croissant ouvert vers l'avant, liseré lumineux sur le bord
+intérieur, courte quille ; une tourelle sur la quille, une de chaque côté du disque) ; prisme 84 u.
 
 Repères de vol : destination en anneau cyan pulsé au sol ; orbite et distance en cercle pointillé autour de la
 cible ; zone d'amarrage en anneau autour de la station ; objectif de quête en losange doré avec sa distance, au-dessus
@@ -170,6 +172,10 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   obélisque sur trépied, le Veilleur en œil de cristal dans une couronne de huit pétales, l'iris tourné vers le
   joueur. Rayons en lames lumineuses cyan ; téléportation en éclat au départ et onde à l'arrivée. Les parties HDR du
   Veilleur et ses rayons sont atténués, et l'éclat d'impact plafonné à 110 u, pour que le combat reste lisible.
+- Miroir : tout y est violet pâle (#c9b0ff). Envers : le Phare, lanterne et faisceau violets, qui tourne dans l'autre sens.
+  Cœur : disque d'argent sous le plan de jeu, ondes lentes, bord net ; halo doré sur une sentinelle rallumée. Vigilant :
+  image translucide du croiseur entier, qui vacille. Reflet : le modèle du vaisseau du joueur en verre violet ; l'Autre et
+  son leurre, le même presque noir. Prisme : miroir en arc devant un cœur de cristal. Tirs violets.
 - Rayon de récupération : faisceau vert animé, anneau autour de l'épave, particules de ferraille aspirées vers le
   vaisseau.
 
@@ -232,4 +238,4 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
 ## À valider
 
 1. La direction réaliste et sombre, et la palette ci-dessus.
-2. Le niveau de détail et les silhouettes des cinq vaisseaux.
+2. Le niveau de détail et les silhouettes des six vaisseaux.

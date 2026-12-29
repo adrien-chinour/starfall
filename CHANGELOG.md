@@ -7,6 +7,14 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- Chapitre 6, « Le Miroir » : sept missions, du niveau 34 au niveau 41. Le Veilleur est tombé, et le Phare capte un appel
+  venu de l'ouest de l'Abysse : le sien.
+- L'Envers, une nouvelle station où s'amarrer, avec ses contrats dans l'ouest de l'Abysse.
+- Deux nouveaux ennemis : les reflets, copies du vaisseau que tu pilotes, et les prismes, qui te renvoient tes tirs.
+- Un nouveau boss, l'Autre : ton propre vaisseau, tes consommables, et bientôt plus un seul adversaire.
+- L'Éclipse, un sixième vaisseau pour les Amiraux : trois canons lourds et un bouclier immense.
+- La barre de progression des relais et des failles s'affiche en bas de l'écran, plus sous les messages.
+
 - Le jeu ne demande plus de choisir entre deux sauvegardes quand tu as seulement quitté l'onglet un moment, puis repris
   ta partie sur le même appareil. La sauvegarde en ligne continue normalement.
 

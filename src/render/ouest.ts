@@ -285,8 +285,16 @@ function tear(k: Kit, x: number, dir: 1 | -1, seed: number): void {
   }
 }
 
+/** A slim cruiser as it was built, both halves joined: the Vigilant's double in the Mirror. */
+export function buildWholeCruiser(flameTex: Texture, scale: number): Group {
+  const whole = new Kit().place(sternKit(false, false), -50, 0).place(bowKit(false, false), 50, 0);
+  // The frames the Fall broke.
+  whole.slab(rect(-22, 20, 15.5), -7.2, 9.4, "dark", 0.6).slab(rect(-16, 14, 12), 1.8, 7, "hull", 0.6);
+  return whole.build(wreckMats(652), flameMaterial(flameTex, 0xff7832), scale);
+}
+
 /** Front half: the break at x = -52, the prow at +52. */
-function bowKit(heavy: boolean): Kit {
+function bowKit(heavy: boolean, broken = true): Kit {
   const k = new Kit();
   const prow: P2[] = heavy
     ? [
@@ -321,12 +329,12 @@ function bowKit(heavy: boolean): Kit {
   k.tube(10, 24, -1.8, 14.4, 0.9, "metal", 8).tube(10, 22, 1.8, 14, 0.9, "metal", 8);
   if (heavy) for (const y of [-3, 3]) k.tube(40, 66, y, 2, 1.8, "metal", 10);
   else k.tube(44, 70, 0, 1, 1.6, "metal", 10);
-  tear(k, -50, -1, heavy ? 71 : 72);
+  if (broken) tear(k, -50, -1, heavy ? 71 : 72);
   return k;
 }
 
 /** Rear half: the engines at x = -52, the break at +52. */
-function sternKit(heavy: boolean): Kit {
+function sternKit(heavy: boolean, broken = true): Kit {
   const k = new Kit();
   const body: P2[] = [
     [52, 0],
@@ -373,7 +381,7 @@ function sternKit(heavy: boolean): Kit {
   }
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(14 + i * 9, 20 + i * 9, s * 9, 7, 9, 2.2, "metal");
   k.ball(-34, 9, 9, 1.1, "hot");
-  tear(k, 50, 1, heavy ? 73 : 74);
+  if (broken) tear(k, 50, 1, heavy ? 73 : 74);
   return k;
 }
 

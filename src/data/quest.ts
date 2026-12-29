@@ -76,6 +76,26 @@ export const ORAGE_RELAY: Vec = { x: -6002, y: 15792 };
 /** Distance from the Well to its sentinels. */
 export const SENTINEL_RING = 640;
 
+/** The Mirror: the east of the Abyss turned about Origine, point for point. Its heart faces the Well. */
+const across = (p: Vec): Vec => ({ x: -p.x, y: -p.y });
+export const MIROIR: Vec = across(WELL);
+/** The Phare's double, empty, its light still on: the Mirror's dock. */
+export const ENVERS: Vec = across(PHARE);
+/** The Vigilant as it was before the Fall, whole, read in mission 6.4. */
+export const GHOST: Vec = { x: -33000, y: 9600 };
+/** Prisms broken in mission 6.3. */
+export const PRISMS: readonly Vec[] = [
+  { x: -29800, y: -1800 },
+  { x: -32600, y: 800 },
+  { x: -31600, y: 5600 },
+  { x: -30400, y: 9200 },
+];
+/** Dead sentinels around the heart, facing the Well's, lit again in this order during mission 6.6. */
+export const MIRROR_SENTINELS: readonly Vec[] = [-2.0, 0.1, 2.2].map((b) => ({
+  x: MIROIR.x - Math.cos(b) * SENTINEL_RING,
+  y: MIROIR.y - Math.sin(b) * SENTINEL_RING,
+}));
+
 export type MissionKind =
   | "drone"
   | "scrap"
@@ -100,10 +120,15 @@ export type MissionKind =
   | "probe"
   | "wraith"
   | "sentinel"
-  | "fragment";
+  | "fragment"
+  | "double"
+  | "prism"
+  | "log"
+  | "defend"
+  | "relight";
 
 export interface BossSpec {
-  kind: "raider" | "queen" | "varek" | "hurlant" | "watcher";
+  kind: "raider" | "queen" | "varek" | "hurlant" | "watcher" | "other";
   name: string;
   /** Where it appears, once the player comes within `trigger`. */
   at: Vec;
@@ -560,6 +585,104 @@ export const QUEST: readonly Mission[] = [
     credits: 15000,
     insignes: 25,
   },
+  {
+    id: "6.1",
+    chapter: 6,
+    name: "Le second feu",
+    level: 34,
+    text: "Rejoindre l'Envers, à l'ouest de l'Abysse",
+    goal: 1,
+    kind: "dock",
+    station: "envers",
+    at: ENVERS,
+    xp: 14000,
+    credits: 12000,
+    insignes: 12,
+  },
+  {
+    id: "6.2",
+    chapter: 6,
+    name: "Reflets",
+    level: 35,
+    text: "Abattre 6 reflets de votre vaisseau",
+    goal: 6,
+    kind: "double",
+    xp: 15000,
+    credits: 12500,
+    insignes: 12,
+  },
+  {
+    id: "6.3",
+    chapter: 6,
+    name: "Les prismes",
+    level: 36,
+    text: "Briser 4 prismes, en les prenant à revers",
+    goal: 4,
+    kind: "prism",
+    xp: 16500,
+    credits: 13000,
+    insignes: 13,
+  },
+  {
+    id: "6.4",
+    chapter: 6,
+    name: "Le Vigilant, intact",
+    level: 37,
+    text: "Copier le journal du Vigilant, 10 s à côté",
+    goal: 1,
+    kind: "log",
+    at: GHOST,
+    xp: 18000,
+    credits: 14000,
+    insignes: 13,
+  },
+  {
+    id: "6.5",
+    chapter: 6,
+    name: "Tenir l'Envers",
+    level: 38,
+    text: "Repousser 3 vagues autour de l'Envers",
+    goal: 3,
+    kind: "defend",
+    at: ENVERS,
+    xp: 20000,
+    credits: 15000,
+    insignes: 14,
+  },
+  {
+    id: "6.6",
+    chapter: 6,
+    name: "Qui garde les sentinelles",
+    level: 40,
+    text: "Rallumer les 3 sentinelles du Miroir",
+    goal: 3,
+    kind: "relight",
+    xp: 24000,
+    credits: 16000,
+    insignes: 15,
+  },
+  {
+    id: "6.7",
+    chapter: 6,
+    name: "L'Autre",
+    level: 41,
+    text: "Abattre l'Autre, au cœur du Miroir",
+    goal: 1,
+    kind: "boss",
+    at: MIROIR,
+    boss: {
+      kind: "other",
+      name: "L'Autre",
+      at: MIROIR,
+      trigger: 1300,
+      level: 42,
+      hp: 1,
+      elite: false,
+    },
+    xp: 30000,
+    credits: 25000,
+    insignes: 30,
+  },
 ];
 
 export interface Chapter {
@@ -606,6 +729,13 @@ export const CHAPTERS: readonly Chapter[] = [
     pitch: "Descendre là d'où est venue la Chute, et éteindre ce qui y veille encore.",
     boss: "le Veilleur",
   },
+  {
+    name: "Le Miroir",
+    zone: "L'Abysse, à l'ouest",
+    levels: "34 à 42",
+    pitch: "Le Phare s'appelle lui-même depuis l'autre bord du système. Ce que gardait le Veilleur n'est plus gardé.",
+    boss: "l'Autre",
+  },
 ];
 
 export type DestId =
@@ -617,6 +747,7 @@ export type DestId =
   | "forge"
   | "citadel"
   | "phare"
+  | "envers"
   | "carrieres"
   | "cimetiere"
   | "fiefs"
@@ -662,6 +793,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
   { id: "citadel", name: "La Citadelle", at: { x: CITADEL.x, y: CITADEL.y + 800 }, near: CITADEL, reveal: 1600 },
   { id: "phare", name: "Le Phare", at: { x: PHARE.x, y: PHARE.y + 700 }, near: PHARE, reveal: 1600 },
+  { id: "envers", name: "L'Envers", at: { x: ENVERS.x, y: ENVERS.y + 700 }, near: ENVERS, reveal: 1600 },
   {
     id: "carrieres",
     name: "Les Carrières",
@@ -704,7 +836,7 @@ export const DESTINATIONS: readonly Destination[] = [
   })),
 ];
 
-export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare" | "comptoir" | FiefId;
+export type StationId = "origin" | "kappa" | "lumen" | "citadel" | "phare" | "envers" | "comptoir" | FiefId;
 
 export interface StationDef {
   id: StationId;
@@ -787,6 +919,18 @@ export const STATIONS: readonly StationDef[] = [
     berth: { x: 0, y: 200 },
     dock: 300,
     dest: "phare",
+  },
+  {
+    id: "envers",
+    name: "L'Envers",
+    subtitle: "Abysse · le Phare à l'envers, désert, où tout fonctionne encore",
+    at: ENVERS,
+    guard: 600,
+    safe: 900,
+    city: false,
+    berth: { x: 0, y: 200 },
+    dock: 300,
+    dest: "envers",
   },
   {
     id: "comptoir",

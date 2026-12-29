@@ -20,6 +20,6 @@ describe("grade unlocks", () => {
     expect(gradeUnlocks(ESCORT.grades[0])).toEqual(["surcharge de canons", "drone d'escorte"]);
     expect(gradeUnlocks(6)).toEqual(["Héron", "charge IEM", "plans Mk V"]);
     expect(gradeUnlocks(ESCORT.grades[1])).toEqual(["second drone d'escorte"]);
-    expect(gradeUnlocks(LIVERY_GRADE)).toEqual(["livrée dorée"]);
+    expect(gradeUnlocks(LIVERY_GRADE)).toEqual(["Éclipse", "livrée dorée"]);
   });
 });

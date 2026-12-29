@@ -8,9 +8,12 @@ import {
   HURLANT,
   LINE,
   MINEFIELDS,
+  MIROIR,
+  MIRROR_SENTINELS,
   QUEST,
   RELAY,
   RIFTS,
+  SENTINEL_RING,
   STATIONS,
   type StationId,
   WELL,
@@ -18,7 +21,16 @@ import {
 import { CRUISERS, FIEFS, REGIONS, RODS, STORM, STORM_SPOTS } from "../data/regions.ts";
 import { RIFT } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
-import { beaconsLit, currentChapter, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
+import {
+  beaconsLit,
+  currentChapter,
+  fragmentsTaken,
+  mirrorOpen,
+  missionDone,
+  relaysHeld,
+  riftsProbed,
+  sentinelsLit,
+} from "../game/progress.ts";
 import { isWreck } from "../game/salvage.ts";
 import type { GameState, Progress } from "../game/state.ts";
 import { contractTarget, contractTitle } from "../game/contracts.ts";
@@ -198,6 +210,7 @@ export function drawSystemMap(
     lumen: "#5ff2d6",
     citadel: "#ffb74d",
     phare: "#9ff6ff",
+    envers: "#c9b0ff",
     comptoir: "#ffb74d",
     ecluse: COL.cy,
     grandclou: COL.cy,
@@ -312,6 +325,24 @@ export function drawSystemMap(
     });
     square(WELL.x, WELL.y, 9, "#7af7ff");
     label(WELL.x, WELL.y, missionDone(pr, "5.5") ? "Le Puits" : "Le Puits · voilé", "#7af7ff");
+  }
+  if (mirrorOpen(pr)) {
+    c.strokeStyle = "rgba(201,176,255,.5)";
+    c.lineWidth = 1.2;
+    c.setLineDash([3, 5]);
+    c.beginPath();
+    c.arc(X(MIROIR.x), Y(MIROIR.y), SENTINEL_RING * 2 * sc, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
+    square(MIROIR.x, MIROIR.y, 9, "#c9b0ff");
+    label(MIROIR.x, MIROIR.y, "Le Miroir", "#c9b0ff");
+    const lit = sentinelsLit(pr);
+    MIRROR_SENTINELS.forEach((p, i) => {
+      c.fillStyle = i < lit ? COL.gold : "rgba(138,155,176,.8)";
+      c.beginPath();
+      c.arc(X(p.x), Y(p.y), 3, 0, TAU);
+      c.fill();
+    });
   }
   if (pr.known.sigma) {
     square(RELAY.x, RELAY.y, 6, COL.mute);

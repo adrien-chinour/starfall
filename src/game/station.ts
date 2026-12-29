@@ -68,6 +68,10 @@ export function nearestStation(s: GameState): { st: StationDef; d: number } {
 export function requestDock(s: GameState): void {
   const pl = s.player;
   if (pl.docked || pl.dead > 0 || s.jump) return;
+  if (s.wave) {
+    s.events.push({ type: "toast", text: "Quai fermé tant que l'Envers est attaqué" });
+    return;
+  }
   const { st, d } = nearestStation(s);
   if (d < st.dock) {
     dockNow(s, st.id);
@@ -106,6 +110,7 @@ export function respawn(s: GameState): void {
   pl.sinceFight = 99;
   s.hold = 0;
   s.holdWave = 0;
+  s.wave = null;
   pl.energy = 1;
   pl.drained = false;
   s.foes = s.foes.filter((f) => f.boss);

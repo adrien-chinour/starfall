@@ -9,10 +9,10 @@ souris, au doigt ou à la manette.
 **Teaser** (50 s, avec le son) : [1080p, 26 Mo](https://raw.githubusercontent.com/adrien-chinour/starfall/captures/teaser/starfall-teaser-1080p.mp4) · [720p, 11 Mo](https://raw.githubusercontent.com/adrien-chinour/starfall/captures/teaser/starfall-teaser-720p.mp4).
 L'extrait ci-dessus, sans le son, en reprend 11 s.
 
-État : **version 0.12**. La quête complète en cinq chapitres (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre,
-Frontière, Abysse), contrats de station, journalières, élites nommés, boss errants, incidents en vol, exploration par sondes et sites cachés du jour, minage, Atelier et consommables de combat, grades de Cadet à Contre-amiral, commandes tactiques, boost, saut quantique, rayon de
+État : **version 0.12**. La quête en six chapitres (Ceinture d'Origine, Champ de débris, Nébuleuse Cendre,
+Frontière, Abysse, le Miroir), contrats de station, journalières, élites nommés, boss errants, incidents en vol, exploration par sondes et sites cachés du jour, minage, Atelier et consommables de combat, grades de Cadet à Amiral, commandes tactiques, boost, saut quantique, rayon de
 récupération, drone de récolte hors ligne, cinq stations dont la cité Lumen et la Citadelle avec leur chantier naval
-(Moucheron, Faucon, Bastion, Héron, Léviathan) et leur équipementier, carte du système.
+(Moucheron, Faucon, Bastion, Héron, Léviathan, Éclipse) et leur équipementier, carte du système.
 
 Jouer : <https://starfall.chinour.fr>. Guide et journal des versions : <https://starfall.chinour.fr/#guide>, ou
 [CHANGELOG.md](CHANGELOG.md).

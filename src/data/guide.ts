@@ -61,6 +61,16 @@ export const BESTIARY: Record<keyof typeof FOES, { zone: number; boss?: boolean;
     boss: true,
     text: "Boss du chapitre 5 : rayons, attraction et éclats, puis téléportations et spirales.",
   },
+  double: { zone: 4, text: "Copie du vaisseau que vous pilotez, avec les mêmes canons ; rôde dans le Miroir." },
+  prism: {
+    zone: 4,
+    text: "Statique : sa face renvoie les tirs. Il pivote lentement vers le vaisseau, tournez autour pour frapper son dos.",
+  },
+  other: {
+    zone: 4,
+    boss: true,
+    text: "Boss du chapitre 6 : votre vaisseau, en symétrie, avec vos consommables ; puis il se dédouble, et un seul est réel.",
+  },
 };
 
 /** What there is to do besides the main quest. */

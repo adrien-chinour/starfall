@@ -4,7 +4,7 @@ import { FOES, RIFT } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { beamsOf } from "./abyss.ts";
 import { damageFoe, makeFoe } from "./combat.ts";
-import { fragmentsTaken, questOver, riftsProbed } from "./progress.ts";
+import { fragmentsTaken, mirrorOpen, riftsProbed } from "./progress.ts";
 import { canBuyShip } from "./ship.ts";
 import { buyShip } from "./shipyard.ts";
 import { step, STEP, type Command } from "./sim.ts";
@@ -196,7 +196,7 @@ describe("chapter 5", () => {
     expect(QUEST[s.progress.questIndex].id).toBe("5.7");
   });
 
-  it("raises the Watcher in the Well; beams, pull and shards, then blinks; its fall ends the quest", () => {
+  it("raises the Watcher in the Well; beams, pull and shards, then blinks; its fall opens the Mirror", () => {
     const s = ch5("5.7");
     at(s, WELL.x - 700, WELL.y);
     tough(s);
@@ -220,6 +220,7 @@ describe("chapter 5", () => {
     const i = s.foes.indexOf(w);
     expect(damageFoe(s, w, 1e9)).toBe(true);
     s.foes.splice(i, 1);
-    expect(questOver(s.progress)).toBe(true);
+    expect(mirrorOpen(s.progress)).toBe(true);
+    expect(QUEST[s.progress.questIndex].id).toBe("6.1");
   });
 });

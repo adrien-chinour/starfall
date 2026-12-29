@@ -72,6 +72,7 @@ import {
 } from "./ouest.ts";
 import { buildFiefPosts, updateFiefs, type FiefPost } from "./fiefs.ts";
 import { Storm } from "./storm.ts";
+import { MirrorPlace, reflectModel } from "./mirror.ts";
 import { AshClouds, buildBeacons, buildForge, type Beacon, type Forge } from "./nebula.ts";
 import { buildCitadel, buildLineRelays, type Citadel, type LineRelay } from "./frontier.ts";
 import {
@@ -213,6 +214,9 @@ export class View {
   private rifts: Rift[];
   private fragments: Fragment[];
   private well: Well;
+  private mirror: MirrorPlace;
+  /** Models of the pilot's ships, for the reflections that copy them. */
+  private copies = new Map<ShipId, ShipModel>();
   private incidents: IncidentProps;
   private explore: ExploreProps;
   private beams = new Beams();
@@ -333,6 +337,8 @@ export class View {
     for (const f of this.fragments) this.scene.add(f.group);
     this.well = buildWell(abyssCrystal());
     this.scene.add(this.well.group);
+    this.mirror = new MirrorPlace(this.glow, flame);
+    this.scene.add(this.mirror.group);
     this.incidents = new IncidentProps(this.glow, flame);
     this.scene.add(this.incidents.group);
     this.explore = new ExploreProps(this.glow);
@@ -681,7 +687,9 @@ export class View {
                 ? 0xff2d6f
                 : q.type === "watcher"
                   ? 0x7af7ff
-                  : 0xb8ff3a;
+                  : q.type === "other"
+                    ? 0xc9b0ff
+                    : 0xb8ff3a;
           if (e.phase === 3) {
             const pop = q.type === "varek" ? 0xffb35a : 0xff5ad8;
             this.bursts.wave(q.x, q.y, q.type === "varek" ? 200 : 120, pop, 0.5);
@@ -779,6 +787,14 @@ export class View {
           this.bursts.light(e.x, e.y, 0x7af7ff, 2500, 0.6);
           this.sparks(e.x, e.y, 40, 0xe8ffff, 220);
           this.shake(5);
+          break;
+        case "mirror":
+          this.bursts.wave(e.x, e.y, e.step === "wave" ? 700 : 420, 0xc9b0ff, 1.5);
+          this.bursts.flash(e.x, 40, e.y, 300, 0xefe6ff, 0.6, 3);
+          this.bursts.light(e.x, e.y, 0xc9b0ff, 5000, 0.8);
+          break;
+        case "reflect":
+          this.sparks(e.x, e.y, 4, 0xe6dcff, 140);
           break;
         case "lineRelay":
           this.bursts.wave(e.x, e.y, 480, 0xffb74d, 1.6);
@@ -897,7 +913,10 @@ export class View {
       f.type === "hurlant" ||
       f.type === "mine" ||
       f.type === "sentinel" ||
-      f.type === "watcher"
+      f.type === "watcher" ||
+      f.type === "double" ||
+      f.type === "prism" ||
+      f.type === "other"
     )
       return f.type;
     if (f.type === "shard") return f.mode === 1 ? "splinter" : f.elite ? "shardElite" : "shard";
@@ -914,6 +933,15 @@ export class View {
     return f.elite ? "raiderElite" : "raider";
   }
 
+  private copyOf(ship: ShipId): Object3D {
+    let m = this.copies.get(ship);
+    if (!m) {
+      m = buildPlayer(this.flameTex, ship);
+      this.copies.set(ship, m);
+    }
+    return m.root;
+  }
+
   private syncFoes(s: GameState, dt: number): void {
     const seen = new Set<number>();
     for (const f of s.foes) {
@@ -922,7 +950,9 @@ export class View {
       if (!v) {
         const key = this.foeKey(f);
         const obj = new Group();
-        const model = this.templates[key].root.clone();
+        const model = f.ship
+          ? reflectModel(this.copyOf(f.ship), f.type === "other" || !!f.decoy)
+          : this.templates[key].root.clone();
         const fadeMats: Material[] = [];
         if (f.type === "stalker" || f.type === "varek" || f.type === "mine" || f.type === "wraith")
           model.traverse((c) => {
@@ -965,14 +995,14 @@ export class View {
       }
       const av = (f.a - v.prevA) / Math.max(dt, 1e-4);
       v.prevA = f.a;
-      const banks = f.type === "raider" || f.type === "swarm";
+      const banks = f.type === "raider" || f.type === "swarm" || !!f.ship;
       v.roll += (clamp(banks ? av * 0.4 : 0, -0.5, 0.5) - v.roll) * Math.min(1, 6 * dt);
       const model = v.obj.children[0];
       if (f.type === "turret") {
         v.obj.position.set(f.x, -4, f.y);
         v.obj.rotation.set(0, f.id * 1.7, 0);
         if (v.head) v.head.rotation.y = -f.a - f.id * 1.7;
-      } else if (f.type === "pylon" || f.type === "sentinel") {
+      } else if (f.type === "pylon" || f.type === "sentinel" || f.type === "prism") {
         v.obj.position.set(f.x, -6, f.y);
         v.obj.rotation.set(0, f.type === "sentinel" ? -f.wander : -f.a, 0);
       } else if (f.type === "nest") {
@@ -998,7 +1028,8 @@ export class View {
       }
       const shown = v.fade > 0.5;
       this.flames(v.flames, f.type === "drone" || !shown ? 0 : Math.min(1, Math.hypot(f.vx, f.vy) / 120));
-      for (const fl of v.flames) fl.visible = shown && fl.visible;
+      // The false one of the pair burns no fuel: the only way to tell it apart.
+      for (const fl of v.flames) fl.visible = shown && fl.visible && !f.decoy;
     }
     for (const [id, v] of this.foes) {
       if (seen.has(id)) continue;
@@ -1266,6 +1297,7 @@ export class View {
       f.core.rotation.y += dt * 0.8;
       f.group.position.y = 6 + Math.sin(this.time * 1.6 + i) * 4;
     });
+    this.mirror.update(s, this.time, this.cam.x, this.cam.z);
     this.well.veil.visible = !missionDone(s.progress, "5.5");
     (this.well.veil.material as ShaderMaterial).uniforms.uTime.value = this.time;
     const beams: { x: number; y: number; a: number; len: number; width: number }[] = [];

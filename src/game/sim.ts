@@ -8,6 +8,7 @@ import { stepContract } from "./contracts.ts";
 import { stepIncidents } from "./incidents.ts";
 import { rollDailies, stepTravel } from "./dailies.ts";
 import { stepFiefs } from "./fiefs.ts";
+import { defendEnvers, readLog, relight } from "./mirror.ts";
 import { stepRegions } from "./regions.ts";
 import { stepStorm } from "./storm.ts";
 import { stepRovers } from "./rovers.ts";
@@ -121,6 +122,9 @@ function checkWorld(s: GameState, dt: number): void {
   if (m.kind === "hold") holdLine(s, dt);
   if (m.kind === "probe") probeRift(s, dt);
   if (m.kind === "fragment") takeFragment(s);
+  if (m.kind === "log") readLog(s, dt);
+  if (m.kind === "defend") defendEnvers(s, dt);
+  if (m.kind === "relight") relight(s, dt);
 }
 
 /**

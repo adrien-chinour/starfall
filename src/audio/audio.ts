@@ -309,6 +309,10 @@ export class Sound {
           [880, 1320, 1760, 2640].forEach((f, i) => this.tone("sine", f, f * 1.004, 0.8, 0.07, i * 0.09));
           this.burst(1.2, 0.1, 5000, 900, 0.1);
           break;
+        case "mirror":
+          // The probe's chord, played backwards.
+          [587, 392, 294, 196].forEach((f, i) => this.tone("sine", f, f * 1.003, 0.9, 0.08, i * 0.15));
+          break;
         case "lineRelay":
           [262, 392, 523, 784].forEach((f, i) => this.tone("triangle", f, f * 1.002, 0.7, 0.09, i * 0.12));
           this.burst(1, 0.12, 3000, 500, 0.1);

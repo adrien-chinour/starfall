@@ -7,6 +7,7 @@ import { NAMED } from "../data/contracts.ts";
 import { sentinelAi, shardAi, spawnAbyss, watcherAi, wraithAi } from "./abyss.ts";
 import { foeRadius, hasAffix, hurtPlayer, isStatic, makeFoe } from "./combat.ts";
 import { freeName, nameFoe } from "./contracts.ts";
+import { doubleAi, foeLevelAt, inMirror, otherAi, prismAi, spawnMirror } from "./mirror.ts";
 import { underAssault } from "./fiefs.ts";
 import { shipStats } from "./ship.ts";
 import type { Foe, GameState } from "./state.ts";
@@ -39,7 +40,7 @@ const weight = (f: Foe): number =>
     ? 0
     : f.type === "swarm"
       ? 0.25
-      : f.type === "frigate" || f.type === "bomber"
+      : f.type === "frigate" || f.type === "bomber" || f.type === "double"
         ? 2
         : f.type === "lancer" || f.type === "shard"
           ? 0.5
@@ -69,9 +70,13 @@ function spawnRoaming(s: GameState): void {
   const y = pl.y + Math.sin(a) * r;
   const d = Math.hypot(x, y);
   if (inSafeZone(x, y)) return;
-  const lv = levelAt(d);
+  const lv = foeLevelAt(s.progress, x, y);
   const elite = s.rng() < WORLD.eliteChance * (1 + zoneIndexAt(d));
   const roll = s.rng();
+  if (inMirror(s.progress, x, y)) {
+    spawnMirror(s, x, y, lv, elite, roll);
+    return;
+  }
   if (zoneIndexAt(d) >= 4) {
     spawnAbyss(s, x, y, lv, elite, roll, spawnSquadron);
     return;
@@ -850,6 +855,10 @@ export function stepFoes(s: GameState, dt: number): void {
     const d = Math.hypot(dx, dy) || 1;
     f.hitT = Math.max(0, f.hitT - dt);
     f.calm += dt;
+    if (f.decoy && !s.foes.some((o) => o.id === f.pack)) {
+      s.foes.splice(i, 1);
+      continue;
+    }
     if (f.site < 0 && !f.boss && !f.incident && !f.rover && (d > WORLD.despawn || (hidden && d > 900))) {
       s.foes.splice(i, 1);
       continue;
@@ -895,6 +904,9 @@ export function stepFoes(s: GameState, dt: number): void {
     else if (f.type === "wraith") wraithAi(s, f, dx, dy, d, dt);
     else if (f.type === "sentinel") sentinelAi(s, f, dx, dy, d, dt);
     else if (f.type === "watcher") watcherAi(s, f, dx, dy, d, dt);
+    else if (f.type === "double") doubleAi(s, f, dx, dy, d, dt);
+    else if (f.type === "prism") prismAi(s, f, dx, dy, d, dt);
+    else if (f.type === "other") otherAi(s, f, dx, dy, d, dt);
     else queenAi(s, f, dx, dy, d, dt);
     if (f.type === "stalker")
       setCloak(s, f, !(f.aggro && f.mode === 1) && f.calm > 1.2 && (d > FOES.stalker.seen || hidden));
@@ -902,7 +914,8 @@ export function stepFoes(s: GameState, dt: number): void {
     if (isStatic(f)) continue;
     f.x += f.vx * dt;
     f.y += f.vy * dt;
-    if (f.type === "queen" || f.type === "varek" || f.type === "hurlant" || f.type === "watcher") continue;
+    if (f.type === "queen" || f.type === "varek" || f.type === "hurlant" || f.type === "watcher" || f.type === "other")
+      continue;
     const m0 = f.type === "swarm" ? 8 : 14;
     rocksNear(s.grid, s.rocks, f.x, f.y, m0, (r) => {
       const ex = f.x - r.x;
@@ -922,6 +935,7 @@ export function stationDefense(s: GameState, dt: number): void {
   for (let i = s.foes.length - 1; i >= 0; i--) {
     const f = s.foes[i];
     const st = STATIONS.find((x) => Math.hypot(f.x - x.at.x, f.y - x.at.y) < x.guard);
+    if (st?.id === "envers" && s.wave) continue;
     if (!st || f.boss || (st.fief && (!s.progress.known[st.fief] || underAssault(s, st.fief)))) continue;
     f.hp -= f.max * 0.9 * dt;
     if (s.rng() < dt * 6) s.events.push({ type: "stationFire", x1: st.at.x, y1: st.at.y, x2: f.x, y2: f.y });
