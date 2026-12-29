@@ -136,4 +136,59 @@ describe("statistics report", () => {
     expect(format(r)).toContain("Missions terminées");
     db.close();
   });
+
+  it("counts players per day, versions and frame rates", () => {
+    const DAY = 86_400_000;
+    const NOW = 20_000 * DAY + 15 * 3_600_000;
+    const db = new EventStore(":memory:");
+    db.add(
+      batch([{ t: 1, type: "session_start", data: { touch: 1 } }], {
+        device: "dev-aaaaaa",
+        session: "ses-111111",
+        version: "0.12.0",
+      }),
+      NOW - DAY,
+    );
+    db.add(
+      batch(
+        [
+          { t: 2, type: "perf", data: { fps: 60 } },
+          { t: 3, type: "perf", data: { fps: 30 } },
+          { t: 4, type: "quality_down", data: { dpr: 1, fps: 30 } },
+        ],
+        { device: "dev-aaaaaa", session: "ses-222222", version: "0.12.0" },
+      ),
+      NOW,
+    );
+    db.add(
+      batch([{ t: 5, type: "perf", data: { fps: 58 } }], {
+        device: "dev-bbbbbb",
+        session: "ses-333333",
+        version: "0.11.0",
+      }),
+      NOW,
+    );
+    const r = report(db, 0);
+    expect(r.daily).toEqual([
+      { day: 19_999, devices: 1, sessions: 1 },
+      { day: 20_000, devices: 2, sessions: 2 },
+    ]);
+    expect(r.versions).toEqual([
+      { version: "0.12.0", sessions: 2 },
+      { version: "0.11.0", sessions: 1 },
+    ]);
+    expect(r.perf).toEqual({ samples: 3, medianFps: 58, slowShare: 0.33, qualityDown: 1 });
+    db.close();
+  });
+
+  it("reports a period that ends in the past", () => {
+    const db = new EventStore(":memory:");
+    const add = (at: number, device: string, events: EventBatch["events"]) => db.add(batch(events, { device }), at);
+    add(1000, "player-a", [{ t: 1, type: "heartbeat", data: {} }]);
+    add(5000, "player-b", [{ t: 1, type: "heartbeat", data: {} }]);
+    add(5000, "player-c", [{ t: 1, type: "heartbeat", data: {} }]);
+    expect(report(db, 0, 5000).devices).toBe(1);
+    expect(report(db, 5000).devices).toBe(2);
+    db.close();
+  });
 });

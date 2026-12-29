@@ -12,10 +12,6 @@ Statut : **en vigueur** depuis la version 0.1 (jalon 1, 2026-12-25).
   générés par le code au chargement.
 - HUD de vol : un canvas 2D au-dessus du canvas WebGL, qui projette les positions du monde à l'écran.
 - Écrans (titre, station, pause, commandes) : **Preact**, en DOM au-dessus des deux canvas.
-- Tableau de bord d'administration (`admin/`, servi sous `/admin`) : **React**, **Tailwind CSS** et **shadcn/ui**
-  (composants Radix copiés par le CLI shadcn dans `admin/src/components/ui`, style `radix-nova`, mis au format du
-  projet), graphiques **Recharts**. Build à part (`vp run admin`, `admin/vite.config.ts`) : rien de tout cela n'entre
-  dans le jeu. Thème et polices du jeu (`admin/src/index.css`).
 - Son : WebAudio, synthétisé par le code (aucun fichier audio).
 - Polices Rajdhani et Titillium Web servies depuis `public/fonts` (licence SIL Open Font License).
 - Aucun back-end. Site statique, chemins relatifs (`base: "./"`).
@@ -37,7 +33,6 @@ src/
   pwa/       jeu installable : service worker (sw.js), installation (install.ts)
   design/    planche du système de design (design/index.html) : catalogue des modèles, visionneuse 3D
   main.ts    assemblage et boucle
-admin/       tableau de bord (React, shadcn/ui) : lib/ (chargement, formats, modèle testé), components/, views/
 ```
 
 Règle de dépendance : `core` ne dépend de rien ; `game` dépend de `core` et `data` ; `render`, `ui`, `input` et
@@ -93,7 +88,7 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 
 - **Serveur** (`server/`) : Node 24 sans dépendance, TypeScript exécuté tel quel (`node server/main.ts`). Il sert le
   jeu (`dist/`), le système de design (`dist/design/`, sous `/design/` ; un dossier sans barre finale est redirigé
-  vers `/dossier/`), le tableau de bord (`dist/admin/`, sous `/admin/`, derrière HTTP Basic) et l'API sous `/api`. Stockage SQLite intégré à Node (`node:sqlite`), fichier `DB_PATH`
+  vers `/dossier/`) et l'API sous `/api`. Stockage SQLite intégré à Node (`node:sqlite`), fichier `DB_PATH`
   (`/data/starfall.db` en production) ; une copie par jour dans `BACKUP_DIR` (`VACUUM INTO`), 14 gardées.
 - **Tables** : `saves` (document JSON opaque, révision, empreinte du code de secours), `tokens` (un jeton par
   appareil, stocké haché), `revisions` (20 dernières par sauvegarde), `links` (codes de transfert hachés, 10 min).
@@ -117,12 +112,8 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
 Événements anonymes (missions, morts et leur cause, boss, amarrages, sauts, appareils) envoyés par lots à
 `POST /api/events` et stockés dans une base SQLite à part (`EVENTS_PATH`, `/data/events.db` en production). Client
 dans `src/telemetry/` (`telemetry.ts` pour la file et l'envoi, `tracker.ts` pour la lecture des événements du jeu),
-serveur dans `server/events.ts`, rapport par `node server/stats.ts` (`report()`, sur une période qui peut finir dans le passé), lectures propres au
-tableau de bord dans `server/insights.ts` (retour des joueurs, progression des nouveaux, carte des morts, contenu,
-erreurs réunies), tableau de bord sous `/admin`
-(`server/admin.ts` pour l'accès, HTTP Basic sur `ADMIN_USER` et `ADMIN_PASSWORD`, et le contrat `AdminReport` de
-`GET /admin/api/report` ; page `admin/` ; comptes des sauvegardes par `SaveStore.summary()`). Tout chemin sous
-`/admin` passe par le mot de passe ; la route des fichiers publics refuse `dist/admin/`, chemin décodé (`/%61dmin/`). Catalogue, règles et lecture :
+serveur dans `server/events.ts`, rapport par `node server/stats.ts` (`report()`, sur une période qui peut finir dans le passé).
+Catalogue, règles et lecture :
 [statistiques.md](statistiques.md). Le tout part aussi vers Vigie, avec les erreurs et leur pile
 (`src/telemetry/vigie.ts`, `POST /api/vigie`).
 
@@ -212,8 +203,7 @@ au build par le plugin `installable` de `vite.config.ts` avec la version dans le
 sert les pages réseau d'abord (cache si hors ligne), les fichiers hachés et les polices cache d'abord, et laisse
 passer `/api`. Il n'est enregistré qu'en production (`setupInstall`). Déployé par Coolify, projet Starfall, sur
 <https://starfall.chinour.fr> ; contrôle de santé `/api/health`. L'image construit aussi le système de design
-(`dist/design/`, servi sous `/design/`) et le tableau de bord (`dist/admin/`, servi sous `/admin/` ; cache privé
-d'un an sur ses fichiers hachés, aucun sur sa page).
+(`dist/design/`, servi sous `/design/`).
 
 Intégration et livraison (`.github/workflows/`) : `ci` sur chaque PR et sur `main` (qualité, builds, image Docker
 construite depuis le même contexte que Coolify, lint) ; `deploy` à la publication d'une release `vX.Y.Z` dont le

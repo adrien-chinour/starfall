@@ -2,7 +2,6 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { createVigie } from "@adrien-chinour/vigie/node";
-import { adminCreds } from "./admin.ts";
 import { createApp } from "./app.ts";
 import { EventStore } from "./events.ts";
 import { SaveStore } from "./store.ts";
@@ -75,12 +74,7 @@ function hourly(): void {
 hourly();
 const timer = setInterval(hourly, 3600_000);
 
-const admin = adminCreds(process.env) ?? undefined;
-if (admin && admin.password.length < 12)
-  console.warn("admin dashboard: ADMIN_PASSWORD is short, 12 characters or more advised");
-console.log(admin ? "admin dashboard on /admin" : "admin dashboard off (ADMIN_USER and ADMIN_PASSWORD not set)");
-
-const server = createServer(createApp({ store, events, admin, staticDir: STATIC_DIR, vigie }));
+const server = createServer(createApp({ store, events, staticDir: STATIC_DIR, vigie }));
 server.listen(PORT, () => console.log(`starfall on :${PORT}, saves in ${DB_PATH}, statistics in ${EVENTS_PATH}`));
 
 function stop(): void {

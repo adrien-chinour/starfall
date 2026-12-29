@@ -199,6 +199,18 @@ describe("HTTP API", () => {
     expect(copy.get(c.id)?.doc.progress.level).toBe(3);
     copy.close();
   });
+
+  it("counts saves, recent writes, devices and saves on several devices", () => {
+    const s = new SaveStore(":memory:");
+    const doc = { v: 8, progress: { level: 3 }, hullRatio: 1, savedAt: 0 };
+    const a = s.create(doc, 1000);
+    s.create(doc, 1000);
+    s.put(a.id, doc, 1, 5000);
+    const link = s.link(a.id, 5000);
+    s.claim(link.code, 5000);
+    expect(s.summary(4000)).toEqual({ saves: 2, active: 1, devices: 3, shared: 1 });
+    s.close();
+  });
 });
 
 describe("Vigie", () => {

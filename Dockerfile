@@ -1,5 +1,4 @@
-# Build: Vite+ produces the static game in dist/, the design board in dist/design/ (served under /design/) and the
-# admin dashboard in dist/admin/ (served under /admin/, behind HTTP Basic).
+# Build: Vite+ produces the static game in dist/ and the design board in dist/design/ (served under /design/).
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 RUN npm install -g pnpm@12.30.1
@@ -9,7 +8,7 @@ COPY . .
 # The release the image is for (scripts/release.ts): build variables the deploy workflow sets on the Coolify app,
 # which passes them as build arguments. Unset, the build is a development one (version "dev").
 ARG GAME_VERSION="" GAME_RELEASE_DATE="" GAME_RELEASE_TITLE=""
-RUN pnpm build && pnpm run design && pnpm run admin && cp -rL node_modules/@adrien-chinour/vigie /vigie
+RUN pnpm build && pnpm run design && cp -rL node_modules/@adrien-chinour/vigie /vigie
 
 # Run: Node serves the game and the save API (server/, TypeScript run as is). Its one dependency is the Vigie SDK.
 # Alpine brings wget, which the Coolify health check needs.
