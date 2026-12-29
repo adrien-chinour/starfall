@@ -7,6 +7,9 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- Le jeu ne demande plus de choisir entre deux sauvegardes quand tu as seulement quitté l'onglet un moment, puis repris
+  ta partie sur le même appareil. La sauvegarde en ligne continue normalement.
+
 ## 0.18.0 · 2026-12-29 · L'Abysse apprivoisé
 
 - La fin du jeu est moins brutale : à partir du niveau 13, les ennemis frappent moins fort. Dans l'Abysse, on tient

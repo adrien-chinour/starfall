@@ -104,7 +104,8 @@ textures de graines fixes par livrée ; l'apparition des ennemis et le butin tir
   partie à envoyer, pour que les sauvegardes périodiques ne créent pas de faux conflits ; un serveur qui tient déjà
   le contenu de l'appareil n'en crée pas non plus, quelles que soient les révisions (deux envois à la fermeture de la
   page, `visibilitychange` puis `pagehide`, ou un envoi ordinaire qui croise celui de la fermeture). À la fermeture,
-  rien ne part sans changement à envoyer, ni deux fois le même contenu. L'API est cherchée sur
+  rien ne part sans changement à envoyer, ni deux fois le même contenu. L'appareil retient la date de ces envois (`flushed`) :
+  si le joueur revient et continue, il reconnaît sa propre écriture sur le serveur (`isOwnWrite`) et envoie la suite. L'API est cherchée sur
   l'origine de la page (`/api`), puis sur `VITE_STARFALL_API` (production par défaut) si la page n'a pas d'API.
 
 ## Statistiques de jeu

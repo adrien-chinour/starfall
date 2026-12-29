@@ -16,8 +16,8 @@ export interface CloudCreds {
   /** Local changes not yet on the server. */
   dirty: boolean;
   recovery?: string;
-  /** `savedAt` of a document sent while the page was closing, whose answer was never read. */
-  flushedAt?: number;
+  /** `savedAt` of the documents sent while the page was hidden or closing: the server may hold any of them. */
+  flushed?: number[];
   /** Content of the save as the server holds it, to tell a real change from a periodic save. */
   synced?: string;
 }
@@ -28,8 +28,11 @@ export const contentKey = (doc: { progress: unknown; hullRatio: number }): strin
 
 export function readCreds(storage: Storage): CloudCreds | null {
   try {
-    const c = JSON.parse(storage.getItem(CLOUD_KEY) ?? "null") as CloudCreds | null;
-    return c && typeof c.token === "string" && typeof c.id === "string" && Number.isInteger(c.rev) ? c : null;
+    const c = JSON.parse(storage.getItem(CLOUD_KEY) ?? "null") as (CloudCreds & { flushedAt?: number }) | null;
+    if (!c || typeof c.token !== "string" || typeof c.id !== "string" || !Number.isInteger(c.rev)) return null;
+    // Up to 0.18.2, only the last one was kept.
+    const { flushedAt, ...rest } = c;
+    return flushedAt === undefined ? rest : { ...rest, flushed: [flushedAt] };
   } catch {
     return null;
   }
@@ -42,6 +45,10 @@ export function writeCreds(storage: Storage, c: CloudCreds | null): void {
 
 export type SyncAction = "none" | "push" | "pull" | "conflict";
 
+/** The server is ahead of us because of our own write, whose answer we did not read: no other device played. */
+export const isOwnWrite = (local: CloudCreds, remote: { rev: number; savedAt: number }): boolean =>
+  remote.rev > local.rev && !!local.flushed?.includes(remote.savedAt);
+
 /**
  * What to do once the server's revision is known. A server ahead of us means another device wrote: take it, unless
  * we also have unsent changes (conflict, the player chooses). A server behind us lost our last write: send it again.
@@ -50,8 +57,7 @@ export function decide(
   local: CloudCreds,
   remote: { rev: number; savedAt: number },
 ): { action: SyncAction; rev: number } {
-  if (remote.rev > local.rev && local.flushedAt !== undefined && remote.savedAt === local.flushedAt)
-    return { action: "none", rev: remote.rev };
+  if (isOwnWrite(local, remote)) return { action: "none", rev: remote.rev };
   if (remote.rev === local.rev) return { action: local.dirty ? "push" : "none", rev: remote.rev };
   if (remote.rev < local.rev) return { action: "push", rev: remote.rev };
   return { action: local.dirty ? "conflict" : "pull", rev: remote.rev };
