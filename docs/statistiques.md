@@ -96,6 +96,10 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `storm_relic` | relique de l'Orage décodée | `index` (emplacement, 0 à 5), `level` |
 | `named_kill` | élite nommé abattu | `name`, `credits`, `insigne` (un insigne tombé), `level` |
 
+Le serveur envoie aussi à Vigie, à son démarrage puis toutes les heures, quatre comptes de la sauvegarde en ligne
+(`server/measures.ts`) : `cloud_saves` (parties gardées), `cloud_saves_day` (écrites en 24 h), `cloud_devices` (appareils
+reliés) et `cloud_shared` (parties sur plusieurs appareils). Des totaux, sans identifiant.
+
 Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans la même PR.
 
 ## Lire les statistiques

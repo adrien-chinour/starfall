@@ -5,6 +5,7 @@ import { createVigie } from "@adrien-chinour/vigie/node";
 import { adminCreds } from "./admin.ts";
 import { createApp } from "./app.ts";
 import { EventStore } from "./events.ts";
+import { measureSaves } from "./measures.ts";
 import { SaveStore } from "./store.ts";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -60,7 +61,7 @@ function backup(): void {
   }
 }
 
-/** Hourly: daily copies, and statistics past their retention dropped. */
+/** Hourly: daily copies, statistics past their retention dropped, and what the server keeps counted for Vigie. */
 function hourly(): void {
   backup();
   try {
@@ -69,6 +70,12 @@ function hourly(): void {
   } catch (e) {
     console.error("purge failed", e);
     vigie.error(e, { job: "purge" });
+  }
+  try {
+    measureSaves(store, vigie, Date.now());
+  } catch (e) {
+    console.error("measures failed", e);
+    vigie.error(e, { job: "measures" });
   }
 }
 
