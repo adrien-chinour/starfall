@@ -1,8 +1,6 @@
 import {
   AdditiveBlending,
-  CircleGeometry,
   Color,
-  DoubleSide,
   Group,
   type Material,
   Mesh,
@@ -17,9 +15,10 @@ import {
 import { TAU } from "../core/math.ts";
 import { ENVERS, GHOST, MIROIR, MIRROR_SENTINELS, SENTINEL_RING } from "../data/quest.ts";
 import { FOES } from "../data/tuning.ts";
-import { mirrorOpen, sentinelsLit } from "../game/progress.ts";
+import { enversAwake, mirrorOpen, sentinelsLit } from "../game/progress.ts";
 import type { GameState } from "../game/state.ts";
-import { buildPhare, buildSentinel, type Phare } from "./abyss.ts";
+import { buildSentinel } from "./abyss.ts";
+import { Envers, buildPool } from "./envers.ts";
 import { flameMaterial, Kit, shipMaterials, type P2 } from "./kit.ts";
 import { buildWholeCruiser } from "./ouest.ts";
 import type { ShipModel } from "./ships.ts";
@@ -88,38 +87,35 @@ export function buildPrism(flameTex: Texture): ShipModel {
   return { root: k.build(mats, flameMaterial(flameTex, VIOLET), FOES.prism.length / 100) };
 }
 
+/** Lamps between the sentinels and the heart. */
+const ROAD = 18;
+
 /** Everything that stands in the Mirror. Shown once the Watcher is down, near the camera only. */
 export class MirrorPlace {
   readonly group = new Group();
-  private readonly envers: Phare;
+  readonly envers: Envers;
   private readonly pool: ShaderMaterial;
   private readonly heart = new Group();
+  /** The three sentinels west of the city, and the road of lamps to the heart. */
+  private readonly posts = new Group();
+  private readonly road: Sprite[] = [];
   private readonly ghost = new Group();
   private readonly ghostMats: MeshBasicMaterial;
   private readonly lamps: Sprite[] = [];
 
   constructor(glow: Texture, flameTex: Texture) {
-    this.envers = buildPhare(glow, flameTex, ENVERS, VIOLET);
+    this.envers = new Envers(glow, flameTex);
     this.group.add(this.envers.group);
 
     // The pool: a still silver disc under the flight plane, with slow ripples and a sharp rim.
-    this.pool = new ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uColor: { value: hdr(VIOLET, 0.8) } },
-      vertexShader: `varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-      fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vP; void main(){ float r = length(vP); float ripple = pow(0.5 + 0.5*sin(r*46.0 - uTime*1.1), 8.0) * 0.16; float sheen = 0.10 * smoothstep(0.25, 0.0, abs(vP.x*0.6 + vP.y*0.4 - 0.25*sin(uTime*0.13))); float rim = smoothstep(0.985, 0.995, r) * 0.9; gl_FragColor = vec4(uColor, (0.10 + ripple + sheen) * smoothstep(1.0, 0.7, r) + rim); }`,
-      transparent: true,
-      depthWrite: false,
-      blending: AdditiveBlending,
-      side: DoubleSide,
-    });
-    const disc = new Mesh(new CircleGeometry(SENTINEL_RING - 60, 96), this.pool);
-    disc.rotation.x = -Math.PI / 2;
+    const disc = buildPool(SENTINEL_RING - 60);
+    this.pool = disc.material as ShaderMaterial;
     disc.position.set(MIROIR.x, -40, MIROIR.y);
     this.heart.add(disc);
     MIRROR_SENTINELS.forEach((p) => {
       const { root } = buildSentinel(flameTex);
       root.position.set(p.x, -6, p.y);
-      this.heart.add(root);
+      this.posts.add(root);
       const lamp = new Sprite(
         new SpriteMaterial({
           map: glow,
@@ -130,10 +126,26 @@ export class MirrorPlace {
         }),
       );
       lamp.position.set(p.x, 34, p.y);
-      this.heart.add(lamp);
+      this.posts.add(lamp);
       this.lamps.push(lamp);
     });
-    this.group.add(this.heart);
+    const [from] = MIRROR_SENTINELS.slice(-1);
+    for (let i = 1; i <= ROAD; i++) {
+      const k = i / (ROAD + 1);
+      const lamp = new Sprite(
+        new SpriteMaterial({
+          map: glow,
+          color: hdr(VIOLET, 3),
+          blending: AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      lamp.position.set(from.x + (MIROIR.x - from.x) * k, -30, from.y + (MIROIR.y - from.y) * k);
+      this.posts.add(lamp);
+      this.road.push(lamp);
+    }
+    this.group.add(this.heart, this.posts);
 
     // The Vigilant, whole: an image, which the ship flies through.
     this.ghostMats = new MeshBasicMaterial({
@@ -149,7 +161,6 @@ export class MirrorPlace {
     });
     this.ghost.add(hull);
     this.ghost.position.set(GHOST.x, -30, GHOST.y);
-    this.ghost.rotation.y = 0.5;
     this.group.add(this.ghost);
   }
 
@@ -157,13 +168,17 @@ export class MirrorPlace {
     const near = (x: number, y: number, r: number): boolean => Math.hypot(x - cx, y - cz) < r;
     this.group.visible = mirrorOpen(s.progress);
     if (!this.group.visible) return;
-    this.envers.group.visible = near(ENVERS.x, ENVERS.y, 3600);
-    // Its beam turns the other way.
-    this.envers.beam.rotation.y = -time * 0.7;
-    this.envers.lamp.visible = Math.sin(time * 1.4) < 0.6;
+    this.envers.group.visible = near(ENVERS.x, ENVERS.y, 4200);
+    if (this.envers.group.visible) this.envers.update(enversAwake(s.progress), time, cx, cz);
     this.heart.visible = near(MIROIR.x, MIROIR.y, 3600);
     this.pool.uniforms.uTime.value = time;
     const lit = sentinelsLit(s.progress);
+    this.posts.visible = near(ENVERS.x, ENVERS.y, 6200);
+    // Once the three are lit, lamps run from the middle one to the heart.
+    this.road.forEach((l, i) => {
+      l.visible = lit === 3;
+      l.scale.setScalar(44 + 26 * Math.max(0, Math.sin(time * 2.2 - i * 0.7)));
+    });
     this.lamps.forEach((l, i) => {
       l.visible = i < lit;
       l.scale.setScalar(110 + 14 * Math.sin(time * 2 + (i * TAU) / 3));

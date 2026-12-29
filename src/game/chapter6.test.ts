@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ENVERS, GHOST, MIROIR, MIRROR_SENTINELS, PHARE, PRISMS, QUEST } from "../data/quest.ts";
+import { ENVERS, GHOST, MIROIR, MIRROR_SENTINELS, PHARE, PRISMS, QUEST, stationDef } from "../data/quest.ts";
 import { FOES, MIRROR, MIRROR_WAVES } from "../data/tuning.ts";
+import { MOORED } from "../data/showcase.ts";
 import { levelAt } from "../data/zones.ts";
 import { damageFoe, makeFoe } from "./combat.ts";
 import { foeLevelAt } from "./mirror.ts";
-import { questOver, sentinelsLit } from "./progress.ts";
+import { enversAwake, questOver, sentinelsLit } from "./progress.ts";
 import { step, STEP, type Command } from "./sim.ts";
 import { createState, newProgress, type Foe, type GameState, type Progress } from "./state.ts";
-import { requestDock } from "./station.ts";
+import { openStations, requestDock } from "./station.ts";
 import { generateField } from "./world.ts";
 
 const run = (s: GameState, seconds: number, cmd: Command = {}, each?: () => void) => {
@@ -66,6 +67,49 @@ describe("the Mirror", () => {
       ...PRISMS.map((q) => [q, 300] as const),
     ] as const)
       expect(rocks.some((k) => Math.hypot(k.x - p.x, k.y - p.y) < r)).toBe(false);
+  });
+
+  it("gathers the chapter around the city, but for its heart", () => {
+    for (const p of [GHOST, ...PRISMS, ...MIRROR_SENTINELS])
+      expect(Math.hypot(p.x - ENVERS.x, p.y - ENVERS.y)).toBeLessThan(3000);
+    // Out of reach of the guns: nothing there falls by itself.
+    for (const p of PRISMS)
+      expect(Math.hypot(p.x - ENVERS.x, p.y - ENVERS.y)).toBeGreaterThan(stationDef("envers").guard + 100);
+  });
+
+  it("keeps the city out of reach until it opens: neither found, nor docked at, nor bumped into", () => {
+    const s = ch6("5.7");
+    at(s, ENVERS.x, ENVERS.y + 200);
+    s.progress.known.envers = false;
+    run(s, 0.2);
+    expect(s.progress.known.envers).toBe(false);
+    s.progress.known.envers = true;
+    expect(openStations(s).some((st) => st.id === "envers")).toBe(false);
+    const m = MOORED.find((x) => x.station === "envers");
+    expect(m).toBeTruthy();
+    if (!m) return;
+    at(s, m.x, m.y);
+    run(s, 0.1);
+    expect(Math.hypot(s.player.x - m.x, s.player.y - m.y)).toBeLessThan(1);
+    s.progress.questIndex++;
+    run(s, 0.1);
+    expect(Math.hypot(s.player.x - m.x, s.player.y - m.y)).toBeGreaterThan(20);
+  });
+
+  it("wakes the city as the chapter goes: wings by mission, guns after 6.5", () => {
+    expect(enversAwake(ch6("5.7").progress)).toBe(0);
+    expect(enversAwake(ch6("6.4").progress)).toBe(3);
+    expect(enversAwake({ ...newProgress(), questIndex: QUEST.length })).toBe(7);
+    const hurt = (id: string) => {
+      const s = ch6(id);
+      at(s, ENVERS.x, ENVERS.y + 700);
+      const f = makeFoe(s, "raider", ENVERS.x + 600, ENVERS.y, 35, false);
+      s.foes.push(f);
+      run(s, 0.3);
+      return f.hp < f.max;
+    };
+    expect(hurt("6.4")).toBe(false);
+    expect(hurt("6.6")).toBe(true);
   });
 
   it("6.1: docking at the Envers", () => {

@@ -7,6 +7,13 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+- L'Envers devient une vraie cité, l'opposé de Lumen : six ailes d'obsidienne parfaitement symétriques, vides, avec un
+  chantier naval et un équipementier. Elle s'éveille à chaque mission du chapitre 6.
+- Le chapitre 6 se joue maintenant autour d'elle : bien moins de trajet entre deux missions.
+- L'Envers ne se découvre plus avant la fin du chapitre 5, où il était invisible.
+
+## 0.19.0 · 2026-12-29 · Le Miroir
+
 - Chapitre 6, « Le Miroir » : sept missions, du niveau 34 au niveau 41. Le Veilleur est tombé, et le Phare capte un appel
   venu de l'ouest de l'Abysse : le sien.
 - L'Envers, une nouvelle station où s'amarrer, avec ses contrats dans l'ouest de l'Abysse.
@@ -14,6 +21,8 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 - Un nouveau boss, l'Autre : ton propre vaisseau, tes consommables, et bientôt plus un seul adversaire.
 - L'Éclipse, un sixième vaisseau pour les Amiraux : trois canons lourds et un bouclier immense.
 - La barre de progression des relais et des failles s'affiche en bas de l'écran, plus sous les messages.
+
+## 0.18.3 · 2026-12-29 · Sauvegarde sans faux conflit
 
 - Le jeu ne demande plus de choisir entre deux sauvegardes quand tu as seulement quitté l'onglet un moment, puis repris
   ta partie sur le même appareil. La sauvegarde en ligne continue normalement.

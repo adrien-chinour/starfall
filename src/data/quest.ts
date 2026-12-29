@@ -79,22 +79,22 @@ export const SENTINEL_RING = 640;
 /** The Mirror: the east of the Abyss turned about Origine, point for point. Its heart faces the Well. */
 const across = (p: Vec): Vec => ({ x: -p.x, y: -p.y });
 export const MIROIR: Vec = across(WELL);
-/** The Phare's double, empty, its light still on: the Mirror's dock. */
+/** L'Envers, the city that faces the Phare: empty, perfect, its lantern still on. Chapter 6 takes place around it. */
 export const ENVERS: Vec = across(PHARE);
-/** The Vigilant as it was before the Fall, whole, read in mission 6.4. */
-export const GHOST: Vec = { x: -33000, y: 9600 };
-/** Prisms broken in mission 6.3. */
+/** The Vigilant as it was before the Fall, whole, moored at the end of the city's north jetty; read in mission 6.4. */
+export const GHOST: Vec = { x: ENVERS.x, y: ENVERS.y - 1400 };
+/** Prisms broken in mission 6.3: one across each way into the city, two by two. */
 export const PRISMS: readonly Vec[] = [
-  { x: -29800, y: -1800 },
-  { x: -32600, y: 800 },
-  { x: -31600, y: 5600 },
-  { x: -30400, y: 9200 },
-];
-/** Dead sentinels around the heart, facing the Well's, lit again in this order during mission 6.6. */
-export const MIRROR_SENTINELS: readonly Vec[] = [-2.0, 0.1, 2.2].map((b) => ({
-  x: MIROIR.x - Math.cos(b) * SENTINEL_RING,
-  y: MIROIR.y - Math.sin(b) * SENTINEL_RING,
-}));
+  [1500, 1350],
+  [-1500, 1350],
+  [-1500, -1350],
+  [1500, -1350],
+].map(([x, y]) => ({ x: ENVERS.x + x, y: ENVERS.y + y }));
+/** Dead sentinels west of the city, across the way to the heart, lit again in this order during mission 6.6. */
+export const MIRROR_SENTINELS: readonly Vec[] = [0.5, -0.5, 0].map((o) => {
+  const a = Math.atan2(MIROIR.y - ENVERS.y, MIROIR.x - ENVERS.x) + o;
+  return { x: ENVERS.x + Math.cos(a) * 2600, y: ENVERS.y + Math.sin(a) * 2600 };
+});
 
 export type MissionKind =
   | "drone"
@@ -604,7 +604,7 @@ export const QUEST: readonly Mission[] = [
     chapter: 6,
     name: "Reflets",
     level: 35,
-    text: "Abattre 6 reflets de votre vaisseau",
+    text: "Abattre 6 reflets autour de l'Envers",
     goal: 6,
     kind: "double",
     xp: 15000,
@@ -616,7 +616,7 @@ export const QUEST: readonly Mission[] = [
     chapter: 6,
     name: "Les prismes",
     level: 36,
-    text: "Briser 4 prismes, en les prenant à revers",
+    text: "Briser les 4 prismes, à revers",
     goal: 4,
     kind: "prism",
     xp: 16500,
@@ -628,7 +628,7 @@ export const QUEST: readonly Mission[] = [
     chapter: 6,
     name: "Le Vigilant, intact",
     level: 37,
-    text: "Copier le journal du Vigilant, 10 s à côté",
+    text: "Copier le journal du Vigilant, à quai au nord",
     goal: 1,
     kind: "log",
     at: GHOST,
@@ -654,7 +654,7 @@ export const QUEST: readonly Mission[] = [
     chapter: 6,
     name: "Qui garde les sentinelles",
     level: 40,
-    text: "Rallumer les 3 sentinelles du Miroir",
+    text: "Rallumer les 3 sentinelles, à l'ouest",
     goal: 3,
     kind: "relight",
     xp: 24000,
@@ -793,7 +793,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: "forge", name: "La Forge", at: { x: FORGE.x - 1300, y: FORGE.y + 900 }, near: FORGE, reveal: 1500 },
   { id: "citadel", name: "La Citadelle", at: { x: CITADEL.x, y: CITADEL.y + 800 }, near: CITADEL, reveal: 1600 },
   { id: "phare", name: "Le Phare", at: { x: PHARE.x, y: PHARE.y + 700 }, near: PHARE, reveal: 1600 },
-  { id: "envers", name: "L'Envers", at: { x: ENVERS.x, y: ENVERS.y + 700 }, near: ENVERS, reveal: 1600 },
+  { id: "envers", name: "L'Envers", at: { x: ENVERS.x, y: ENVERS.y + 1000 }, near: ENVERS, reveal: 1800 },
   {
     id: "carrieres",
     name: "Les Carrières",
@@ -923,13 +923,13 @@ export const STATIONS: readonly StationDef[] = [
   {
     id: "envers",
     name: "L'Envers",
-    subtitle: "Abysse · le Phare à l'envers, désert, où tout fonctionne encore",
+    subtitle: "Abysse · la cité d'en face, chantier naval et équipementier, sans personne",
     at: ENVERS,
-    guard: 600,
-    safe: 900,
-    city: false,
-    berth: { x: 0, y: 200 },
-    dock: 300,
+    guard: 1100,
+    safe: 1300,
+    city: true,
+    berth: { x: 0, y: 420 },
+    dock: 500,
     dest: "envers",
   },
   {

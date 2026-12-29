@@ -172,7 +172,9 @@ traînées d'étoiles et champ de vision élargi pendant le saut.
   obélisque sur trépied, le Veilleur en œil de cristal dans une couronne de huit pétales, l'iris tourné vers le
   joueur. Rayons en lames lumineuses cyan ; téléportation en éclat au départ et onde à l'arrivée. Les parties HDR du
   Veilleur et ses rayons sont atténués, et l'éclat d'impact plafonné à 110 u, pour que le combat reste lisible.
-- Miroir : tout y est violet pâle (#c9b0ff). Envers : le Phare, lanterne et faisceau violets, qui tourne dans l'autre sens.
+- Miroir : tout y est violet pâle (#c9b0ff). Envers : l'opposé de Lumen, symétrique au trait près ; obsidienne polie sans
+  usure, argent, canaux et arêtes violets, fentes de fenêtres alignées, enseignes vierges ; lanterne à six pans dont le
+  faisceau tourne à l'inverse de celui du Phare, disque d'eau à ondes lentes. Une aile endormie n'a plus aucune lumière.
   Cœur : disque d'argent sous le plan de jeu, ondes lentes, bord net ; halo doré sur une sentinelle rallumée. Vigilant :
   image translucide du croiseur entier, qui vacille. Reflet : le modèle du vaisseau du joueur en verre violet ; l'Autre et
   son leurre, le même presque noir. Prisme : miroir en arc devant un cœur de cristal. Tirs violets.

@@ -1,6 +1,5 @@
 import type { Vec } from "../core/math.ts";
-import { BEACONS, ENVERS, FORGE, FRAGMENTS, LINE, MIROIR, MIRROR_SENTINELS, RIFTS, WELL } from "../data/quest.ts";
-import { MIRROR } from "../data/tuning.ts";
+import { BEACONS, ENVERS, FORGE, FRAGMENTS, LINE, MIRROR_SENTINELS, RIFTS, WELL } from "../data/quest.ts";
 import { ZONES } from "../data/zones.ts";
 import { flightLimit } from "./player.ts";
 import { activeMission } from "./progress.ts";
@@ -48,9 +47,8 @@ export function questTarget(s: GameState): Vec | null {
   if (m.kind === "prism") return liveSites(s, "prism")[0] ?? null;
   if (m.kind === "relight") return MIRROR_SENTINELS[s.progress.questProgress] ?? null;
   if (m.kind === "double") {
-    // They haunt the whole Mirror: point the way in until the ship gets there.
-    const away = Math.hypot(s.player.x - MIROIR.x, s.player.y - MIROIR.y);
-    return away > MIRROR.radius - 500 ? ENVERS : null;
+    // They prowl around the city: point the way there until the ship gets close.
+    return Math.hypot(s.player.x - ENVERS.x, s.player.y - ENVERS.y) > 2800 ? ENVERS : null;
   }
   if (m.kind === "beacon") return BEACONS[s.progress.questProgress] ?? null;
   if (m.kind === "salvage") return nearestSalvage(s);

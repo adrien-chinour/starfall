@@ -132,7 +132,7 @@ function fly(s: GameState, st: ShipStats, dt: number): void {
     const d = Math.hypot(dx, dy);
     if (d < 12 && sp < 30) s.dest = null;
     else {
-      const via = detour(pl, s.dest, st.length);
+      const via = detour(s, s.dest, st.length);
       const da = angDiff(Math.atan2(via.y - pl.y, via.x - pl.x), pl.a);
       pl.a += clamp(da, -st.turn * dt, st.turn * dt);
       const al = Math.cos(da);

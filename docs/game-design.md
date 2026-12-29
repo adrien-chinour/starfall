@@ -154,12 +154,14 @@ voilé par un bouclier tenu par trois sentinelles à 640 u, jusqu'à la mission 
 (15 %), brouilleur escorté de 2 éclats (15 %). Les dégâts continus (rayons, cœur des failles) s'appliquent par
 paliers de 0,4 s.
 
-**Le Miroir** (chapitre 6) : l'ouest de l'Abysse, copie de l'est retournée autour d'Origine, point pour point. Il
-répond une fois le Veilleur abattu. L'**Envers** (−27 800, 2 400) est le double du Phare, désert ; le **cœur**
-(−35 200, 4 200) fait face au Puits : un disque d'argent, trois sentinelles éteintes à 640 u. Quatre **prismes** en
-(−29 800, −1 800), (−32 600, 800), (−31 600, 5 600) et (−30 400, 9 200) ; l'image du **Vigilant**, entier, en
-(−33 000, 9 600). À moins de 9 000 u du cœur, les ennemis suivent leur propre échelle : niveau 34 au bord, 41 au
-cœur. Apparitions : reflet (45 %), spectre (25 %), 2 éclats (17 %), 3 lanciers (13 %).
+**Le Miroir** (chapitre 6) : l'ouest de l'Abysse, qui répond à l'est une fois le Veilleur abattu ; avant, rien ne s'y
+voit et l'Envers ne se découvre pas. La cité de l'**Envers** (−27 800, 2 400) fait face au Phare, et le **cœur**
+(−35 200, 4 200), un disque d'argent, au Puits. Tout le chapitre se joue à moins de 3 000 u de la cité, sauf l'Autre, au
+cœur : quatre **prismes** barrent ses accès en diagonale, à 2 000 u ; l'image du **Vigilant**, entier, est amarrée au
+bout de la jetée nord, à 1 400 u ; trois sentinelles éteintes se dressent à l'ouest, à 2 600 u. Rallumées, elles
+allument une ligne de feux jusqu'au cœur. À moins de 10 500 u du cœur, dans l'Abysse, les ennemis suivent leur propre
+échelle : niveau 34 au bord, 41 au cœur, 35 autour de la cité. Apparitions : reflet (45 %), spectre (25 %), 2 éclats
+(17 %), 3 lanciers (13 %).
 
 ### Régions de l'ouest
 
@@ -599,19 +601,19 @@ Chapitre 6, « Le Miroir » :
 
 | Mission | Niveau | Objectif | Récompense |
 |---|---|---|---|
-| 6.1 Le second feu | 34 | s'amarrer à l'Envers | 14 000 XP, 12 000 crédits, 12 insignes |
-| 6.2 Reflets | 35 | abattre 6 reflets de son propre vaisseau | 15 000 XP, 12 500 crédits, 12 insignes |
-| 6.3 Les prismes | 36 | briser 4 prismes, en les prenant à revers | 16 500 XP, 13 000 crédits, 13 insignes |
-| 6.4 Le Vigilant, intact | 37 | copier le journal du croiseur : 10 s à moins de 260 u | 18 000 XP, 14 000 crédits, 13 insignes |
+| 6.1 Le second feu | 34 | s'amarrer à l'Envers, la cité vide | 14 000 XP, 12 000 crédits, 12 insignes |
+| 6.2 Reflets | 35 | abattre 6 reflets de son propre vaisseau, autour de la cité | 15 000 XP, 12 500 crédits, 12 insignes |
+| 6.3 Les prismes | 36 | briser les 4 prismes qui barrent les accès de la cité, à revers | 16 500 XP, 13 000 crédits, 13 insignes |
+| 6.4 Le Vigilant, intact | 37 | copier le journal du croiseur, à quai au nord : 10 s à moins de 260 u | 18 000 XP, 14 000 crédits, 13 insignes |
 | 6.5 Tenir l'Envers | 38 | repousser 3 vagues autour de l'Envers | 20 000 XP, 15 000 crédits, 14 insignes |
-| 6.6 Qui garde les sentinelles | 40 | rallumer les 3 sentinelles, dans l'ordre | 24 000 XP, 16 000 crédits, 15 insignes |
+| 6.6 Qui garde les sentinelles | 40 | rallumer les 3 sentinelles à l'ouest de la cité, dans l'ordre | 24 000 XP, 16 000 crédits, 15 insignes |
 | 6.7 L'Autre | 41 | abattre l'Autre, qui apparaît à 1 300 u du cœur | 30 000 XP, 25 000 crédits, 30 insignes |
 
 **Journal du Vigilant** (6.4) : le compteur se suspend hors du rayon ; à l'arrivée, 2 spectres et un reflet attaquent.
 Le journal dit : « Le Veilleur ne nous chasse pas. Il monte la garde. »
-**Tenir l'Envers** (6.5) : une vague arrive 4 s après qu'on s'est approché à 1 000 u (2 reflets et 2 spectres ; un
-bombardier, 3 lanciers et un reflet ; 3 reflets et un brouilleur). Pendant une vague, les canons de l'Envers se taisent et
-son quai est fermé. S'éloigner à plus de 1 700 u ou mourir annule la vague en cours, pas celles déjà repoussées.
+**Tenir l'Envers** (6.5) : une vague arrive 4 s après qu'on s'est approché à 1 300 u (2 reflets et 2 spectres ; un
+bombardier, 3 lanciers et un reflet ; 3 reflets et un brouilleur). Pendant une vague, le quai est fermé ; les canons de la
+cité dorment, et ne s'éveillent qu'à la fin de cette mission. S'éloigner à plus de 2 200 u ou mourir annule la vague en cours, pas celles déjà repoussées.
 **Rallumer une sentinelle** (6.6) : rester 12 s à moins de 280 u ; 3 ennemis attaquent, puis 4, puis 5, et le compteur
 s'arrête tant que l'un d'eux est à moins de 200 u d'elle.
 
@@ -624,7 +626,7 @@ même étiquette et la même barre de vie, tire bien moins fort et cède vite ; 
 le vrai a des flammes aux réacteurs, et le repère de quête reste sur le cœur. Un autre leurre vient 8 s après la chute
 du précédent. Sa mort termine la quête jouable.
 
-Récompenses du chapitre : l'Envers, port d'attache de plus, dont les contrats se jouent dans l'ouest de l'Abysse, et
+Récompenses du chapitre : l'Envers, cité et port d'attache, dont les contrats se jouent dans l'ouest de l'Abysse, et
 des insignes pour l'Éclipse.
 
 Chapitre 7, « Ce qui dort dessous » (prévu, pas encore jouable) : l'appel vient d'Origine, bâtie sur ce que le Veilleur
@@ -668,16 +670,23 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 Sept stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
 moins de 620 u, la **cité Lumen**, découverte à 1 800 u, la **Citadelle** (Frontière), découverte à 1 600 u, le
-**Phare** et l'**Envers** (Abysse), découverts à 1 600 u, et le **Comptoir des Carrières** (Champ de débris), ouvert une fois son
+**Phare** (Abysse), découvert à 1 600 u, l'**Envers** (Abysse, une fois le Miroir ouvert), découvert à 1 800 u, et le **Comptoir des Carrières** (Champ de débris), ouvert une fois son
 relais rallumé (voir « Régions de l'ouest »). Zone sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de
-Lumen, 1 200 u autour de la Citadelle, 900 u autour du Phare et de l'Envers), et les tourelles abattent tout hostile, boss excepté,
-qui entre dans un rayon de 520 u (Origine), 440 u (Kappa, Comptoir), 1 250 u (Lumen), 820 u (Citadelle) ou 600 u (Phare, Envers).
+Lumen, 1 200 u autour de la Citadelle, 900 u autour du Phare, 1 300 u autour de l'Envers), et les tourelles abattent tout hostile, boss excepté,
+qui entre dans un rayon de 520 u (Origine), 440 u (Kappa, Comptoir), 1 250 u (Lumen), 820 u (Citadelle) 600 u (Phare) ou 1 100 u (Envers, après la mission 6.5).
 
 La **Citadelle** est la forteresse de la ligne : un donjon hexagonal sur un bastion en étoile, six tours de canons,
 un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle a, comme Lumen, un chantier naval
 (qui vend le Héron et le Léviathan) et un équipementier ; trois pistes, au pied du bastion, exposent un Bastion, un
 Héron et un Léviathan (voir la vitrine des cités, plus bas). Le **Phare**, sans chantier, est un poste avancé : une
-plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse. L'**Envers** en est le double violet, dont le faisceau tourne à l'envers.
+plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse.
+
+**L'Envers** est l'opposé de Lumen : une cité d'environ 1 900 u, dessinée d'un trait et vide. Six ailes identiques en
+étoile autour d'une lanterne, chacune avec son canal de lumière et ses quatre rangs d'obélisques, deux anneaux, un
+disque d'eau immobile dessous, des enseignes sans rien à vendre. Le sud reste libre pour l'approche, le nord porte la
+jetée du Vigilant. **Elle s'éveille avec la quête** : une aile s'allume à chaque mission du chapitre 6, ses canons après
+la 6.5, et le trafic revient une fois l'Autre abattu. Chantier naval et équipementier fonctionnent dès l'arrivée. Au
+bout des ailes, six vaisseaux exposés, pareils des deux côtés : deux Éclipses à l'entrée, deux Léviathans, deux Hérons.
 
 La **cité Lumen** est une grande cité marchande d'environ 1 900 u, qui a poussé sans plan : dix quartiers de travers, à
 des hauteurs différentes, autour d'une flèche décentrée ; tours (blocs à gradins, tours de verre hexagonales, tours
@@ -690,7 +699,7 @@ chaque ponton, des cargos sur six routes (dont deux vers Kappa), des navettes en
 quartiers et autour de la cité, deux patrouilles en formation. Ce trafic est décoratif, sans collision : il passe sous
 le plan de vol.
 
-**Vitrine des cités.** Les deux cités à chantier naval exposent les vaisseaux du joueur, à l'échelle. Au bout de
+**Vitrine des cités.** Les trois cités à chantier naval exposent les vaisseaux du joueur, à l'échelle. Au bout de
 chacun des huit pontons de Lumen, une piste éclairée porte un Faucon, un Bastion, un Héron ou un Léviathan (un Faucon et
 un Héron en livrée dorée), deux sur plateau tournant ; au-dessus du marché, le hall du chantier présente un Léviathan
 doré qui tourne sur un pont octogonal, ses deux drones d'escorte en orbite. La Citadelle expose ses trois pistes.
@@ -713,7 +722,7 @@ vite quand la caméra bouge ; ils s'effacent en passant au-dessus du vaisseau du
 (le tableau des contrats) et **Atelier** (fabrication, voir Industrie) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et
 **Équipementier** (amélioration des quatre emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le bouton d'action (autopilote jusqu'au quai,
-amarrage dans un rayon de 260 u du centre, 300 u pour le Phare et l'Envers, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
+amarrage dans un rayon de 260 u du centre, 300 u pour le Phare, 340 u pour la Citadelle, 500 u pour Lumen et l'Envers). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
 - **Soute et marché** : vente séparée de la ferraille, des pièces et du minerai (l'Atelier les utilise) ;

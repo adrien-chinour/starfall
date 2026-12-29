@@ -16,7 +16,7 @@ import { launchProbe, stepExplore } from "./exploration.ts";
 import { spawnBoss, spawnFoes, spawnSquadron, stationDefense, stepFoes } from "./foes.ts";
 import { stepEscorts } from "./escort.ts";
 import { setOrder, startJump, steer, stepPlayer } from "./player.ts";
-import { activeMission, questEvent } from "./progress.ts";
+import { stationHidden, activeMission, questEvent } from "./progress.ts";
 import { startSalvage, stepSalvage } from "./salvage.ts";
 import { nearAction } from "./actions.ts";
 import { stepIndustry, useItem } from "./industry.ts";
@@ -102,6 +102,7 @@ function checkWorld(s: GameState, dt: number): void {
     if (
       !D.relay &&
       !D.fief &&
+      !stationHidden(s.progress, D.id) &&
       !s.progress.known[D.id] &&
       (Math.hypot(pl.x - D.at.x, pl.y - D.at.y) < JUMP.discoverRadius ||
         Math.hypot(pl.x - D.near.x, pl.y - D.near.y) < D.reveal)

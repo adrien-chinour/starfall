@@ -84,12 +84,20 @@ export const riftsProbed = (p: Progress): number =>
 export const fragmentsTaken = (p: Progress): number =>
   missionDone(p, "5.6") ? 3 : QUEST[p.questIndex]?.id === "5.6" ? p.questProgress : 0;
 
+const FIRST_OF_6 = QUEST.findIndex((m) => m.chapter === 6);
+
 /** Sentinels of the Mirror lit again so far (mission 6.6). */
 export const sentinelsLit = (p: Progress): number =>
   missionDone(p, "6.6") ? 3 : QUEST[p.questIndex]?.id === "6.6" ? p.questProgress : 0;
 
 /** The Mirror answers once the Watcher is down. */
 export const mirrorOpen = (p: Progress): boolean => missionDone(p, "5.7");
+
+/** L'Envers cannot be seen, found nor bumped into before the Mirror opens. */
+export const stationHidden = (p: Progress, id: string): boolean => id === "envers" && !mirrorOpen(p);
+
+/** Missions of chapter 6 done, 0 to 7: L'Envers wakes up wing by wing. */
+export const enversAwake = (p: Progress): number => Math.min(7, Math.max(0, p.questIndex - FIRST_OF_6));
 
 /** True when every mission written so far is done. */
 export const questOver = (p: Progress): boolean => p.questIndex >= QUEST.length;

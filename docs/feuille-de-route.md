@@ -99,6 +99,9 @@ Le jeu se construit par jalons jouables. Chaque jalon se termine par une version
   trois premiers anneaux.
 - [x] Fiefs de la Rouille à prendre et à défendre, l'Orage et ses reliques, contrats tout autour de la Frontière.
 - [x] Le Miroir (Abysse) et le chapitre 6 : l'Envers, reflets, prismes, boss l'Autre, vaisseau Éclipse.
+- [x] L'Envers devient une cité, opposée à Lumen, et le chapitre 6 se resserre autour d'elle.
+- Une cité de la Rouille dans les Fiefs, au chapitre 7 : coques soudées, lanternes orange, linge et fumées.
+- Une cité-jardin dans le sud de la Frontière : serres, bois clair, lumière du jour.
 - Chapitre 7, « Ce qui dort dessous » : écrit dans le game design, à réaliser.
 
 ## Ensuite

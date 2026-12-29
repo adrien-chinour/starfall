@@ -15,7 +15,8 @@ export type Livery =
   | "cinder"
   | "legion"
   | "citadel"
-  | "abyss";
+  | "abyss"
+  | "mirror";
 
 export interface Palette {
   base: [number, number, number];
@@ -36,6 +37,16 @@ export const PALETTES: Record<Livery, Palette> = {
     seam: "#7af7ff",
     stripe: "#c0f8ff",
     grime: 0.2,
+  },
+  /** L'Envers: polished obsidian, no wear at all. */
+  mirror: {
+    base: [58, 54, 76],
+    panel: 0.035,
+    line: "rgba(6,4,14,.8)",
+    hi: "rgba(230,220,255,.3)",
+    seam: "#c9b0ff",
+    stripe: "#a89ccc",
+    grime: 0,
   },
   legion: {
     base: [62, 64, 76],

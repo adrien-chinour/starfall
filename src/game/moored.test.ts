@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { TAU } from "../core/math.ts";
-import { stationDef } from "../data/quest.ts";
-import { LUMEN_PIERS, MOORED } from "../data/showcase.ts";
+import { QUEST, stationDef } from "../data/quest.ts";
+import { LUMEN_PIERS, MOORED, SHOWCASE } from "../data/showcase.ts";
 import type { ShipId } from "../data/ships.ts";
 import { step, STEP } from "./sim.ts";
 import { createState, newProgress, type GameState } from "./state.ts";
 
 const pilot = (ship: ShipId): GameState => {
-  const s = createState({ ...newProgress(), level: 30, questIndex: 25, ship, ships: ["moucheron", ship] });
+  const s = createState({ ...newProgress(), level: 30, questIndex: QUEST.length, ship, ships: ["moucheron", ship] });
   s.rocks = [];
   s.grid = { cell: 256, maxR: 0, cells: new Map() };
   s.sites = [];
@@ -31,8 +31,9 @@ const gap = (s: GameState, m: (typeof MOORED)[number]) => {
 };
 
 describe("moored ships", () => {
-  it("are solid, and the autopilot goes around them from any side", () => {
-    for (const ship of ["moucheron", "leviathan"] as const) {
+  it.each(["moucheron", "leviathan"] as const)(
+    "are solid, and the autopilot of a %s goes around them from any side",
+    (ship) => {
       const s = pilot(ship);
       const radius = ship === "moucheron" ? 16 : 32;
       for (const m of MOORED)
@@ -51,8 +52,8 @@ describe("moored ships", () => {
           }
           expect(Math.hypot(s.player.x - goal.x, s.player.y - goal.y)).toBeLessThan(30);
         }
-    }
-  });
+    },
+  );
 
   it("stop a ship ordered onto them, and push out one found inside", () => {
     const s = pilot("bastion");
@@ -68,11 +69,18 @@ describe("moored ships", () => {
     }
   });
 
-  it("leave the approach of Lumen and its berth free", () => {
-    const { at, berth } = stationDef("lumen");
+  it.each(["lumen", "envers"] as const)("leave the approach of %s and its berth free", (id) => {
+    const { at, berth } = stationDef(id);
     for (const m of MOORED)
       for (let y = berth.y; y < 2000; y += 20)
         expect(Math.hypot(m.x - at.x, m.y - (at.y + y)) - m.half - m.r).toBeGreaterThan(120);
+  });
+
+  it("stand in L'Envers as in a mirror: what is on one side is on the other", () => {
+    const all = SHOWCASE.filter((x) => x.station === "envers");
+    expect(all.length).toBe(6);
+    for (const x of all)
+      expect(all.some((o) => o.ship === x.ship && o.at.x === -x.at.x && Math.abs(o.at.y - x.at.y) < 2)).toBe(true);
   });
 
   it("sit at the tips of piers that share no length", () => {

@@ -18,22 +18,26 @@ import {
   type Vector3,
 } from "three";
 import { TAU } from "../core/math.ts";
-import { CITADEL, LUMEN, type StationId } from "../data/quest.ts";
+import { CITADEL, ENVERS, LUMEN, type StationId } from "../data/quest.ts";
 import { SHOWCASE, type ShowcaseShip } from "../data/showcase.ts";
 import { shipClass, type ShipId } from "../data/ships.ts";
 import { buildEscort, buildPlayer } from "./ships.ts";
-import { lumenMats, trafficModel } from "./lumen.ts";
+import { trafficModel } from "./city.ts";
+import { coverFade } from "./cover.ts";
+import { lumenMats } from "./lumen.ts";
 import { flameMaterial, type ShipMaterials } from "./kit.ts";
 import { starLayer } from "./scenery.ts";
 
 const hdr = (hex: number, k: number) => new Color(hex).multiplyScalar(k);
 
-/** Centre of each city with a shipyard, and its colours: Lumen teal and warm gold, the Citadel amber. */
-const CITIES: Record<"lumen" | "citadel", { at: { x: number; y: number }; glow: number; warm: number }> = {
-  lumen: { at: LUMEN, glow: 0x5ff2d6, warm: 0xffd27a },
-  citadel: { at: CITADEL, glow: 0xffb74d, warm: 0xff7a4a },
+type CityId = "lumen" | "citadel" | "envers";
+/** Centre of each city with a shipyard, its glow, and the pylon under its pads: Lumen teal, the Citadel amber. */
+const CITIES: Record<CityId, { at: { x: number; y: number }; glow: number; pylon: number }> = {
+  lumen: { at: LUMEN, glow: 0x5ff2d6, pylon: 150 },
+  citadel: { at: CITADEL, glow: 0xffb74d, pylon: 46 },
+  envers: { at: ENVERS, glow: 0xc9b0ff, pylon: 130 },
 };
-const cityOf = (id: StationId) => (id === "citadel" ? CITIES.citadel : CITIES.lumen);
+const cityId = (id: StationId): CityId => (id === "citadel" || id === "envers" ? id : "lumen");
 
 /** Within this distance of a city the camera draws its showroom; beyond, nothing of it is drawn. */
 const DRAW_RANGE = 3600;
@@ -103,7 +107,9 @@ function buildPad(glow: Texture, r: number, color: number, pylon: number): Group
 interface Shown {
   spec: ShowcaseShip;
   city: { x: number; y: number };
+  id: CityId;
   ship: Group;
+  pad?: Group;
   drones: { root: Group; spin?: Object3D }[];
 }
 
@@ -116,28 +122,8 @@ interface Sky {
   h: number;
   r: number;
   flames: Mesh[];
-}
-
-/**
- * Opacity of something at height `h` (radius `r`) over the point (x, z), seen from the camera at `cam`, so that it never
- * hides the ship at (px, pz): the camera's ray through it meets the plane near a point; the closer that point to the
- * ship, the fainter it gets (down to `floor`).
- */
-export function coverFade(
-  cam: Vector3,
-  x: number,
-  z: number,
-  h: number,
-  r: number,
-  px: number,
-  pz: number,
-  floor = 0.12,
-): number {
-  const k = cam.y / Math.max(1, cam.y - h);
-  const gx = cam.x + (x - cam.x) * k;
-  const gz = cam.z + (z - cam.z) * k;
-  const d = Math.hypot(gx - px, gz - pz) - r * k;
-  return Math.min(1, Math.max(floor, (d - 20) / 120));
+  /** Flies over L'Envers, once the city is awake. */
+  envers: boolean;
 }
 
 /** Showroom of the cities: showcase ships on their pads, the Lumen shipyard hall and high traffic. */
@@ -151,12 +137,14 @@ export class Showroom {
 
   constructor(glow: Texture, flameTex: Texture) {
     for (const spec of SHOWCASE) {
-      const city = cityOf(spec.station);
+      const id = cityId(spec.station);
+      const city = CITIES[id];
       const len = shipClass(spec.ship).length;
       const color = spec.gold ? 0xffc45a : city.glow;
       // The hall's flagship stands on the hall's own deck; the others on a pad.
+      let pad: Group | undefined;
       if (spec.h >= 0) {
-        const pad = buildPad(glow, len * 0.62, color, spec.station === "lumen" ? 150 : 46);
+        pad = buildPad(glow, len * 0.62, color, city.pylon);
         pad.position.set(city.at.x + spec.at.x, spec.h - len * 0.09, city.at.y + spec.at.y);
         this.group.add(pad);
       }
@@ -175,7 +163,7 @@ export class Showroom {
           this.group.add(d.root);
           drones.push({ root: d.root, spin: d.root.getObjectByName("spin") });
         }
-      this.shown.push({ spec, city: city.at, ship, drones });
+      this.shown.push({ spec, id, pad, city: city.at, ship, drones });
     }
 
     // The shipyard hall over the Lumen market: a wide octagonal deck, a lit frame and a slow holographic ring.
@@ -245,6 +233,14 @@ export class Showroom {
       const model = buildPlayer(flameTex, id, gold);
       this.addSky(model.root, at, h, shipClass(id).length * 0.6);
     }
+    // L'Envers: what flies over Lumen, the other way round, and its double across the city.
+    for (const [ship, k] of [
+      ["eclipse", 0],
+      ["eclipse", Math.PI],
+    ] as const) {
+      const model = buildPlayer(flameTex, ship);
+      this.addSky(model.root, orbit(ENVERS, 1250, -0.05, k), 160, shipClass(ship).length * 0.6, true);
+    }
     // The convoy: three freighters nose to tail on one lane. Each has its own copies of the materials (sharing the
     // textures), so that each fades on its own over the pilot's ship.
     const base = lumenMats(313);
@@ -268,7 +264,7 @@ export class Showroom {
   }
 
   /** A flying model of the high traffic: its materials turn see-through, its flames are collected. */
-  private addSky(model: Object3D, at: Sky["at"], h: number, r: number): void {
+  private addSky(model: Object3D, at: Sky["at"], h: number, r: number, envers = false): void {
     const root = new Group();
     root.add(model);
     const mats = new Set<Material>();
@@ -283,23 +279,24 @@ export class Showroom {
       }
     });
     this.group.add(root);
-    this.sky.push({ root, mats: [...mats], at, h, r, flames });
+    this.sky.push({ root, mats: [...mats], at, h, r, flames, envers });
   }
 
   /**
    * Turns the pads, flies the high traffic and fades whatever floats between the camera and the pilot's ship.
-   * `cam` is the camera position; `px`, `pz` the ship's.
+   * `cam` is the camera position; `px`, `pz` the ship's; `awake`: whether L'Envers is there, and whether it has
+   * come back to life.
    */
-  update(time: number, cam: Vector3, px: number, pz: number): void {
+  update(time: number, cam: Vector3, px: number, pz: number, awake: { mirror: boolean; envers: boolean }): void {
     const near = (c: { x: number; y: number }) => Math.hypot(cam.x - c.x, cam.z - c.y) < DRAW_RANGE;
     const lumen = near(LUMEN);
-    const citadel = near(CITADEL);
-    this.group.visible = lumen || citadel;
+    const on = { lumen, citadel: near(CITADEL), envers: awake.mirror && near(ENVERS) };
+    this.group.visible = lumen || on.citadel || on.envers;
     if (!this.group.visible) return;
     for (const s of this.shown) {
-      const on = s.spec.station === "citadel" ? citadel : lumen;
-      s.ship.visible = on;
-      if (!on) continue;
+      s.ship.visible = on[s.id];
+      if (s.pad) s.pad.visible = on[s.id];
+      if (!on[s.id]) continue;
       if (s.spec.turn) s.ship.rotation.y = -s.spec.heading - time * 0.18;
       s.ship.position.y = s.spec.h + Math.sin(time * 0.9 + s.spec.at.x) * 1.5;
       const len = shipClass(s.spec.ship).length;
@@ -320,13 +317,13 @@ export class Showroom {
 
     const fade = (x: number, z: number, h: number, r: number) => coverFade(cam, x, z, h, r, px, pz);
     const u = (this.motes.material as ShaderMaterial).uniforms;
-    const dc = Math.min(Math.hypot(cam.x - LUMEN.x, cam.z - LUMEN.y), Math.hypot(cam.x - CITADEL.x, cam.z - CITADEL.y));
+    const dc = Math.min(...[LUMEN, CITADEL].map((c) => Math.hypot(cam.x - c.x, cam.z - c.y)));
     u.uFade.value = Math.min(1, Math.max(0, (3000 - dc) / 800));
     u.uCam.value.set(cam.x, 0, cam.z);
     u.uTime.value = time;
     for (const s of this.sky) {
       const p = s.at(time);
-      s.root.visible = near(p);
+      s.root.visible = near(p) && (!s.envers || awake.envers);
       if (!s.root.visible) continue;
       const q = s.at(time + 0.2);
       s.root.position.set(p.x, s.h + Math.sin(time + p.x * 0.01) * 3, p.y);
