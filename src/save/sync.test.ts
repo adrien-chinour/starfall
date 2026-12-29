@@ -8,12 +8,12 @@ import { decide, formatCode, readCreds, summary, type CloudCreds } from "./cloud
 import { makeDoc, type SaveData, type Storage } from "./save.ts";
 import { CloudSync, type SyncHooks } from "./sync.ts";
 
-const creds = (rev: number, dirty: boolean, flushedAt?: number): CloudCreds => ({
+const creds = (rev: number, dirty: boolean, flushed?: number[]): CloudCreds => ({
   id: "s",
   token: "t",
   rev,
   dirty,
-  ...(flushedAt === undefined ? {} : { flushedAt }),
+  ...(flushed ? { flushed } : {}),
 });
 
 describe("decide", () => {
@@ -26,8 +26,8 @@ describe("decide", () => {
     expect(decide(creds(3, true), { rev: 5, savedAt: 0 }).action).toBe("conflict");
   });
   it("recognises its own write sent while the page closed", () => {
-    expect(decide(creds(3, false, 77), { rev: 4, savedAt: 77 })).toEqual({ action: "none", rev: 4 });
-    expect(decide(creds(3, false, 77), { rev: 4, savedAt: 78 }).action).toBe("pull");
+    expect(decide(creds(3, false, [70, 77]), { rev: 4, savedAt: 70 })).toEqual({ action: "none", rev: 4 });
+    expect(decide(creds(3, false, [70, 77]), { rev: 4, savedAt: 78 }).action).toBe("pull");
   });
   it("sends again when the server lost a write", () => {
     expect(decide(creds(6, false), { rev: 5, savedAt: 0 })).toEqual({ action: "push", rev: 5 });
@@ -78,7 +78,7 @@ describe("CloudSync against the real server", () => {
       canAdopt: () => true,
       changed: () => undefined,
     };
-    return { storage, adopted, sync: new CloudSync(storage, hooks, [api]) };
+    return { storage, adopted, hooks, sync: new CloudSync(storage, hooks, [api]) };
   }
 
   const doc = (level: number, questIndex: number): SaveData =>
@@ -184,6 +184,55 @@ describe("CloudSync against the real server", () => {
     expect(reloaded.sync.view.status).toBe("idle");
     expect(reloaded.adopted).toHaveLength(0);
     expect(readCreds(a.storage)?.rev).toBe(2);
+  });
+
+  for (const answered of [true, false])
+    it(`keeps syncing when the player hides the tab twice and plays on, answers ${answered ? "read" : "lost"}`, async () => {
+      const a = device();
+      if (!answered)
+        a.hooks.fetch = async (url, init) => {
+          const res = await fetch(url, init);
+          if (init?.keepalive) throw new TypeError("page frozen");
+          return res;
+        };
+      a.sync.saved(doc(4, 3), true);
+      await settle();
+      for (const quest of [4, 5]) {
+        const hidden = doc(4, quest);
+        a.sync.saved(hidden, false);
+        a.sync.flush(hidden);
+        await settle();
+      }
+      a.sync.saved(doc(5, 6), true);
+      await settle();
+      expect(a.sync.view.status).toBe("idle");
+      const c = readCreds(a.storage);
+      expect(c?.dirty).toBe(false);
+      expect(store.get(c?.id ?? "")?.doc.progress).toMatchObject({ level: 5, questIndex: 6 });
+    });
+
+  it("still asks the player when another device wrote after the hidden tab", async () => {
+    const a = device();
+    a.sync.saved(doc(4, 3), true);
+    await settle();
+    await a.sync.link();
+    const hidden = doc(4, 4);
+    a.sync.saved(hidden, false);
+    a.sync.flush(hidden);
+    await settle();
+    const b = device();
+    await b.sync.claim(a.sync.view.link?.code ?? "");
+    b.sync.saved(doc(6, 6), true);
+    await settle();
+    a.sync.saved(doc(5, 5), true);
+    await settle();
+    expect(a.sync.view.status).toBe("conflict");
+  });
+
+  it("reads what the previous versions of the game kept", () => {
+    const storage = new Memory();
+    storage.setItem("starfall.cloud", JSON.stringify({ ...creds(3, true), flushedAt: 77 }));
+    expect(readCreds(storage)).toEqual(creds(3, true, [77]));
   });
 
   it("does not see a conflict after the two writes of a closing page (hidden, then pagehide)", async () => {

@@ -4,6 +4,7 @@ import {
   CloudError,
   contentKey,
   decide,
+  isOwnWrite,
   readCreds,
   REMOTE_API,
   writeCreds,
@@ -39,6 +40,8 @@ export interface SyncHooks {
 
 /** Sends at most one ordinary save per minute; docking, missions and level-ups go at once. */
 export const PUSH_GAP = 60_000;
+/** Sends of a hidden page remembered until an ordinary one succeeds. */
+const FLUSHES = 10;
 /** The first completed mission creates the online save: no rows for visitors who only look. */
 export const CREATE_AT_QUEST = 1;
 
@@ -122,7 +125,7 @@ export class CloudSync {
   /** Takes the server's revision of a save whose content this device already has. */
   private alreadySynced(rev: number, remote: { progress: unknown; hullRatio: number }): void {
     if (!this.creds) return;
-    this.save({ ...this.creds, rev, dirty: false, flushedAt: undefined, synced: contentKey(remote) });
+    this.save({ ...this.creds, rev, dirty: false, flushed: undefined, synced: contentKey(remote) });
     this.refresh({ status: "idle", conflict: undefined, error: undefined });
   }
 
@@ -165,10 +168,10 @@ export class CloudSync {
         // Same revision, or this device's own closing write: the server holds `remote`, so only a different local
         // content is still to send.
         const dirty = this.latest ? !this.sameAsLocal(remote.doc) : this.creds.dirty;
-        this.save({ ...this.creds, rev, dirty, flushedAt: undefined, synced: contentKey(remote.doc) });
+        this.save({ ...this.creds, rev, dirty, flushed: undefined, synced: contentKey(remote.doc) });
         this.refresh({ status: "idle" });
       } else if (action === "push") {
-        this.save({ ...this.creds, rev, dirty: true, flushedAt: undefined });
+        this.save({ ...this.creds, rev, dirty: true, flushed: undefined });
         if (this.latest) await this.push(true);
         else this.refresh({ status: "idle" });
       } else if (action === "pull" || !this.latest) {
@@ -178,7 +181,7 @@ export class CloudSync {
           ...this.creds,
           rev: remote.rev,
           dirty: false,
-          flushedAt: undefined,
+          flushed: undefined,
           synced: contentKey(remote.doc),
         });
         this.refresh({ status: "idle" });
@@ -263,14 +266,22 @@ export class CloudSync {
           ...this.creds,
           rev: r.rev,
           dirty: this.latest !== doc,
-          flushedAt: undefined,
+          flushed: undefined,
           synced: contentKey(doc),
         });
         this.refresh({ status: "idle", error: undefined });
       } catch (e) {
         const conflict = asConflict(e);
         if (conflict && this.sameAsLocal(conflict.doc)) this.alreadySynced(conflict.rev, conflict.doc);
-        else if (conflict && this.latest)
+        else if (
+          conflict &&
+          this.creds &&
+          isOwnWrite({ ...this.creds, rev: c.rev }, { rev: conflict.rev, savedAt: conflict.doc.savedAt })
+        ) {
+          // The tab was hidden, then the player went on: send the rest on top of what was sent then.
+          this.save({ ...this.creds, rev: conflict.rev, dirty: true, synced: contentKey(conflict.doc) });
+          this.again = true;
+        } else if (conflict && this.latest)
           this.refresh({ status: "conflict", conflict: { local: this.latest, remote: { ...conflict, updatedAt: 0 } } });
         else this.fail(e);
       }
@@ -284,17 +295,25 @@ export class CloudSync {
     }
   }
 
-  /** The page is closing: last chance to send, without reading the answer. */
+  /** The page is hidden or closing: last chance to send. The answer is read only if the page is still there. */
   flush(doc: SaveData): void {
     const c = this.creds;
     if (!c || !this.api || this.view.status === "conflict" || !c.dirty) return;
     // Hidden, then closed: the page saves twice with the same content. A second write on the same revision would be
     // refused, and remembering its time would hide the first one from the next launch (a false conflict).
     const key = contentKey(doc);
-    if (c.flushedAt !== undefined && key === this.flushedKey) return;
+    if (c.flushed?.length && key === this.flushedKey) return;
     this.flushedKey = key;
-    this.save({ ...c, flushedAt: doc.savedAt });
-    void this.api.put(c.token, toCloud(doc), c.rev, true).catch(() => undefined);
+    this.save({ ...c, flushed: [...(c.flushed ?? []), doc.savedAt].slice(-FLUSHES) });
+    void this.api
+      .put(c.token, toCloud(doc), c.rev, true)
+      .then(({ rev }) => {
+        const now = this.creds;
+        if (!now || now.id !== c.id || now.rev !== c.rev) return;
+        this.save({ ...now, rev, dirty: !this.latest || contentKey(this.latest) !== key, synced: key });
+        this.refresh();
+      })
+      .catch(() => undefined);
   }
 
   /** Conflict answered by the player. */
@@ -304,12 +323,12 @@ export class CloudSync {
     if (!cf || !c) return;
     if (keep === "remote") {
       this.hooks.adopt(cf.remote.doc as unknown as Record<string, unknown>);
-      this.save({ ...c, rev: cf.remote.rev, dirty: false, flushedAt: undefined, synced: contentKey(cf.remote.doc) });
+      this.save({ ...c, rev: cf.remote.rev, dirty: false, flushed: undefined, synced: contentKey(cf.remote.doc) });
       this.refresh({ status: "idle", conflict: undefined });
       return;
     }
     this.latest = cf.local;
-    this.save({ ...c, rev: cf.remote.rev, dirty: true, flushedAt: undefined });
+    this.save({ ...c, rev: cf.remote.rev, dirty: true, flushed: undefined });
     this.refresh({ status: "idle", conflict: undefined });
     await this.push(true);
   }
