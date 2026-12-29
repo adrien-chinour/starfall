@@ -1,6 +1,7 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
 import { ROVERS } from "../data/endgame.ts";
-import { AFFIXES, FOES, foeScale, WORLD } from "../data/tuning.ts";
+import { AFFIXES, FOES, foeDamage, foeScale, WORLD } from "../data/tuning.ts";
+import { shipClass } from "../data/ships.ts";
 import { splitShard } from "./abyss.ts";
 import { contractKill, namedLoot } from "./contracts.ts";
 import { isChief } from "./fiefs.ts";
@@ -8,17 +9,17 @@ import { dailyEvent } from "./dailies.ts";
 import { roverLoot } from "./rovers.ts";
 import { gainXp, questEvent } from "./progress.ts";
 import { shipStats } from "./ship.ts";
-import type { Affix, Foe, FoeType, GameState } from "./state.ts";
+import type { Affix, Bolt, Foe, FoeType, GameState } from "./state.ts";
 import { rockRadius, rocksNear } from "./world.ts";
 
 const bossClass = (f: Foe): boolean =>
-  f.type === "queen" || f.type === "varek" || f.type === "hurlant" || f.type === "watcher";
+  f.type === "queen" || f.type === "varek" || f.type === "hurlant" || f.type === "watcher" || f.type === "other";
 
 /** A splinter of a broken shard. */
 export const isSplinter = (f: Foe): boolean => f.type === "shard" && f.mode === 1;
 
 export const foeRadius = (f: Foe): number =>
-  FOES[f.type].radius *
+  (f.ship ? shipClass(f.ship).radius : FOES[f.type].radius) *
   (f.elite && !bossClass(f) ? 1.3 : 1) *
   (f.boss && !bossClass(f) ? 1.25 : 1) *
   (isSplinter(f) ? 0.6 : 1) *
@@ -28,7 +29,12 @@ export const hasAffix = (f: Foe, a: Affix): boolean => f.affixes.includes(a);
 
 /** Turrets, nests and pylons hold their ground: no drifting, no pushing by rocks. */
 export const isStatic = (f: Foe): boolean =>
-  f.type === "turret" || f.type === "nest" || f.type === "pylon" || f.type === "mine" || f.type === "sentinel";
+  f.type === "turret" ||
+  f.type === "nest" ||
+  f.type === "pylon" ||
+  f.type === "mine" ||
+  f.type === "sentinel" ||
+  f.type === "prism";
 
 /** Can be locked and seen: not cloaked. */
 export const visible = (f: Foe): boolean => !f.cloaked;
@@ -56,6 +62,9 @@ const SCRAP: Record<FoeType, number> = {
   wraith: 3,
   sentinel: 5,
   watcher: 16,
+  double: 3,
+  prism: 4,
+  other: 20,
 };
 
 /** Label of an elite's affixes, for the HUD: « blindé, rapide ». */
@@ -99,13 +108,18 @@ export function makeFoe(s: GameState, type: Foe["type"], x: number, y: number, l
     hy: y,
     cloaked: type === "stalker" || type === "mine",
     shots: 0,
+    ship: type === "double" || type === "other" ? s.progress.ship : undefined,
   };
 }
 
 /** Damage dealt to a foe, after its armour. Returns true when it dies (the caller removes it). */
 export function damageFoe(s: GameState, f: Foe, dmg: number): boolean {
   const shielded = f.type === "hurlant" && s.foes.some((o) => o.pack === f.id && o.type === "jammer");
-  f.hp -= dmg * (hasAffix(f, "armored") ? AFFIXES.armored.damage : 1) * (shielded ? FOES.hurlant.shield : 1);
+  f.hp -=
+    dmg *
+    (hasAffix(f, "armored") ? AFFIXES.armored.damage : 1) *
+    (shielded ? FOES.hurlant.shield : 1) *
+    (f.ward ? FOES.other.ward : 1);
   f.calm = 0;
   f.hitT = 0.12;
   if (!f.aggro) wake(s, f);
@@ -128,7 +142,7 @@ export function wake(s: GameState, f: Foe): void {
 export function killFoe(s: GameState, f: Foe): void {
   const p = s.progress;
   p.kills++;
-  for (const g of [s.siege, s.assault]) if (g) g.left = g.left.filter((id) => id !== f.id);
+  for (const g of [s.siege, s.assault, s.wave]) if (g) g.left = g.left.filter((id) => id !== f.id);
   if (f.type === "drone") {
     p.droneKills++;
     questEvent(s, "drone", 1);
@@ -147,6 +161,8 @@ export function killFoe(s: GameState, f: Foe): void {
   if (f.type === "shard") questEvent(s, "shard", 1);
   if (f.type === "wraith") questEvent(s, "wraith", 1);
   if (f.type === "sentinel") questEvent(s, "sentinel", 1);
+  if (f.type === "double" && !f.decoy) questEvent(s, "double", 1);
+  if (f.type === "prism") questEvent(s, "prism", 1);
   if (f.type === "shard" && f.mode === 0) splitShard(s, f);
   contractKill(s, f);
   if (f.rover) roverLoot(s, f);
@@ -161,7 +177,8 @@ export function killFoe(s: GameState, f: Foe): void {
         f.type === "frigate" ||
         f.type === "pylon" ||
         f.type === "bomber" ||
-        f.type === "sentinel"
+        f.type === "sentinel" ||
+        f.type === "prism"
       ? 3
       : f.elite || f.type === "turret"
         ? 2
@@ -217,6 +234,26 @@ export function hurtPlayer(s: GameState, dmg: number, by: FoeType | null = null)
   }
 }
 
+/** A bolt on the face of a prism comes back as off a flat mirror. False when it struck the prism from behind. */
+function bounce(s: GameState, f: Foe, b: Bolt): boolean {
+  const P = FOES.prism;
+  const nx = Math.cos(f.a);
+  const ny = Math.sin(f.a);
+  const vn = b.vx * nx + b.vy * ny;
+  if (vn >= 0 || Math.abs(angDiff(Math.atan2(b.y - f.y, b.x - f.x), f.a)) > P.arc) return false;
+  const a = Math.atan2(b.vy - 2 * vn * ny, b.vx - 2 * vn * nx);
+  b.vx = Math.cos(a) * P.boltSpeed;
+  b.vy = Math.sin(a) * P.boltSpeed;
+  b.dmg = P.reflect * foeDamage(f.lv);
+  b.life = 2.2;
+  b.hostile = true;
+  b.src = "prism";
+  s.player.sinceFight = 0;
+  if (!f.aggro) wake(s, f);
+  s.events.push({ type: "reflect", x: b.x, y: b.y });
+  return true;
+}
+
 export function stepBolts(s: GameState, dt: number): void {
   const pl = s.player;
   const hitR = shipStats(s.progress).radius;
@@ -247,6 +284,7 @@ export function stepBolts(s: GameState, dt: number): void {
       for (let j = s.foes.length - 1; j >= 0; j--) {
         const f = s.foes[j];
         if (Math.hypot(b.x - f.x, b.y - f.y) >= foeRadius(f)) continue;
+        if (f.type === "prism" && bounce(s, f, b)) break;
         const crit = s.rng() < 0.1;
         const dmg = b.dmg * (crit ? 2 : 1);
         const shown = dmg * (hasAffix(f, "armored") ? AFFIXES.armored.damage : 1);

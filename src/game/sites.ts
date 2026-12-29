@@ -1,7 +1,7 @@
 import { SITES } from "../data/tuning.ts";
-import { levelAt } from "../data/zones.ts";
 import { makeFoe } from "./combat.ts";
-import { missionDone } from "./progress.ts";
+import { foeLevelAt } from "./mirror.ts";
+import { missionDone, mirrorOpen } from "./progress.ts";
 import type { GameState } from "./state.ts";
 import type { Site } from "./world.ts";
 
@@ -11,12 +11,14 @@ const RESPAWN: Record<Site["kind"], number> = {
   pylon: SITES.pylonRespawn,
   mine: SITES.mineRespawn,
   sentinel: SITES.sentinelRespawn,
+  prism: SITES.prismRespawn,
 };
 
-/** The Forge's pylons fall for good with mission 3.5, the Well's sentinels with mission 5.5. */
+/** Pylons fall for good with mission 3.5, sentinels with 5.5, prisms with 6.3; these only rise once the Mirror opens. */
 const retired = (s: GameState, site: Site): boolean =>
   (site.kind === "pylon" && missionDone(s.progress, "3.5")) ||
-  (site.kind === "sentinel" && missionDone(s.progress, "5.5"));
+  (site.kind === "sentinel" && missionDone(s.progress, "5.5")) ||
+  (site.kind === "prism" && (!mirrorOpen(s.progress) || missionDone(s.progress, "6.3")));
 
 /**
  * Fixed posts of the debris field. A post rises when the player comes near, sinks back (whole) when the player
@@ -40,7 +42,7 @@ export function stepSites(s: GameState): void {
       return;
     }
     if (hidden || s.time < st.until || d > SITES.spawnRange || retired(s, site)) return;
-    const lv = levelAt(Math.hypot(site.x, site.y)) + (site.vigilant ? 1 : 0);
+    const lv = foeLevelAt(s.progress, site.x, site.y) + (site.vigilant ? 1 : 0);
     const f = makeFoe(s, site.kind, site.x, site.y, lv, false);
     f.site = i;
     f.a = Math.atan2(pl.y - site.y, pl.x - site.x);

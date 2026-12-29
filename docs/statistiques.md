@@ -70,6 +70,7 @@ Chaque événement porte son heure (client, en ms) et son type ; les données so
 | `line_relay` | relais de la ligne tenu 25 s (mission 4.5) | `index` (0 à 2), `level`, `play` |
 | `rift_probe` | faille sondée 8 s (mission 5.3) | `index` (0 à 2), `level`, `play` |
 | `fragment` | fragment de ce qui est tombé récupéré (mission 5.6) | `index` (0 à 2), `level`, `play` |
+| `mirror_step` | étape du Miroir franchie : journal copié (6.4), vague repoussée (6.5), sentinelle rallumée (6.6) | `step` (`log`, `wave`, `sentinel`), `index` (0 à 2), `level`, `play` |
 | `ship_buy`, `ship_switch` | chantier naval de Lumen | `ship`, `level`, `credits`, `insignes` (prix payé) ; `ship`, `level` |
 | `shop_buy` | achat de minerai à la Boutique d'une station | `ore`, `n`, `credits`, `station`, `level` |
 | `gear_buy` | équipementier de Lumen | `slot`, `mk` (niveau atteint), `credits`, `level` |

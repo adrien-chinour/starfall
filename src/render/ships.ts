@@ -2,8 +2,9 @@ import { Color, Group, type Material, type MeshStandardMaterial, type Object3D, 
 import type { Rng } from "../core/rng.ts";
 import { shipClass, type ShipId } from "../data/ships.ts";
 import { ESCORT, FOES } from "../data/tuning.ts";
-import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2 } from "./kit.ts";
+import { flameMaterial, Kit, rotate, shipMaterials, sym, type P2, mirrorY } from "./kit.ts";
 import { buildSentinel, buildShard, buildWatcher, buildWraith } from "./abyss.ts";
+import { buildPrism } from "./mirror.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "./legion.ts";
 import { buildFrigate, buildPylon, buildStalker, buildVarek } from "./rust.ts";
 import { hullTextures } from "./textures.ts";
@@ -163,6 +164,7 @@ export function buildPlayer(flameTex: Texture, ship: ShipId = "moucheron", gold 
   if (ship === "bastion") return buildBastion(flameTex, gold);
   if (ship === "heron") return buildHeron(flameTex, gold);
   if (ship === "leviathan") return buildLeviathan(flameTex, gold);
+  if (ship === "eclipse") return buildEclipse(flameTex, gold);
   return buildMoucheron(flameTex, gold);
 }
 
@@ -718,6 +720,63 @@ function buildHeron(flameTex: Texture, gold: boolean): ShipModel {
     return t;
   });
   return { root, turret: turrets[0], turrets, shield: [62, 18, 44] };
+}
+
+/**
+ * Éclipse, frigate of the Admiralty: a dark disc in the horns of a crescent that opens toward the bow. A line of
+ * light runs along the inner edge of the crescent, like the rim of an eclipse; a short keel carries the bow turret.
+ */
+function buildEclipse(flameTex: Texture, gold: boolean): ShipModel {
+  const mats = playerMats(gold);
+  const scale = shipClass("eclipse").length / 100;
+  const k = new Kit();
+  // The crescent: thick astern, its horns forward.
+  for (const s of [-1, 1]) {
+    const flip = (pts: P2[]): P2[] => (s > 0 ? pts : mirrorY(pts));
+    k.slab(flip(arcBand(-4, 30, 45, 62, 178)), 0, 7, "dark", 1);
+    k.slab(flip(arcBand(-4, 32.5, 43, 66, 108)), 7, 2.4, "hull", 0.7);
+    k.slab(flip(arcBand(-4, 32.5, 43, 112, 146)), 7, 2.4, "hull", 0.7);
+    k.slab(flip(arcBand(-4, 32.5, 43, 150, 176)), 7, 2.4, "accent", 0.7);
+    k.slab(flip(arcBand(-4, 28.6, 29.8, 60, 176)), 4, 1.2, "glow", 0);
+    k.slab(flip([polar(-4, 45, 62), polar(-4, 30, 62), [30, 22], [44, 30], [30, 38]]), 1, 5.4, "hull", 0.8);
+    k.box(22, 34, s * 30.5, 1.2, 7, 0.9, "glow");
+    // Struts from the disc to the crescent.
+    k.box(-6, 0, s * 25, 12, 2, 3, "metal");
+    k.box(-25, -21, s * 14, 18, 2, 3, "metal");
+    k.engine(-56, -40, s * 10, 4.4, 5);
+    k.engine(-50, -34, s * 24, 4.2, 4.2);
+    for (const d of [80, 100, 124, 140]) {
+      const [x, y] = polar(-4, 38, d);
+      k.ball(x, s * y, 10.4, 0.8, "glow");
+    }
+  }
+  // The disc, and the keel through it.
+  k.slab(arcBand(-4, 0.1, 22, 0, 360, 40), 1, 8, "dark", 1.2);
+  k.slab(arcBand(-4, 14, 20, 0, 359, 40), 9.6, 1.4, "hull", 0.5);
+  k.slab(
+    sym([
+      [56, 0],
+      [46, 5],
+      [16, 8],
+      [10, 0],
+    ]),
+    1,
+    7,
+    "hull",
+    0.9,
+  );
+  k.box(44, 58, 0, 1.4, 4, 1.2, "glow");
+  k.ball(-4, 0, 8, 9, "glass", 0.55);
+  k.ball(-12, -41, 9, 1.3, "red").ball(-12, 41, 9, 1.3, "green");
+  const flame = flameMaterial(flameTex, gold ? 0xffc45a : 0x6fd0ff);
+  const root = k.build(mats, flame, scale);
+  const turrets = shipClass("eclipse").guns.map((g) => {
+    const t = playerTurret(mats, flame, 1.15);
+    t.position.set(g.x / scale, g.y ? 7.5 : 8.6, g.y / scale);
+    root.add(t);
+    return t;
+  });
+  return { root, turret: turrets[0], turrets, shield: [70, 20, 58] };
 }
 
 /**
@@ -1654,7 +1713,10 @@ export type FoeModelKey =
   | "wraith"
   | "wraithElite"
   | "sentinel"
-  | "watcher";
+  | "watcher"
+  | "double"
+  | "prism"
+  | "other";
 
 export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipModel> {
   return {
@@ -1689,5 +1751,9 @@ export function buildFoeTemplates(flameTex: Texture): Record<FoeModelKey, ShipMo
     wraithElite: buildWraith(flameTex, true),
     sentinel: buildSentinel(flameTex),
     watcher: buildWatcher(flameTex),
+    // Reflections take the model of the ship they copy (View.syncFoes); these stand in for it.
+    double: buildPlayer(flameTex),
+    prism: buildPrism(flameTex),
+    other: buildPlayer(flameTex),
   };
 }

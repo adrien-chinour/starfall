@@ -10,6 +10,7 @@ import {
   DESTINATIONS,
   FORGE,
   CITADEL,
+  ENVERS,
   PHARE,
   KAPPA,
   LUMEN,
@@ -22,7 +23,8 @@ import {
 import { ASSAULT_WAVES, FIEF, FIEFS, REGIONS, STORM, STORM_SPOTS, WEST_RELAY } from "../data/regions.ts";
 import { fiefName, holds } from "../game/fiefs.ts";
 import { openRelics } from "../game/storm.ts";
-import { HOLD, PLAYER, RIFT, xpNeeded } from "../data/tuning.ts";
+import { HOLD, PLAYER, RIFT, xpNeeded, MIRROR } from "../data/tuning.ts";
+import { foeLevelAt, inMirror, sentinelContested } from "../game/mirror.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
 import { combatLeft, destination, inCombat, lockRange } from "../game/player.ts";
@@ -218,6 +220,8 @@ function itemIcon(c: CanvasRenderingContext2D, id: ItemId, x: number, y: number,
 
 /** Label over a foe: boss name, named elite, elite affixes, or kind and level. */
 export function foeLabel(f: Foe): string {
+  // The decoy gives nothing away.
+  if (f.decoy) return `« L'Autre » · niv. ${f.lv}`;
   if (f.boss) return `« ${f.name} » · niv. ${f.lv}`;
   if (f.rover) return `« ${f.name} » · boss errant · niv. ${f.lv}`;
   if (f.name) return `« ${f.name} » · ${FOE_NAMES[f.type]} élite · niv. ${f.lv}`;
@@ -231,7 +235,8 @@ const QUEST_END = [
   "La cité Lumen vous attend à la lisière de la Nébuleuse Cendre.",
   "La Rouille est brisée. La Citadelle vous attend sur la Frontière.",
   "L'Escadre noire recule. Le Phare vous attend au bord de l'Abysse.",
-  "Le Veilleur s'éteint : ce qui est tombé ne se relèvera pas. L'espace est à vous.",
+  "Le Veilleur s'éteint. Dans le silence, le Phare capte un appel : le sien, venu de l'ouest.",
+  "L'Autre se brise. Ce que gardait le Veilleur n'est pas ici : l'écho vient du centre, d'Origine.",
 ];
 
 /** Size of the HUD panels: 1 up to a 1280 × 760 screen, then with the screen, up to twice as large. */
@@ -379,7 +384,9 @@ export class Hud {
                   ? "Le croiseur « Hurlant » lève l'ancre !"
                   : boss?.type === "watcher"
                     ? "Au fond du Puits, le Veilleur ouvre l'œil."
-                    : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
+                    : boss?.type === "other"
+                      ? "Quelqu'un pilote votre vaisseau, de l'autre côté."
+                      : `« ${boss?.name ?? "Croc"} » sort de l'ombre du relais !`,
           );
           break;
         }
@@ -507,7 +514,7 @@ export class Hud {
         c.translate(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r);
         c.rotate(a);
         c.globalAlpha = f.aggro ? 0.95 : 0.5;
-        c.fillStyle = f.boss || f.elite ? COL.gold : COL.foe;
+        c.fillStyle = f.boss || f.elite || f.decoy ? COL.gold : COL.foe;
         c.beginPath();
         c.moveTo(11, 0);
         c.lineTo(-5, -7);
@@ -538,16 +545,18 @@ export class Hud {
           c.stroke();
         }
       }
-      if (f.hp < f.max || locked || f.boss) {
+      if (f.hp < f.max || locked || f.boss || f.decoy) {
         const w = Math.max(30, R * 2);
         c.fillStyle = "rgba(0,0,0,.6)";
         c.fillRect(p.x - w / 2, p.y - R - 14, w, 4);
-        c.fillStyle = f.boss || f.elite ? COL.gold : COL.foe;
-        c.fillRect(p.x - w / 2, p.y - R - 14, (w * Math.max(0, f.hp)) / f.max, 4);
+        c.fillStyle = f.boss || f.elite || f.decoy ? COL.gold : COL.foe;
+        // The decoy shows the health of the real one.
+        const h = (f.decoy && s.foes.find((o) => o.id === f.pack)) || f;
+        c.fillRect(p.x - w / 2, p.y - R - 14, (w * Math.max(0, h.hp)) / h.max, 4);
       }
-      if (f.boss || f.elite || locked) {
+      if (f.boss || f.elite || f.decoy || locked) {
         c.textAlign = "center";
-        c.fillStyle = f.boss || f.elite ? COL.gold : COL.mute;
+        c.fillStyle = f.boss || f.elite || f.decoy ? COL.gold : COL.mute;
         font(c, 12);
         c.fillText(foeLabel(f), p.x, p.y - R - 19);
       }
@@ -748,11 +757,12 @@ export class Hud {
     c.textAlign = "center";
     c.fillStyle = COL.gold;
     font(c, 13);
-    const phased = b.type === "queen" || b.type === "varek" || b.type === "hurlant" || b.type === "watcher";
-    const mid = b.type === "hurlant" ? 0.65 : 0.6;
+    const phased =
+      b.type === "queen" || b.type === "varek" || b.type === "hurlant" || b.type === "watcher" || b.type === "other";
+    const mid = b.type === "hurlant" || b.type === "other" ? 0.65 : 0.6;
     const low = b.type === "watcher" ? 0.25 : 0.3;
     const phase = phased ? (b.hp / b.max <= low ? " · phase 3" : b.hp / b.max <= mid ? " · phase 2" : "") : "";
-    const shielded = b.type === "hurlant" && s.foes.some((o) => o.pack === b.id && o.type === "jammer");
+    const shielded = !!b.ward || (b.type === "hurlant" && s.foes.some((o) => o.pack === b.id && o.type === "jammer"));
     const title = b.rover ? `« ${b.name} » · boss errant` : b.name;
     c.fillText(`${title} · niv. ${b.lv}${phase}${shielded ? " · boucliers" : ""}`, W / 2, by - 4);
     c.fillStyle = "#1a0f08";
@@ -802,7 +812,7 @@ export class Hud {
     this.panel(c, 12, 12, compact ? 190 : 250, compact ? 84 : 52);
     c.textAlign = "left";
     c.fillStyle = COL.ink;
-    fitText(c, z.name, 24, 34, compact ? 130 : 220, 18, 700);
+    fitText(c, inMirror(pr, P.x, P.y) ? "Le Miroir" : z.name, 24, 34, compact ? 130 : 220, 18, 700);
     c.fillStyle = COL.mute;
     font(c, 13, 600);
     if (s.inRift) {
@@ -814,7 +824,7 @@ export class Hud {
     } else if (s.inAsh) {
       c.fillStyle = "#e9a46a";
       fitText(c, `Nuage de cendre · radar ${Math.round(lockRange(s))} u`, 24, 52, compact ? 150 : 220, 13, 600);
-    } else c.fillText(`Ennemis niv. ${levelAt(Math.max(d, 650))} · ${Math.round(d)} u`, 24, 52);
+    } else c.fillText(`Ennemis niv. ${d < 650 ? levelAt(650) : foeLevelAt(pr, P.x, P.y)} · ${Math.round(d)} u`, 24, 52);
     if (compact) {
       c.fillStyle = COL.gold;
       fitText(c, `${GRADES[gi].name} · niv. ${pr.level}`, 24, 72, 120, 13, 700);
@@ -945,6 +955,10 @@ export class Hud {
     if (pr.known.phare) {
       c.fillStyle = "#9ff6ff";
       c.fillRect(ox + PHARE.x * sc - 2, oy + PHARE.y * sc - 2, 4, 4);
+    }
+    if (pr.known.envers) {
+      c.fillStyle = "#c9b0ff";
+      c.fillRect(ox + ENVERS.x * sc - 2, oy + ENVERS.y * sc - 2, 4, 4);
     }
     for (const rg of REGIONS) {
       if (Math.hypot(rg.relay.x, rg.relay.y) > reach) continue;
@@ -1260,25 +1274,27 @@ export class Hud {
       return;
     }
     const holding = activeMission(s.progress)?.kind;
-    if ((holding === "hold" || holding === "probe") && s.hold > 0) {
-      const total = holding === "hold" ? HOLD.time : RIFT.time;
+    const n = s.progress.questProgress + 1;
+    const timer =
+      holding === "hold"
+        ? { text: `Relais ${n} de la ligne`, total: HOLD.time }
+        : holding === "probe"
+          ? { text: `Sonde de la faille ${n}`, total: RIFT.time }
+          : holding === "log"
+            ? { text: "Journal du Vigilant", total: MIRROR.log.time }
+            : holding === "relight"
+              ? { text: sentinelContested(s) ? "Sentinelle bloquée" : `Sentinelle ${n}`, total: MIRROR.relight.time }
+              : null;
+    if (timer && (s.hold > 0 || (holding === "relight" && s.holdWave > 0))) {
+      const { total } = timer;
       const bw = Math.min(W - 24, 300);
       const bx = (W - bw) / 2;
-      const by = H * 0.22;
+      // Low on the screen: toasts sit up high.
+      const by = H * 0.68;
       this.panel(c, bx, by, bw, 48, COL.gold);
       c.textAlign = "left";
       c.fillStyle = COL.gold;
-      fitText(
-        c,
-        holding === "hold"
-          ? `Relais ${s.progress.questProgress + 1} de la ligne · ${Math.floor(s.hold)} / ${total} s`
-          : `Sonde de la faille ${s.progress.questProgress + 1} · ${Math.floor(s.hold)} / ${total} s`,
-        bx + 12,
-        by + 20,
-        bw - 24,
-        15,
-        700,
-      );
+      fitText(c, `${timer.text} · ${Math.floor(s.hold)} / ${total} s`, bx + 12, by + 20, bw - 24, 15, 700);
       c.fillStyle = "#0a111b";
       c.fillRect(bx + 12, by + 30, bw - 24, 7);
       c.fillStyle = COL.gold;

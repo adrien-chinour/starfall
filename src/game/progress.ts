@@ -84,6 +84,13 @@ export const riftsProbed = (p: Progress): number =>
 export const fragmentsTaken = (p: Progress): number =>
   missionDone(p, "5.6") ? 3 : QUEST[p.questIndex]?.id === "5.6" ? p.questProgress : 0;
 
+/** Sentinels of the Mirror lit again so far (mission 6.6). */
+export const sentinelsLit = (p: Progress): number =>
+  missionDone(p, "6.6") ? 3 : QUEST[p.questIndex]?.id === "6.6" ? p.questProgress : 0;
+
+/** The Mirror answers once the Watcher is down. */
+export const mirrorOpen = (p: Progress): boolean => missionDone(p, "5.7");
+
 /** True when every mission written so far is done. */
 export const questOver = (p: Progress): boolean => p.questIndex >= QUEST.length;
 

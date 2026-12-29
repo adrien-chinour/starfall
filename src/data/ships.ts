@@ -1,6 +1,6 @@
 /** Ships sold at the shipyards of the Lumen city and the Citadel, and the outfitter's gear. See docs/game-design.md. */
 
-export type ShipId = "moucheron" | "faucon" | "bastion" | "heron" | "leviathan";
+export type ShipId = "moucheron" | "faucon" | "bastion" | "heron" | "leviathan" | "eclipse";
 
 export interface GunMount {
   x: number;
@@ -168,6 +168,34 @@ export const SHIPS: readonly ShipClass[] = [
     radius: 32,
     length: 130,
     hold: 150,
+  },
+  {
+    id: "eclipse",
+    name: "Éclipse",
+    role: "Frégate de l'Amirauté",
+    pitch:
+      "Trois canons lourds, un bouclier immense et des virages de croiseur : la force du Léviathan, sans sa lenteur.",
+    grade: 9,
+    insignes: 150,
+    credits: 90000,
+    hull: 3.1,
+    shield: 3.8,
+    damage: 1.35,
+    cooldown: 0.32,
+    guns: [
+      { x: 26, y: 0 },
+      { x: -10, y: 25 },
+      { x: -10, y: -25 },
+    ],
+    bolts: 1,
+    lockRange: 460,
+    speed: 150,
+    accel: 220,
+    turn: 1.35,
+    boost: 3.2,
+    radius: 29,
+    length: 112,
+    hold: 120,
   },
 ];
 

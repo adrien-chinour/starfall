@@ -50,6 +50,7 @@ const FOUND_BY: Partial<Record<DestId, string>> = {
   forge: "3.4",
   citadel: "4.1",
   phare: "5.1",
+  envers: "6.1",
 };
 
 const index = (id: string): number => {

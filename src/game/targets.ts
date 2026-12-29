@@ -1,5 +1,6 @@
 import type { Vec } from "../core/math.ts";
-import { BEACONS, FORGE, FRAGMENTS, LINE, RIFTS, WELL } from "../data/quest.ts";
+import { BEACONS, ENVERS, FORGE, FRAGMENTS, LINE, MIROIR, MIRROR_SENTINELS, RIFTS, WELL } from "../data/quest.ts";
+import { MIRROR } from "../data/tuning.ts";
 import { ZONES } from "../data/zones.ts";
 import { flightLimit } from "./player.ts";
 import { activeMission } from "./progress.ts";
@@ -29,6 +30,8 @@ export function questTarget(s: GameState): Vec | null {
   if (!m) return null;
   if (m.kind === "boss") {
     const boss = s.foes.find((f) => f.boss);
+    // Two of them: pointing at one would tell which is real.
+    if (boss && s.foes.some((f) => f.decoy)) return m.boss?.at ?? null;
     return boss ? { x: boss.x, y: boss.y } : (m.boss?.at ?? null);
   }
   if (m.kind === "turret" || m.kind === "nest") {
@@ -42,6 +45,13 @@ export function questTarget(s: GameState): Vec | null {
   if (m.kind === "probe") return RIFTS[s.progress.questProgress] ?? null;
   if (m.kind === "fragment") return FRAGMENTS[s.progress.questProgress] ?? null;
   if (m.kind === "sentinel") return liveSites(s, "sentinel")[0] ?? WELL;
+  if (m.kind === "prism") return liveSites(s, "prism")[0] ?? null;
+  if (m.kind === "relight") return MIRROR_SENTINELS[s.progress.questProgress] ?? null;
+  if (m.kind === "double") {
+    // They haunt the whole Mirror: point the way in until the ship gets there.
+    const away = Math.hypot(s.player.x - MIROIR.x, s.player.y - MIROIR.y);
+    return away > MIRROR.radius - 500 ? ENVERS : null;
+  }
   if (m.kind === "beacon") return BEACONS[s.progress.questProgress] ?? null;
   if (m.kind === "salvage") return nearestSalvage(s);
   const zone =

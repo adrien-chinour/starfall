@@ -21,4 +21,7 @@ export const FOE_NAMES: Record<FoeType, string> = {
   wraith: "Spectre",
   sentinel: "Sentinelle",
   watcher: "Veilleur",
+  double: "Reflet",
+  prism: "Prisme",
+  other: "L'Autre",
 };

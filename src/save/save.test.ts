@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { newProgress } from "../game/state.ts";
+import { QUEST } from "../data/quest.ts";
+import { activeMission } from "../game/progress.ts";
 import { load, migrate, save, SAVE_KEY, SAVE_VERSION, type Storage } from "./save.ts";
 
 const memory = (): Storage & { data: Map<string, string> } => {
@@ -51,6 +53,7 @@ describe("save", () => {
       forge: false,
       citadel: false,
       phare: false,
+      envers: false,
       carrieres: false,
       cimetiere: false,
       fiefs: false,
@@ -198,5 +201,15 @@ describe("save", () => {
     });
     expect(back.progress.known.scorie).toBe(true);
     expect(back.progress.fiefs).toEqual({ stock: 40, since: 5, calm: 9 });
+  });
+
+  it("migrates a version 10 save: a pilot who had finished the quest gets chapter 6", () => {
+    const done = QUEST.findIndex((m) => m.id === "5.7") + 1;
+    const progress = JSON.parse(JSON.stringify({ ...newProgress(), level: 35, questIndex: done }));
+    delete progress.known.envers;
+    const m = migrate({ v: 10, progress, hullRatio: 1, savedAt: 3 });
+    expect(m.v).toBe(SAVE_VERSION);
+    expect(m.progress.known.envers).toBe(false);
+    expect(activeMission(m.progress)?.id).toBe("6.1");
   });
 });

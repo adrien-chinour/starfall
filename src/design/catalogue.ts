@@ -1,6 +1,6 @@
 /** Every 3D model of the game, as the design board shows it: built by the game's own render code. */
 import type { Object3D, Texture } from "three";
-import type { FiefId } from "../data/quest.ts";
+import { ENVERS, type FiefId } from "../data/quest.ts";
 import { FIEFS } from "../data/regions.ts";
 import { SHIPS, type ShipId } from "../data/ships.ts";
 import { fiefName } from "../game/fiefs.ts";
@@ -17,6 +17,7 @@ import {
   buildWraith,
 } from "../render/abyss.ts";
 import { buildCitadel, buildLineRelays } from "../render/frontier.ts";
+import { buildPrism, reflectModel } from "../render/mirror.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "../render/legion.ts";
 import { buildBillboard } from "../render/billboards.ts";
 import { buildCity, buildFreighter } from "../render/lumen.ts";
@@ -130,6 +131,7 @@ export const CATALOGUE: readonly Entry[] = [
   ship("bastion"),
   ship("heron"),
   ship("leviathan"),
+  ship("eclipse"),
   {
     id: "escorte",
     name: "Drone d'escorte",
@@ -297,8 +299,29 @@ export const CATALOGUE: readonly Entry[] = [
     id: "veilleur",
     name: "Le Veilleur",
     family: "abysse",
-    note: "Boss final : œil de cristal dans une couronne de huit pétales.",
+    note: "Boss du chapitre 5 : œil de cristal dans une couronne de huit pétales.",
     build: (t) => buildWatcher(t.flame).root,
+  },
+  {
+    id: "reflet",
+    name: foe("double"),
+    family: "abysse",
+    note: "Copie du vaisseau du pilote, en verre violet ; ici, celle du Faucon.",
+    build: (t) => reflectModel(buildPlayer(t.flame, "faucon").root, false),
+  },
+  {
+    id: "prisme",
+    name: foe("prism"),
+    family: "abysse",
+    note: "Miroir en arc devant un cœur de cristal : la face renvoie les tirs, le dos est nu.",
+    build: (t) => buildPrism(t.flame).root,
+  },
+  {
+    id: "autre",
+    name: foe("other"),
+    family: "abysse",
+    note: "Boss du chapitre 6 : le vaisseau du pilote, sombre, à feux violets ; ici, le Léviathan.",
+    build: (t) => reflectModel(buildPlayer(t.flame, "leviathan").root, true),
   },
 
   {
@@ -393,6 +416,13 @@ export const CATALOGUE: readonly Entry[] = [
     family: "structures",
     note: "Plateforme hexagonale et tour à lanterne au double faisceau.",
     build: (t) => buildPhare(t.glow, t.flame).group,
+  },
+  {
+    id: "envers",
+    name: "L'Envers",
+    family: "structures",
+    note: "Le Phare en violet, désert.",
+    build: (t) => buildPhare(t.glow, t.flame, ENVERS, 0xc9b0ff).group,
   },
   {
     id: "comptoir",

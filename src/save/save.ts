@@ -1,7 +1,7 @@
 import { newProgress, type Progress } from "../game/state.ts";
 
 export const SAVE_KEY = "starfall.save";
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface SaveData {
   v: number;
@@ -119,6 +119,12 @@ const MIGRATIONS: Migration[] = [
     const fiefs = { stock: 0, since: 0, calm: 0, ...(p.fiefs as Record<string, number> | undefined) };
     const storm = { day: 0, done: [], ...(p.storm as Record<string, unknown> | undefined) };
     return { ...raw, v: 10, progress: { ...p, known, fiefs, storm } };
+  },
+  // v10 → v11 (chapter 6): the Envers. A finished quest goes on by itself: its index points at mission 6.1.
+  (raw) => {
+    const p = (raw.progress ?? {}) as Record<string, unknown>;
+    const known = { envers: false, ...(p.known as Record<string, boolean> | undefined) };
+    return { ...raw, v: 11, progress: { ...p, known } };
   },
 ];
 

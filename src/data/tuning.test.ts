@@ -1,14 +1,23 @@
 import { describe, expect, it } from "vite-plus/test";
 import { maxHull, maxShield } from "../game/ship.ts";
 import { newProgress } from "../game/state.ts";
-import { FOES, foeDamage, foeScale, xpNeeded } from "./tuning.ts";
+import { boltDamage, FOES, foeDamage, foeScale, xpNeeded } from "./tuning.ts";
 
 describe("late game curves", () => {
-  it("hits as before up to level 12, then grows slower than the foes' hull", () => {
+  it("hits as before up to level 12, then grows slower than the foes' hull, up to the last gear", () => {
     for (let lv = 1; lv <= 12; lv++) expect(foeDamage(lv)).toBeCloseTo(foeScale(lv), 9);
-    for (let lv = 13; lv <= 40; lv++) {
+    for (let lv = 13; lv <= 36; lv++) {
       expect(foeDamage(lv)).toBeGreaterThan(foeDamage(lv - 1));
       expect(foeDamage(lv) / foeDamage(lv - 1)).toBeCloseTo(1.12, 9);
+    }
+  });
+
+  it("past the last gear, foes grow no faster than the pilot", () => {
+    for (let lv = 37; lv <= 45; lv++) {
+      expect(foeScale(lv) / foeScale(lv - 1)).toBeCloseTo(boltDamage(lv) / boltDamage(lv - 1), 9);
+      expect(foeDamage(lv)).toBeGreaterThan(foeDamage(lv - 1));
+      const hull = (l: number) => maxHull({ ...newProgress(), level: l });
+      expect(foeDamage(lv) / foeDamage(lv - 1)).toBeLessThan(hull(lv) / hull(lv - 1) + 0.015);
     }
   });
 

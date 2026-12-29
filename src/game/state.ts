@@ -33,7 +33,10 @@ export type FoeType =
   | "shard"
   | "wraith"
   | "sentinel"
-  | "watcher";
+  | "watcher"
+  | "double"
+  | "prism"
+  | "other";
 export type Affix = "armored" | "fast" | "regen";
 export type OrderType = "orbit" | "approach" | "keep";
 
@@ -104,6 +107,15 @@ export interface Foe {
   incident?: boolean;
   /** A roaming boss (endgame): bigger, tougher, rich loot. */
   rover?: boolean;
+  /** Reflection: class of the ship it copies, the pilot's when it appeared. */
+  ship?: ShipId;
+  /** The false one of the two, in the last phase of « L'Autre ». */
+  decoy?: boolean;
+  /** « L'Autre » and its decoy: point of the current dash, and seconds before the next one. */
+  dash?: { x: number; y: number; t: number };
+  /** « L'Autre »: seconds left of its shield cell and of its overcharge. */
+  ward?: number;
+  rush?: number;
 }
 
 /** A hidden site of the day. Drawn from the day number, never saved: only which are done is. */
@@ -326,6 +338,11 @@ export interface Assault {
   left: number[];
 }
 
+/** The Mirror strikes back at the Envers (mission 6.5): ids of the wave still standing. */
+export interface Wave {
+  left: number[];
+}
+
 /** Lightning about to fall. */
 export interface Strike {
   x: number;
@@ -350,6 +367,8 @@ export type GameEvent =
   | { type: "blink"; id: number; x0: number; y0: number; x1: number; y1: number }
   | { type: "riftProbe"; index: number; x: number; y: number }
   | { type: "fragment"; index: number; x: number; y: number }
+  | { type: "mirror"; step: "log" | "wave" | "sentinel"; index: number; x: number; y: number }
+  | { type: "reflect"; x: number; y: number }
   | { type: "contractAccept"; kind: ContractKind }
   | { type: "contractProgress"; kind: ContractKind; progress: number; goal: number }
   | { type: "contractDone"; kind: ContractKind; credits: number; xp: number; insignes: number }
@@ -443,6 +462,7 @@ export interface GameState {
   /** The Fiefs: garrison under attack, and assault on a post held. */
   siege: Siege | null;
   assault: Assault | null;
+  wave: Wave | null;
   /** The Storm: shield cut (out of a rod's reach), lightning on its way, time to the next volley, relic in progress. */
   ionized: boolean;
   strikes: Strike[];
@@ -504,6 +524,7 @@ export const newProgress = (): Progress => ({
     forge: false,
     citadel: false,
     phare: false,
+    envers: false,
     carrieres: false,
     cimetiere: false,
     fiefs: false,
@@ -595,6 +616,7 @@ export function createState(progress: Progress = newProgress(), hullRatio = 1, s
     guarded: 0,
     siege: null,
     assault: null,
+    wave: null,
     ionized: false,
     strikes: [],
     strikeT: 0,

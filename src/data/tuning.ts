@@ -28,8 +28,15 @@ const XP_STEEP = { from: 30, by: 1.08 } as const;
 export const xpNeeded = (lv: number): number =>
   Math.round(40 * lv ** 1.5 * XP_STEEP.by ** Math.max(0, lv - XP_STEEP.from));
 
+/**
+ * Past this level the pilot has every grade's gear: foes then grow no faster than the pilot's own damage and hull do.
+ * Up to it, nothing changes.
+ */
+const FOE_LATE = { from: 36, hull: 1.1, damage: 1.03 } as const;
+const late = (lv: number): number => Math.max(0, lv - FOE_LATE.from);
+
 /** Hull of the foes: it follows the pilot's damage and gear. */
-export const foeScale = (lv: number): number => 1.18 ** (lv - 1);
+export const foeScale = (lv: number): number => 1.18 ** (Math.min(lv, FOE_LATE.from) - 1) * FOE_LATE.hull ** late(lv);
 
 /**
  * Damage of the foes, and of what surrounds them (rifts, lightning). As steep as their hull up to `from`, then gentler:
@@ -37,7 +44,9 @@ export const foeScale = (lv: number): number => 1.18 ** (lv - 1);
  */
 const FOE_DAMAGE = { from: 12, early: 1.18, late: 1.12 } as const;
 export const foeDamage = (lv: number): number =>
-  FOE_DAMAGE.early ** (Math.min(lv, FOE_DAMAGE.from) - 1) * FOE_DAMAGE.late ** Math.max(0, lv - FOE_DAMAGE.from);
+  FOE_DAMAGE.early ** (Math.min(lv, FOE_DAMAGE.from) - 1) *
+  FOE_DAMAGE.late ** Math.max(0, Math.min(lv, FOE_LATE.from) - FOE_DAMAGE.from) *
+  FOE_LATE.damage ** late(lv);
 
 export const FOES = {
   drone: { hp: 22, speed: 110, radius: 14, xp: 6, contact: 10, aggro: 280, length: 30 },
@@ -219,6 +228,67 @@ export const FOES = {
     aggro: 1300,
     length: 260,
   },
+  /** Reflection of the pilot's own ship: circles at range and fires one volley from the same guns. */
+  double: {
+    hp: 100,
+    speed: 150,
+    keep: 240,
+    /** Sideways speed around the ship: slow enough for aimed bolts to land. */
+    around: 55,
+    bolt: 4,
+    boltSpeed: 330,
+    cooldown: 1.9,
+    radius: 22,
+    xp: 26,
+    aggro: 480,
+    length: 64,
+  },
+  /**
+   * Prism: static, a flat mirror that turns toward the ship. Bolts that hit it within `arc` of its face bounce back,
+   * at `reflect` × foe scale each; the way in is around it, faster than it turns.
+   */
+  prism: {
+    hp: 160,
+    turn: 0.28,
+    arc: 1.15,
+    reflect: 0.25,
+    bolt: 3,
+    boltSpeed: 240,
+    cooldown: 3.2,
+    radius: 32,
+    xp: 36,
+    aggro: 560,
+    length: 84,
+  },
+  /**
+   * « L'Autre »: the pilot's own ship, moving opposite to it about the heart of the Mirror. Then shield, overcharge
+   * and pulse in turn, with drones; then a decoy at its side.
+   */
+  other: {
+    hp: 400,
+    /** It answers a move late: a dash to the opposite point every `beat` seconds, then it stands still, and can be hit. */
+    speed: 300,
+    beat: 2.6,
+    bolt: 3.2,
+    boltSpeed: 340,
+    cooldown: 1,
+    /** Damage kept under its shield cell, and how long the cell and the overcharge last. */
+    ward: 0.25,
+    wardTime: 3.5,
+    rushTime: 4,
+    items: 7,
+    pulse: 420,
+    decoy: 0.06,
+    split: 8,
+    apart: 160,
+    /** Farthest it stays from the ship: under the shortest radar of the shipyard, so it can always be fought. */
+    reach: 290,
+    range: 440,
+    radius: 32,
+    xp: 60,
+    aggro: 1300,
+    length: 130,
+  },
   /** Cruiser « Hurlant »: broadsides and torpedoes, then shields fed by jammers, then rings and a ram. */
   hurlant: {
     hp: 560,
@@ -243,6 +313,29 @@ export const HOLD = { radius: 320, time: 25, wave2: 12 } as const;
  * edge); inside `core`, it burns (`burn` × foe scale per second). Mission 5.3 probes them within `probe` for `time`.
  */
 export const RIFT = { pull: 900, core: 120, accel: 170, burn: 1.5, probe: 300, time: 8 } as const;
+
+/**
+ * The Mirror (chapter 6), a disc around its heart, open once the Watcher is down: foes there follow the pilot past the
+ * levels of the zone, `edge` on the rim, `heart` at the centre.
+ */
+export const MIRROR = {
+  radius: 9000,
+  edge: 34,
+  heart: 41,
+  /** Mission 6.4: stay this close to the Vigilant's double, this long. */
+  log: { radius: 260, time: 10 },
+  /** Mission 6.5: a wave comes `pause` seconds after the last one, once the ship is `near`; past `leave` it starts over. */
+  defend: { near: 1000, leave: 1700, pause: 4, distance: 760 },
+  /** Mission 6.6: stay within `radius`; the timer waits while a foe is within `clear` of the sentinel. */
+  relight: { radius: 280, time: 12, clear: 200, distance: 600 },
+} as const;
+
+/** The waves of mission 6.5. */
+export const MIRROR_WAVES = [
+  ["double", "double", "wraith", "wraith"],
+  ["bomber", "lancer", "lancer", "lancer", "double"],
+  ["double", "double", "double", "jammer"],
+] as const;
 
 /** Damage over time (beams, rift cores) is gathered and dealt in ticks, so that hits stay readable. */
 export const BURN_TICK = 0.4;
@@ -276,6 +369,7 @@ export const SITES = {
   pylonRespawn: 300,
   mineRespawn: 180,
   sentinelRespawn: 300,
+  prismRespawn: 300,
 } as const;
 
 export const WORLD = {

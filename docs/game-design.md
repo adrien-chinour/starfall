@@ -154,6 +154,13 @@ voilé par un bouclier tenu par trois sentinelles à 640 u, jusqu'à la mission 
 (15 %), brouilleur escorté de 2 éclats (15 %). Les dégâts continus (rayons, cœur des failles) s'appliquent par
 paliers de 0,4 s.
 
+**Le Miroir** (chapitre 6) : l'ouest de l'Abysse, copie de l'est retournée autour d'Origine, point pour point. Il
+répond une fois le Veilleur abattu. L'**Envers** (−27 800, 2 400) est le double du Phare, désert ; le **cœur**
+(−35 200, 4 200) fait face au Puits : un disque d'argent, trois sentinelles éteintes à 640 u. Quatre **prismes** en
+(−29 800, −1 800), (−32 600, 800), (−31 600, 5 600) et (−30 400, 9 200) ; l'image du **Vigilant**, entier, en
+(−33 000, 9 600). À moins de 9 000 u du cœur, les ennemis suivent leur propre échelle : niveau 34 au bord, 41 au
+cœur. Apparitions : reflet (45 %), spectre (25 %), 2 éclats (17 %), 3 lanciers (13 %).
+
 ### Régions de l'ouest
 
 La quête reste à l'est ; quatre régions dessinées à la main occupent l'ouest et le sud. Leur contenu vient de graines à part,
@@ -222,7 +229,8 @@ repaire de la Reine (une fois la mission 2.6 atteinte), de l'objectif de quête 
 Commandant, elle s'élargit à la Nébuleuse Cendre : nuages de cendre, balises (allumées ou non), Forge une fois
 localisée. Une fois Varek abattu, elle s'élargit à la Frontière : Citadelle, relais de la ligne (tenus ou non),
 champs de mines, mouillage du Hurlant après la mission 4.6. Une fois le Hurlant abattu, elle s'élargit à l'Abysse :
-Phare, failles (sondées ou non), fragments restants, Puits. La minicarte suit la même échelle. Elle suspend le vol et
+Phare, failles (sondées ou non), fragments restants, Puits. Une fois le Veilleur abattu, elle montre le Miroir et ses
+sentinelles (rallumées ou non). La minicarte suit la même échelle. Elle suspend le vol et
 permet de lancer un saut quantique vers une destination connue, à plus de 500 u. Elle s'ouvre centrée sur le vaisseau,
 à une échelle lisible ; on la déplace au doigt ou à la souris et on zoome au pincement, à la molette ou aux boutons
 + et −, jusqu'à 700 u de rayon visible. Les boutons « Vaisseau » et « Système » recentrent sur le vaisseau ou montrent
@@ -292,7 +300,7 @@ seuil de niveau de ce contenu tombe sur le niveau d'un grade.
 | Capitaine de vaisseau | 20 | 5 galons d'or | Héron, charge IEM, plans Mk V |
 | Commodore | 25 | 1 étoile | second drone d'escorte |
 | Contre-amiral | 30 | 2 étoiles | Léviathan |
-| Amiral | 40 | 3 étoiles et lauriers | livrée dorée |
+| Amiral | 40 | 3 étoiles et lauriers | Éclipse, livrée dorée |
 
 La Frontière et L'Abysse s'ouvrent avec la quête (Varek, puis le Hurlant abattus), pas avec un grade.
 
@@ -316,6 +324,7 @@ Le grade ne se perd jamais. Le niveau continue de monter entre deux grades (poin
 | Canonnière | Bastion | coque lourde, canons de flanc, tourelles | 3 armes, 2 modules | Commandant + 30 insignes |
 | Croiseur d'escorte | Héron | trois tourelles, longue portée, gros boost | 3 tourelles | Capitaine de vaisseau + 60 insignes |
 | Cuirassé | Léviathan | quatre tourelles, coque de forteresse, lent | 4 tourelles | Contre-amiral + 80 insignes |
+| Frégate de l'Amirauté | Éclipse | trois canons lourds, bouclier immense, agile | 3 tourelles | Amiral + 150 insignes |
 
 Un vaisseau plus grand n'est pas seulement plus fort : il est plus gros (plus facile à toucher), plus lent à virer,
 et change la façon de jouer.
@@ -331,9 +340,10 @@ insignes et en crédits, au grade requis.
 | Bastion | Commandant, 30 insignes, 8 000 crédits | ×2,2 | ×1,6 | ×1 | 2 tourelles, toutes les 0,34 s | 128 u/s | 380 u | 24 u |
 | Héron | Capitaine de vaisseau, 60 insignes, 22 000 crédits | ×2,7 | ×2,3 | ×1,05 | 3 tourelles, toutes les 0,32 s | 150 u/s | 430 u | 26 u |
 | Léviathan | Contre-amiral, 80 insignes, 45 000 crédits | ×3,5 | ×2,9 | ×1,1 | 4 tourelles, toutes les 0,36 s | 120 u/s | 470 u | 32 u |
+| Éclipse | Amiral, 150 insignes, 90 000 crédits | ×3,1 | ×3,8 | ×1,35 | 3 tourelles, toutes les 0,32 s | 150 u/s | 460 u | 29 u |
 
 Le Faucon vire un peu moins vite que le Moucheron (1,65 contre 1,8 rad/s), le Bastion nettement moins (1,2), le
-Héron entre les deux (1,4), le Léviathan le plus lentement (0,95). Le Héron a 3,2 s de boost, le Bastion et le
+Héron entre les deux (1,4), l'Éclipse presque autant (1,35), le Léviathan le plus lentement (0,95). Le Héron et l'Éclipse ont 3,2 s de boost, le Bastion et le
 Léviathan 2,4 s.
 
 ## Ennemis
@@ -355,6 +365,8 @@ Léviathan 2,4 s.
 | Éclat | cristal de l'Abysse, en grappe : tourne à 230 u du joueur et tire des paires de traits ; brisé, il se fend en 2 éclats plus petits (35 % de la coque, plus rapides, un seul trait), qui rapportent 40 % de l'XP et de la ferraille |
 | Spectre | à demi transparent ; dérive à distance, puis toutes les 3,4 s environ se téléporte à 170–250 u du joueur et tire une rafale de 3 traits rapides après 0,45 s ; Abysse |
 | Sentinelle | statique, garde le voile du Puits ; une fois réveillée, ses deux rayons opposés de 520 u s'allument en 1,5 s et balaient le cercle (0,5 rad/s) ; un anneau de 10 traits toutes les 4,5 s ; revient 5 min après sa destruction, jusqu'à la fin de la mission 5.5 |
+| Reflet | copie du vaisseau que pilote le joueur au moment où il apparaît, mêmes canons, même taille ; tourne lentement à 240 u et tire une salve toutes les 1,9 s ; Miroir |
+| Prisme | statique ; sa face (66° de part et d'autre) renvoie les tirs comme un miroir, son dos est nu ; il pivote vers le joueur à 0,28 rad/s, moins vite qu'un vaisseau qui lui tourne autour ; trois traits lents toutes les 3,2 s ; revient 5 min après sa destruction, jusqu'à la fin de la mission 6.3 |
 | Élite | ennemi normal avec 1 affixe, 2 à partir du niveau 6 une fois sur deux, meilleur butin ; certains portent un nom (voir « Contrats, incidents, élites nommés et boss errants ») |
 | Boss de zone | phases, motifs de tir, apparition sur balise |
 
@@ -370,6 +382,8 @@ choisit ses combats ; la difficulté vient de la zone où il s'aventure, pas de 
 Niveau d'un ennemi = niveau minimal de la zone + part de la distance parcourue dans l'anneau. Butin et XP suivent.
 La coque des ennemis gagne 18 % par niveau, cumulés. Leurs dégâts, ceux des failles et de la foudre gagnent aussi 18 %
 par niveau jusqu'au niveau 12, puis 12 % : la coque du pilote grandit d'un montant fixe par niveau et ne suivrait pas.
+Au-delà du niveau 36, où l'équipement est au complet, la coque des ennemis ne gagne plus que 10 % par niveau, comme les
+dégâts du pilote, et leurs dégâts 3 %.
 Réglages : `foeScale` et `foeDamage`, `src/data/tuning.ts`.
 
 ## Missions
@@ -466,7 +480,7 @@ Il y a vingt ans, la Chute a pulvérisé l'anneau colonial : une pluie de débri
 Origine est le dernier poste tenu. Cadet tout juste breveté, le joueur reprend l'espace anneau par anneau et cherche
 ce qui est tombé. Les pillards de la Rouille ont fait leur nid dans les ruines.
 
-Cinq chapitres, un par zone. Les missions s'enchaînent dans l'ordre, ne se rejouent pas, et chacune demande un
+Six chapitres jouables : un par zone, puis le Miroir, à l'ouest de l'Abysse. Les missions s'enchaînent dans l'ordre, ne se rejouent pas, et chacune demande un
 **niveau minimal** : tant qu'il n'est pas atteint, elle reste verrouillée (« niveau N requis » dans le suivi de
 quête), et les missions journalières ou le vol libre apportent l'XP qui manque. Les récompenses de quête ne suffisent
 pas à elles seules pour atteindre le niveau suivant. La dernière mission d'un chapitre mène à la zone suivante, dont
@@ -479,6 +493,8 @@ l'accès demande aussi le grade correspondant.
 | 3. Dans la cendre | Nébuleuse Cendre | 11 à 18 | 6 | Varek, chef de la Rouille |
 | 4. La ligne | Frontière | 18 à 26 | 7 | le croiseur « Hurlant » |
 | 5. Ce qui est tombé | L'Abysse | 26 à 34 | 7 | le Veilleur |
+| 6. Le Miroir | L'Abysse, à l'ouest | 34 à 42 | 7 | l'Autre |
+| 7. Ce qui dort dessous (prévu) | tout le système | 42 à 50 | 7 | le Dormeur |
 
 Chapitre 1, jouable dans la version 0.1 :
 
@@ -550,7 +566,7 @@ lanciers, et rappelle deux brouilleurs 20 s après la chute des derniers ; la ba
 Sous 30 % : il fonce sur le joueur (230 u/s, quatre fois les dégâts d'un trait au contact), avec des bordées
 toutes les 2,4 s.
 
-Chapitre 5, jouable dans la version 0.5, dernier chapitre de la quête :
+Chapitre 5, jouable dans la version 0.5 :
 
 | Mission | Niveau | Objectif | Récompense |
 |---|---|---|---|
@@ -573,7 +589,61 @@ ses rayons de 720 u brûlent ce qu'ils touchent. Phase 1 : deux rayons, un annea
 60 % de sa coque : trois rayons plus rapides, il attire le vaisseau vers lui (jusqu'à 75 u/s² à moins de 1 200 u),
 un anneau de 14 traits toutes les 5 s, et il appelle 2 éclats toutes les 10 s (4 au plus). Sous 25 % : quatre
 rayons, des spirales de traits, et une téléportation toutes les 5 s à 420 u du joueur, sans quitter le Puits
-(900 u). Sa chute termine la quête : « l'espace est à vous ». Le suivi de quête renvoie alors aux contrats de station.
+(900 u). Sa chute réveille le Miroir : le Phare capte son propre
+appel, venu de l'ouest.
+
+**Le Veilleur était un gardien.** Ce qui est tombé il y a vingt ans n'est pas une arme : le Veilleur tenait autre chose
+endormi, et les débris de la Chute fuyaient le centre. L'abattre était une erreur, que les chapitres 6 et 7 racontent.
+
+Chapitre 6, « Le Miroir » :
+
+| Mission | Niveau | Objectif | Récompense |
+|---|---|---|---|
+| 6.1 Le second feu | 34 | s'amarrer à l'Envers | 14 000 XP, 12 000 crédits, 12 insignes |
+| 6.2 Reflets | 35 | abattre 6 reflets de son propre vaisseau | 15 000 XP, 12 500 crédits, 12 insignes |
+| 6.3 Les prismes | 36 | briser 4 prismes, en les prenant à revers | 16 500 XP, 13 000 crédits, 13 insignes |
+| 6.4 Le Vigilant, intact | 37 | copier le journal du croiseur : 10 s à moins de 260 u | 18 000 XP, 14 000 crédits, 13 insignes |
+| 6.5 Tenir l'Envers | 38 | repousser 3 vagues autour de l'Envers | 20 000 XP, 15 000 crédits, 14 insignes |
+| 6.6 Qui garde les sentinelles | 40 | rallumer les 3 sentinelles, dans l'ordre | 24 000 XP, 16 000 crédits, 15 insignes |
+| 6.7 L'Autre | 41 | abattre l'Autre, qui apparaît à 1 300 u du cœur | 30 000 XP, 25 000 crédits, 30 insignes |
+
+**Journal du Vigilant** (6.4) : le compteur se suspend hors du rayon ; à l'arrivée, 2 spectres et un reflet attaquent.
+Le journal dit : « Le Veilleur ne nous chasse pas. Il monte la garde. »
+**Tenir l'Envers** (6.5) : une vague arrive 4 s après qu'on s'est approché à 1 000 u (2 reflets et 2 spectres ; un
+bombardier, 3 lanciers et un reflet ; 3 reflets et un brouilleur). Pendant une vague, les canons de l'Envers se taisent et
+son quai est fermé. S'éloigner à plus de 1 700 u ou mourir annule la vague en cours, pas celles déjà repoussées.
+**Rallumer une sentinelle** (6.6) : rester 12 s à moins de 280 u ; 3 ennemis attaquent, puis 4, puis 5, et le compteur
+s'arrête tant que l'un d'eux est à moins de 200 u d'elle.
+
+**L'Autre** (niveau 42) est le vaisseau du joueur, en sombre, et porte la même classe. Phase 1 : il se place à l'opposé du
+joueur par rapport au cœur, avec un temps de retard : il file, puis s'arrête, et c'est là qu'on le touche. Il ne s'éloigne
+jamais à plus de 290 u, sous le plus court radar du chantier, et tire une salve par seconde. Sous 65 % de sa coque, il
+puise dans les consommables, un toutes les 7 s : cellule (dégâts subis ×0,25 pendant 3,5 s), surcharge (cadence doublée
+pendant 4 s), impulsion à 420 u (boost vidé, bouclier à moitié) avec 2 drones. Sous 30 %, il se dédouble : le leurre a la
+même étiquette et la même barre de vie, tire bien moins fort et cède vite ; les deux échangent parfois leurs places. Seul
+le vrai a des flammes aux réacteurs, et le repère de quête reste sur le cœur. Un autre leurre vient 8 s après la chute
+du précédent. Sa mort termine la quête jouable.
+
+Récompenses du chapitre : l'Envers, port d'attache de plus, dont les contrats se jouent dans l'ouest de l'Abysse, et
+des insignes pour l'Éclipse.
+
+Chapitre 7, « Ce qui dort dessous » (prévu, pas encore jouable) : l'appel vient d'Origine, bâtie sur ce que le Veilleur
+gardait. Sa mort l'a réveillé.
+
+| Mission | Niveau | Objectif |
+|---|---|---|
+| 7.1 L'appel d'Origine | 42 | revenir à la station Origine |
+| 7.2 Les brèches | 43 | refermer 3 brèches : Ceinture, Champ de débris, Nébuleuse |
+| 7.3 La dette de la Rouille | 44 | escorter un convoi de la Rouille jusqu'à la Forge |
+| 7.4 Le cœur du Hurlant | 45 | extraire le réacteur de son épave, dans la Frontière |
+| 7.5 La serrure | 46 | porter les 3 fragments de la mission 5.6 à Lumen, bâtie sur la serrure |
+| 7.6 Le siège d'Origine | 48 | tenir 4 vagues avec la Citadelle et la Rouille |
+| 7.7 Le Dormeur | 50 | l'affronter, sous la station |
+
+**La Rouille devient une alliée** à ce chapitre : ses pilotes combattent aux côtés du joueur. Le Dormeur aurait trois
+phases : ses bras sortent de la Ceinture ; il éteint les tourelles et attire les débris ; son œil s'ouvre, et les alliés
+ouvrent des fenêtres de tir. Récompenses : la vraie fin, une livrée unique, les brèches comme activité répétable. Les
+ennemis de haut niveau près du centre restent cantonnés aux brèches, pour ne pas fermer la Ceinture aux nouveaux pilotes.
 
 Accès aux zones : un Cadet ou un Enseigne bute sur la limite de la Ceinture d'Origine (3 000 u) avec le message
 « grade Lieutenant requis » ; un Lieutenant entre dans le Champ de débris ; un Commandant (niveau 12) entre dans la
@@ -596,18 +666,18 @@ mission : niveau N requis ». Le suivi de quête reste affiché dans le HUD, ave
 
 ## Stations
 
-Six stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
+Sept stations : **Origine** (Ceinture d'Origine), l'**avant-poste Kappa** (Champ de débris), découvert en passant à
 moins de 620 u, la **cité Lumen**, découverte à 1 800 u, la **Citadelle** (Frontière), découverte à 1 600 u, le
-**Phare** (Abysse), découvert à 1 600 u, et le **Comptoir des Carrières** (Champ de débris), ouvert une fois son
+**Phare** et l'**Envers** (Abysse), découverts à 1 600 u, et le **Comptoir des Carrières** (Champ de débris), ouvert une fois son
 relais rallumé (voir « Régions de l'ouest »). Zone sûre : aucun ennemi n'apparaît à moins de 650 u (1 600 u autour de
-Lumen, 1 200 u autour de la Citadelle, 900 u autour du Phare), et les tourelles abattent tout hostile, boss excepté,
-qui entre dans un rayon de 520 u (Origine), 440 u (Kappa, Comptoir), 1 250 u (Lumen), 820 u (Citadelle) ou 600 u (Phare).
+Lumen, 1 200 u autour de la Citadelle, 900 u autour du Phare et de l'Envers), et les tourelles abattent tout hostile, boss excepté,
+qui entre dans un rayon de 520 u (Origine), 440 u (Kappa, Comptoir), 1 250 u (Lumen), 820 u (Citadelle) ou 600 u (Phare, Envers).
 
 La **Citadelle** est la forteresse de la ligne : un donjon hexagonal sur un bastion en étoile, six tours de canons,
 un anneau de capteurs qui tourne lentement et une jetée d'amarrage au sud. Elle a, comme Lumen, un chantier naval
 (qui vend le Héron et le Léviathan) et un équipementier ; trois pistes, au pied du bastion, exposent un Bastion, un
 Héron et un Léviathan (voir la vitrine des cités, plus bas). Le **Phare**, sans chantier, est un poste avancé : une
-plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse.
+plateforme hexagonale, une jetée et une tour dont le faisceau balaie l'Abysse. L'**Envers** en est le double violet, dont le faisceau tourne à l'envers.
 
 La **cité Lumen** est une grande cité marchande d'environ 1 900 u, qui a poussé sans plan : dix quartiers de travers, à
 des hauteurs différentes, autour d'une flèche décentrée ; tours (blocs à gradins, tours de verre hexagonales, tours
@@ -643,7 +713,7 @@ vite quand la caméra bouge ; ils s'effacent en passant au-dessus du vaisseau du
 (le tableau des contrats) et **Atelier** (fabrication, voir Industrie) ; une cité en ajoute deux, **Chantier naval** (achat et changement de vaisseau) et
 **Équipementier** (amélioration des quatre emplacements). Le dernier quai devient le port d'attache :
 c'est là qu'on se réveille et qu'on est remorqué. On s'y amarre en touchant la station ou par le bouton d'action (autopilote jusqu'au quai,
-amarrage dans un rayon de 260 u du centre, 300 u pour le Phare, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
+amarrage dans un rayon de 260 u du centre, 300 u pour le Phare et l'Envers, 340 u pour la Citadelle, 500 u pour Lumen). Une fois à quai :
 
 - **Hangar** : état de la coque, réparation à 0,5 crédit par point de coque manquant ;
 - **Soute et marché** : vente séparée de la ferraille, des pièces et du minerai (l'Atelier les utilise) ;

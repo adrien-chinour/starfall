@@ -143,6 +143,9 @@ Catalogue, règles et lecture :
 - `game/abyss.ts` porte l'Abysse : attraction des failles, dégâts continus regroupés par paliers (`addBurn`,
   `flushBurn`), sondes et fragments, IA des éclats, spectres, sentinelles et du Veilleur ; `beamsOf` donne les rayons,
   lus aussi par la vue.
+- `game/mirror.ts` porte le Miroir : niveau des ennemis en un point (`foeLevelAt`, à utiliser plutôt que `levelAt` pour
+  tout ennemi), journal, vagues et sentinelles du chapitre 6, IA des reflets, des prismes et de l'Autre. Le renvoi des
+  tirs par un prisme est dans `stepBolts` (`game/combat.ts`).
 - `game/contracts.ts` porte les contrats : offres d'un tableau tirées de la station et de `boardSeed` (rien n'est
   stocké que le contrat en cours), suivi (éliminations, épaves, amarrages, points de relevé), cibles nommées et
   `nameFoe`. `game/incidents.ts` tire et suit les incidents en vol, qui ne sont pas sauvegardés. Les tables vivent dans
@@ -190,7 +193,8 @@ Catalogue, règles et lecture :
   position du vaisseau). `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
   Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3, `render/frontier.ts` la Citadelle et les relais,
   `render/legion.ts` l'Escadre noire du chapitre 4, `render/abyss.ts` le Phare, les failles, les fragments, le Puits,
-  les rayons et les entités du chapitre 5, `render/incidents.ts` le cargo en détresse, la cache et le point de relevé, `render/exploration.ts` les sondes et les
+  les rayons et les entités du chapitre 5, `render/mirror.ts` le Miroir, les prismes et les copies du vaisseau du joueur
+  (`reflectModel`), `render/incidents.ts` le cargo en détresse, la cache et le point de relevé, `render/exploration.ts` les sondes et les
   sites cachés.
 
 ## Hébergement
