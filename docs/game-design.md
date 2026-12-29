@@ -209,7 +209,7 @@ quatre postes, chacun autour de son repère, dans une ceinture d'épaves.
 - Le **bouclier ne se recharge plus**, sauf à moins de 240 u d'un des dix **paratonnerres**.
 - La **foudre** tombe par salves de trois, toutes les 3 à 4 s au bord, 2 à 3 s au cœur : la première là où le vaisseau
   sera s'il garde son cap, les autres autour. Un cercle rouge de 120 u l'annonce 1,3 s avant. Elle inflige 4 fois la puissance des ennemis du lieu
-  (environ 80 points au niveau 19, 210 au niveau 25) et enlève 30 % de leur coque aux ennemis qu'elle touche. Un paratonnerre
+  (environ 55 points au niveau 19, 110 au niveau 25) et enlève 30 % de leur coque aux ennemis qu'elle touche. Un paratonnerre
   l'attire et la rend inoffensive.
 - **Reliques** : trois des six emplacements, tirés chaque jour, hors de portée des paratonnerres. Rester 7 s à moins de 140 u
   en décode une ; s'écarter pour esquiver met le décodage en pause, s'éloigner à plus de 280 u l'annule. Chacune donne 2 insignes,
@@ -236,8 +236,10 @@ partie à l'autre ; les ennemis réapparaissent par vagues autour de points de s
 Deux couches de progression :
 
 - **Le pilote** gagne de l'XP et des niveaux. Chaque niveau renforce la coque (+12) et le bouclier (+6), augmente les
-  dégâts de 10 % et répare entièrement le vaisseau. Les compétences s'apprennent à part, en temps réel (jalon 2,
-  voir [Compétences en temps réel](#compétences-en-temps-réel-eve-online)).
+  dégâts de 10 % et répare entièrement le vaisseau. Un niveau demande 40 × niveau^1,5 XP ; à partir du 31e, 8 % de
+  plus par niveau, cumulés, pour que les grappes d'ennemis de la fin du jeu ne donnent pas un niveau par minute. Les
+  compétences s'apprennent à part, en temps réel (jalon 2, voir [Compétences en temps
+  réel](#compétences-en-temps-réel-eve-online)).
 - **Le pilote** porte un **grade**, gagné en montant de niveau (voir ci-dessous) : c'est lui qui ouvre vaisseaux,
   zones et services.
 - **Le vaisseau** a une classe, des stats de base et des emplacements d'équipement.
@@ -366,6 +368,9 @@ moins de 300 u, pour que le combat se déroule à l'écran. Tirs ennemis lents e
 choisit ses combats ; la difficulté vient de la zone où il s'aventure, pas de la pression constante.
 
 Niveau d'un ennemi = niveau minimal de la zone + part de la distance parcourue dans l'anneau. Butin et XP suivent.
+La coque des ennemis gagne 18 % par niveau, cumulés. Leurs dégâts, ceux des failles et de la foudre gagnent aussi 18 %
+par niveau jusqu'au niveau 12, puis 12 % : la coque du pilote grandit d'un montant fixe par niveau et ne suivrait pas.
+Réglages : `foeScale` et `foeDamage`, `src/data/tuning.ts`.
 
 ## Missions
 

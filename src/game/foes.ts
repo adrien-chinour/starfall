@@ -1,6 +1,6 @@
 import { angDiff, clamp, TAU } from "../core/math.ts";
 import { STATIONS } from "../data/quest.ts";
-import { AFFIXES, ASH, FOES, foeScale, WORLD } from "../data/tuning.ts";
+import { AFFIXES, ASH, FOES, foeDamage, WORLD } from "../data/tuning.ts";
 import { levelAt, zoneIndexAt } from "../data/zones.ts";
 import { activeMission } from "./progress.ts";
 import { NAMED } from "../data/contracts.ts";
@@ -208,7 +208,7 @@ function droneAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   f.vy += ((dy / d) * sp - f.vy) * 1.6 * dt;
   f.a += dt * 3;
   if (d < shipStats(s.progress).radius + 4 && s.player.dead <= 0) {
-    hurtPlayer(s, FOES.drone.contact * foeScale(f.lv) * (f.elite ? 2 : 1), "drone");
+    hurtPlayer(s, FOES.drone.contact * foeDamage(f.lv) * (f.elite ? 2 : 1), "drone");
     s.events.push({ type: "explode", x: f.x, y: f.y, size: 1, kind: "drone" });
     return true;
   }
@@ -240,7 +240,7 @@ function raiderAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: n
   if (f.cd > 0 || d > R.fireRange || s.player.dead > 0 || Math.abs(angDiff(aim, f.a)) > 0.3) return;
   f.cd = ((f.boss ? 1.8 : 2.6) + s.rng() * 1.2) * cooldownOf(f);
   const spread = f.elite ? [-0.12, 0, 0.12] : [0];
-  for (const o of spread) shoot(s, f, f.a + o, R.boltSpeed, R.bolt * foeScale(f.lv));
+  for (const o of spread) shoot(s, f, f.a + o, R.boltSpeed, R.bolt * foeDamage(f.lv));
   s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
 }
 
@@ -269,7 +269,7 @@ function swarmAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
     f.vx += ((dx / d) * S.dive * sp - f.vx) * 5 * dt;
     f.vy += ((dy / d) * S.dive * sp - f.vy) * 5 * dt;
     if (d < shipStats(s.progress).radius + 2 && pl.dead <= 0) {
-      hurtPlayer(s, S.contact * foeScale(f.lv) * (f.elite ? 2 : 1), "swarm");
+      hurtPlayer(s, S.contact * foeDamage(f.lv) * (f.elite ? 2 : 1), "swarm");
       f.mode = 0;
       f.cd = (2.6 + s.rng() * 2) * cooldownOf(f);
       f.vx = (-dx / d) * 160;
@@ -301,7 +301,7 @@ function turretAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: n
       vx: Math.cos(f.a) * T.boltSpeed,
       vy: Math.sin(f.a) * T.boltSpeed,
       life: 2.6,
-      dmg: T.bolt * foeScale(f.lv),
+      dmg: T.bolt * foeDamage(f.lv),
       hostile: true,
       src: "turret",
     });
@@ -370,7 +370,7 @@ function queenAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   const aim = Math.atan2(dy, dx);
   f.a += clamp(angDiff(aim, f.a), -1.1 * dt, 1.1 * dt);
   if (s.player.dead > 0) return;
-  const dmg = Q.bolt * foeScale(f.lv);
+  const dmg = Q.bolt * foeDamage(f.lv);
   f.cd -= dt;
   if (f.cd <= 0 && d < 560) {
     f.cd = phase === 2 ? 2.2 : 2.8;
@@ -436,7 +436,7 @@ function stalkerAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: 
     if (f.cd <= 0 && f.shots > 0 && pl.dead <= 0) {
       f.shots--;
       f.cd = S.gap;
-      shoot(s, f, f.a + (s.rng() - 0.5) * 0.06, S.boltSpeed, S.bolt * foeScale(f.lv), 1.6, 18);
+      shoot(s, f, f.a + (s.rng() - 0.5) * 0.06, S.boltSpeed, S.bolt * foeDamage(f.lv), 1.6, 18);
       s.events.push({ type: "foeFire", x: f.x, y: f.y, a: f.a });
     }
     if (f.t2 <= 0) {
@@ -465,7 +465,7 @@ function frigateAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: 
     f.cd = (F.cooldown + s.rng() * 0.8) * cooldownOf(f);
     const n = f.elite ? 7 : 5;
     for (let i = 0; i < n; i++)
-      shoot(s, f, aim + (i - (n - 1) / 2) * 0.13, F.boltSpeed, F.bolt * foeScale(f.lv), 2.6, 30);
+      shoot(s, f, aim + (i - (n - 1) / 2) * 0.13, F.boltSpeed, F.bolt * foeDamage(f.lv), 2.6, 30);
     s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
   }
   f.t2 -= dt;
@@ -493,7 +493,7 @@ function pylonAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   if (f.cd > 0 || d > P.fireRange || s.player.dead > 0) return;
   f.cd = P.cooldown + s.rng() * 0.6;
   const aim = Math.atan2(dy, dx);
-  for (const o of [-0.09, 0.09]) shoot(s, f, aim + o, P.boltSpeed, P.bolt * foeScale(f.lv), 3.2, 30);
+  for (const o of [-0.09, 0.09]) shoot(s, f, aim + o, P.boltSpeed, P.bolt * foeDamage(f.lv), 3.2, 30);
   s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
 }
 
@@ -535,7 +535,7 @@ function varekAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: nu
   const aim = Math.atan2(dy, dx);
   f.a += clamp(angDiff(aim, f.a), -1.2 * dt, 1.2 * dt);
   if (pl.dead > 0) return;
-  const dmg = V.bolt * foeScale(f.lv);
+  const dmg = V.bolt * foeDamage(f.lv);
   f.cd -= dt;
   f.t2 -= dt;
   if (!f.cloaked && f.cd <= 0 && d < 600) {
@@ -602,7 +602,7 @@ function lancerAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: n
     const aim = Math.atan2(dy, dx);
     if (f.cd <= 0 && d < 330 && pl.dead <= 0 && Math.abs(angDiff(aim, Math.atan2(f.vy, f.vx))) < 0.5) {
       f.cd = L.cooldown * cooldownOf(f);
-      for (const o of [-0.05, 0.05]) shoot(s, f, aim + o, L.boltSpeed, L.bolt * foeScale(f.lv), 1.6, 18);
+      for (const o of [-0.05, 0.05]) shoot(s, f, aim + o, L.boltSpeed, L.bolt * foeDamage(f.lv), 1.6, 18);
       s.events.push({ type: "foeFire", x: f.x, y: f.y, a: aim });
     }
     if (d < 90) {
@@ -655,7 +655,7 @@ function bomberAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: n
   f.cd -= dt;
   if (f.cd <= 0 && d < B.keep + 260) {
     f.cd = (B.cooldown + s.rng()) * cooldownOf(f);
-    const dmg = B.torpedo * foeScale(f.lv);
+    const dmg = B.torpedo * foeDamage(f.lv);
     if (f.elite) for (const o of [-0.35, 0.35]) torpedo(s, f, f.a + o, dmg, 40);
     else torpedo(s, f, f.a, dmg, 40);
   }
@@ -713,7 +713,7 @@ function mineAi(s: GameState, f: Foe, d: number, dt: number): boolean {
   f.t2 -= dt;
   if (f.t2 > 0) return false;
   s.events.push({ type: "explode", x: f.x, y: f.y, size: 2, kind: "foe" });
-  if (d < M.blast) hurtPlayer(s, M.damage * foeScale(f.lv) * (1 - (d / M.blast) * 0.5), "mine");
+  if (d < M.blast) hurtPlayer(s, M.damage * foeDamage(f.lv) * (1 - (d / M.blast) * 0.5), "mine");
   return true;
 }
 
@@ -742,7 +742,7 @@ function hurlantAi(s: GameState, f: Foe, dx: number, dy: number, d: number, dt: 
           : "Le Hurlant hurle : il fonce sur vous !",
     });
   }
-  const dmg = H.bolt * foeScale(f.lv);
+  const dmg = H.bolt * foeDamage(f.lv);
   const charging = f.shots > 0;
   if (charging) {
     // Ram: straight at where the player was, for a moment.
