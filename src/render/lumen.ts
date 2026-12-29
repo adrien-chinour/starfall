@@ -1,13 +1,10 @@
 import {
-  AdditiveBlending,
   type BufferGeometry,
-  Color,
   Group,
   type Material,
   Mesh,
   type Object3D,
   Sprite,
-  SpriteMaterial,
   type Texture,
   TorusGeometry,
 } from "three";
@@ -17,31 +14,12 @@ import { mulberry32 } from "../core/rng.ts";
 import { BILLBOARDS } from "../data/billboards.ts";
 import { KAPPA, LUMEN } from "../data/quest.ts";
 import { LUMEN_PIERS } from "../data/showcase.ts";
+import { beam, light, shuttle, spireMats, SQUASH, Traffic, trafficModel, U, type Route, type Spire } from "./city.ts";
 import { flameMaterial, Kit, type MatKey, rotate, shipMaterials, sym, type P2, type ShipMaterials } from "./kit.ts";
 import { hullTextures } from "./textures.ts";
 
-const hdr = (hex: number, k: number) => new Color(hex).multiplyScalar(k);
-
-/** City units: the city is drawn with the ship kit at 16 u per unit, so that hull textures cover it. */
-const U = 16;
-/** Heights are squashed: the city spreads twice as wide as it rises, so it never towers over the camera. */
-const SQUASH = 0.55;
 /** The spire does not stand at the centre: the city grew around it, mostly to the south and the west. */
 const SPIRE = { x: 6 * U, y: -9 * U };
-
-function light(glow: Texture, color: number, size: number): Sprite {
-  const s = new Sprite(
-    new SpriteMaterial({
-      map: glow,
-      color: hdr(color, 3),
-      blending: AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  );
-  s.scale.setScalar(size);
-  return s;
-}
 
 export const lumenMats = (seed: number, windows = false): ShipMaterials =>
   shipMaterials({
@@ -129,8 +107,7 @@ export interface City {
   group: Group;
   rings: Object3D[];
   lights: Sprite[];
-  /** The spire, rising unsquashed above the flight plane toward the camera; its materials fade over the ship. */
-  spire: { group: Group; mats: Material[]; crown: SpriteMaterial; at: { x: number; y: number } };
+  spire: Spire;
 }
 
 /** Height of the market deck's top, world u: the spire stands on it. */
@@ -141,7 +118,7 @@ const DECK_TOP = -6.6 * U * SQUASH - 12 * 8;
  * the rest of the city it is not squashed: it rises some 200 u above the flight plane, into the foreground, so that
  * it slides against the city as the camera moves. The view fades it when the ship passes under it.
  */
-function buildSpire(glow: Texture, flame: Material): City["spire"] {
+function buildSpire(glow: Texture, flame: Material): Spire {
   const mats = lumenMats(305, true);
   const k = new Kit();
   k.post(0, 0, 0, 3, 11, "dark", 32, 10);
@@ -189,11 +166,7 @@ function buildSpire(glow: Texture, flame: Material): City["spire"] {
   group.add(crown);
   const at = { x: LUMEN.x + SPIRE.x, y: LUMEN.y + SPIRE.y };
   group.position.set(at.x, DECK_TOP, at.y);
-  const list: Material[] = [];
-  body.traverse((c) => {
-    if (c instanceof Mesh && !list.includes(c.material as Material)) list.push(c.material as Material);
-  });
-  return { group, mats: list, crown: crown.material, at };
+  return { group, mats: spireMats(body), crown: crown.material, at };
 }
 
 interface District {
@@ -244,13 +217,6 @@ const LINKS: readonly [number, number, number, number, number, number, MatKey][]
 
 /** Shipyard hall floating over the western district (render/showroom.ts): no tower under it. */
 const HALL = { x: -20, y: -2.5, r: 10 };
-
-/** A straight beam between two points, `w` wide, `h` thick. */
-function beam(k: Kit, x0: number, y0: number, x1: number, y1: number, w: number, z: number, h: number, mat: MatKey) {
-  const part = new Kit();
-  part.box(0, Math.hypot(x1 - x0, y1 - y0), 0, w, 0, h, mat);
-  k.place(part, x0, y0, Math.atan2(y1 - y0, x1 - x0), z);
-}
 
 /** A heap of cargo containers, stacked anyhow. */
 function containers(k: Kit, x: number, y: number, z: number, n: number, spread: number, r: () => number): void {
@@ -553,129 +519,10 @@ export function buildCity(glow: Texture, flameTex: Texture): City {
   return { group: g, rings: [wheelG, dishG], lights, spire: buildSpire(glow, flame) };
 }
 
-export type Hull = "freighter" | "shuttle" | "patrol";
-
-/** Friendly ships of the city: long freighters, small shuttles, patrol fighters. Drawn only, never simulated. */
-export function trafficModel(kind: Hull, mats: ShipMaterials, flame: Material): Group {
-  const k = new Kit();
-  if (kind === "freighter") {
-    k.slab(
-      sym([
-        [50, 0],
-        [44, 7],
-        [-46, 8],
-        [-50, 0],
-      ]),
-      0,
-      5,
-      "dark",
-      0.6,
-    );
-    for (let i = 0; i < 5; i++) k.box(-38 + i * 15, -26 + i * 15, 0, 16, 4.5, 8, i % 2 ? "accent" : "hull");
-    k.box(36, 48, 0, 10, 4.5, 6, "hull");
-    k.box(40, 46, 0, 6, 10.6, 1, "glass");
-    for (const s of [-1, 1]) k.engine(-56, -46, s * 4, 3, 3.4);
-  } else if (kind === "shuttle") {
-    k.slab(
-      sym([
-        [50, 0],
-        [30, 14],
-        [-40, 18],
-        [-50, 10],
-        [-50, 0],
-      ]),
-      0,
-      9,
-      "hull",
-      1.2,
-    );
-    k.slab(
-      sym([
-        [40, 0],
-        [26, 9],
-        [10, 9],
-        [10, 0],
-      ]),
-      9,
-      2,
-      "glass",
-      0.6,
-    );
-    for (const s of [-1, 1]) k.engine(-56, -44, s * 9, 4, 5);
-  } else {
-    k.slab(
-      sym([
-        [50, 0],
-        [24, 7],
-        [-30, 10],
-        [-48, 6],
-        [-48, 0],
-      ]),
-      0,
-      4,
-      "dark",
-    );
-    k.pair(
-      [
-        [10, 8],
-        [-22, 38],
-        [-32, 38],
-        [-28, 9],
-      ],
-      1,
-      2,
-      "hull",
-      0.5,
-    );
-    k.slab(
-      sym([
-        [26, 0],
-        [16, 3],
-        [2, 3],
-        [0, 0],
-      ]),
-      4.5,
-      1.6,
-      "glass",
-      0.6,
-    );
-    for (const s of [-1, 1]) {
-      k.tube(14, 46, s * 22, 2.4, 1, "metal", 8);
-      k.engine(-53, -38, s * 6, 3.4, 4);
-    }
-  }
-  const length = kind === "freighter" ? 90 : kind === "shuttle" ? 34 : 50;
-  return k.build(mats, flame, length / 100);
-}
-
 /** A lone city freighter, for the ship in distress of an in-flight incident. */
 export function buildFreighter(flameTex: Texture): Group {
   return trafficModel("freighter", lumenMats(311), flameMaterial(flameTex, 0x5ff2d6));
 }
-
-interface Lane {
-  kind: Hull;
-  /** Position and heading at time t. */
-  at: (t: number) => { x: number; y: number };
-  model: Group;
-  flames: Mesh[];
-  prev: { x: number; y: number } | null;
-  /** Fixed heading of a ship parked at the dock ring; moving ships face where they go. */
-  heading?: number;
-}
-
-/** Ping-pong along a straight lane, easing at both ends; never stops for long. */
-const shuttle = (ax: number, ay: number, bx: number, by: number, period: number, phase: number) => (t: number) => {
-  const u = ((t / period + phase) % 1) * 2;
-  const k = u < 1 ? u : 2 - u;
-  const e = k * k * (3 - 2 * k);
-  // Outbound and inbound legs run side by side, 90 u apart at mid-lane.
-  const side = (u < 1 ? 1 : -1) * 90 * Math.sin(Math.PI * e);
-  const len = Math.hypot(bx - ax, by - ay) || 1;
-  const nx = -(by - ay) / len;
-  const ny = (bx - ax) / len;
-  return { x: ax + (bx - ax) * e + nx * side, y: ay + (by - ay) * e + ny * side };
-};
 
 const orbit =
   (r: number, speed: number, phase: number, ry = r, ox = 0, oy = 0) =>
@@ -685,79 +532,41 @@ const orbit =
   });
 
 /** Friendly traffic around the Lumen city: freighters on their lanes, shuttles, a patrol. */
-export class Traffic {
-  readonly group = new Group();
-  private lanes: Lane[] = [];
-
-  constructor(flameTex: Texture) {
-    const mats = lumenMats(311);
-    const flame = flameMaterial(flameTex, 0x5ff2d6);
-    const kappa = { x: KAPPA.x + 500, y: KAPPA.y - 200 };
-    const out = (a: number, d: number) => ({ x: LUMEN.x + Math.cos(a) * d, y: LUMEN.y + Math.sin(a) * d });
-    const lane = (a: number, d0: number, d1: number, period: number, phase: number) =>
-      shuttle(out(a, d0).x, out(a, d0).y, out(a, d1).x, out(a, d1).y, period, phase);
-    const R = 900;
-    const specs: [Hull, (t: number) => { x: number; y: number }, number?][] = [
-      ["freighter", shuttle(out(2.6, R + 80).x, out(2.6, R + 80).y, kappa.x, kappa.y, 150, 0)],
-      ["freighter", shuttle(out(2.2, R + 80).x, out(2.2, R + 80).y, kappa.x - 200, kappa.y + 400, 170, 0.45)],
-      ["freighter", lane(-0.4, R + 80, 3400, 120, 0.2)],
-      ["freighter", lane(0.9, R + 80, 3200, 140, 0.7)],
-      ["freighter", lane(-1.6, R + 80, 3000, 160, 0.35)],
-      ["freighter", lane(3.6, R + 80, 3300, 130, 0.85)],
-      // Inner traffic: each shuttle on its own lopsided loop between the districts.
-      ["shuttle", orbit(520, 0.11, 0, 330, 60, -40)],
-      ["shuttle", orbit(640, -0.08, 2.2, 480, -90, 30)],
-      ["shuttle", orbit(300, 0.15, 4.1, 560, 200, -60)],
-      ["shuttle", orbit(430, -0.13, 1.3, 240, -260, 120)],
-      // Outer traffic.
-      ["shuttle", orbit(R + 150, 0.07, 0.4, R - 60, 80, 0)],
-      ["shuttle", orbit(R + 210, -0.06, 2.9, R + 60, -120, 60)],
-      ["shuttle", orbit(R - 40, 0.08, 4.6, R + 230, 0, -110)],
-      ["shuttle", orbit(R + 260, -0.05, 5.6, R + 90)],
-      ["shuttle", shuttle(LUMEN.x, LUMEN.y + 480, LUMEN.x - 300, LUMEN.y + 2000, 60, 0.6)],
-      ["patrol", orbit(R + 520, 0.12, 1, R + 300)],
-      ["patrol", orbit(R + 520, 0.12, 1.12, R + 300)],
-      ["patrol", orbit(R + 440, -0.1, 3.5, R + 640)],
-      ["patrol", orbit(R + 440, -0.1, 3.62, R + 640)],
-      ["patrol", orbit(R + 700, 0.08, 5.2)],
-    ];
-    // Each pier: a shuttle coming and going past the ship moored at its tip (render/showroom.ts, data/showcase.ts).
-    LUMEN_PIERS.forEach((p, i) => {
-      const a = Math.atan2(p.tip.y, p.tip.x);
-      const d = Math.hypot(p.tip.x, p.tip.y);
-      specs.push(["shuttle", lane(a + 0.14, d - 60, d + 800 + (i % 3) * 250, 50 + i * 7, i * 0.13)]);
-    });
-    for (const [kind, at, heading] of specs) {
-      const model = trafficModel(kind, mats, flame);
-      const holder = new Group();
-      holder.add(model);
-      this.group.add(holder);
-      const flames: Mesh[] = [];
-      holder.traverse((c) => {
-        if (c.name === "flame" && c instanceof Mesh) flames.push(c);
-      });
-      this.lanes.push({ kind, at, model: holder, flames, prev: null, heading });
-    }
-  }
-
-  update(time: number, cx: number, cz: number): void {
-    for (const l of this.lanes) {
-      const p = l.at(time);
-      const q = l.at(time + 0.2);
-      const near = Math.abs(p.x - cx) < 3200 && Math.abs(p.y - cz) < 3200;
-      l.model.visible = near;
-      if (!near) continue;
-      const a = l.heading ?? Math.atan2(q.y - p.y, q.x - p.x);
-      const speed = Math.hypot(q.x - p.x, q.y - p.y) / 0.2;
-      // Under the flight plane: the traffic passes below the pilot and the moored ships, never through them.
-      const hover = l.kind === "freighter" ? -58 : l.kind === "shuttle" ? -34 : -46;
-      l.model.position.set(p.x, hover + Math.sin(time + p.x) * 2, p.y);
-      l.model.rotation.y = -a;
-      for (const f of l.flames) {
-        const r = f.userData.r as number;
-        const thr = Math.min(1, speed / 140);
-        f.scale.set(r * (1.2 + thr * 5) * (0.85 + Math.random() * 0.3), 1, r * 1.6);
-      }
-    }
-  }
+export function lumenTraffic(flameTex: Texture): Traffic {
+  const kappa = { x: KAPPA.x + 500, y: KAPPA.y - 200 };
+  const out = (a: number, d: number) => ({ x: LUMEN.x + Math.cos(a) * d, y: LUMEN.y + Math.sin(a) * d });
+  const lane = (a: number, d0: number, d1: number, period: number, phase: number) =>
+    shuttle(out(a, d0).x, out(a, d0).y, out(a, d1).x, out(a, d1).y, period, phase);
+  const R = 900;
+  const specs: Route[] = [
+    ["freighter", shuttle(out(2.6, R + 80).x, out(2.6, R + 80).y, kappa.x, kappa.y, 150, 0)],
+    ["freighter", shuttle(out(2.2, R + 80).x, out(2.2, R + 80).y, kappa.x - 200, kappa.y + 400, 170, 0.45)],
+    ["freighter", lane(-0.4, R + 80, 3400, 120, 0.2)],
+    ["freighter", lane(0.9, R + 80, 3200, 140, 0.7)],
+    ["freighter", lane(-1.6, R + 80, 3000, 160, 0.35)],
+    ["freighter", lane(3.6, R + 80, 3300, 130, 0.85)],
+    // Inner traffic: each shuttle on its own lopsided loop between the districts.
+    ["shuttle", orbit(520, 0.11, 0, 330, 60, -40)],
+    ["shuttle", orbit(640, -0.08, 2.2, 480, -90, 30)],
+    ["shuttle", orbit(300, 0.15, 4.1, 560, 200, -60)],
+    ["shuttle", orbit(430, -0.13, 1.3, 240, -260, 120)],
+    // Outer traffic.
+    ["shuttle", orbit(R + 150, 0.07, 0.4, R - 60, 80, 0)],
+    ["shuttle", orbit(R + 210, -0.06, 2.9, R + 60, -120, 60)],
+    ["shuttle", orbit(R - 40, 0.08, 4.6, R + 230, 0, -110)],
+    ["shuttle", orbit(R + 260, -0.05, 5.6, R + 90)],
+    ["shuttle", shuttle(LUMEN.x, LUMEN.y + 480, LUMEN.x - 300, LUMEN.y + 2000, 60, 0.6)],
+    ["patrol", orbit(R + 520, 0.12, 1, R + 300)],
+    ["patrol", orbit(R + 520, 0.12, 1.12, R + 300)],
+    ["patrol", orbit(R + 440, -0.1, 3.5, R + 640)],
+    ["patrol", orbit(R + 440, -0.1, 3.62, R + 640)],
+    ["patrol", orbit(R + 700, 0.08, 5.2)],
+  ];
+  // Each pier: a shuttle coming and going past the ship moored at its tip (render/showroom.ts, data/showcase.ts).
+  LUMEN_PIERS.forEach((p, i) => {
+    const a = Math.atan2(p.tip.y, p.tip.x);
+    const d = Math.hypot(p.tip.x, p.tip.y);
+    specs.push(["shuttle", lane(a + 0.14, d - 60, d + 800 + (i % 3) * 250, 50 + i * 7, i * 0.13)]);
+  });
+  return new Traffic(specs, lumenMats(311), flameMaterial(flameTex, 0x5ff2d6));
 }

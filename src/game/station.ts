@@ -1,3 +1,4 @@
+import { stationHidden } from "./progress.ts";
 import { STATIONS, stationDef, type StationDef } from "../data/quest.ts";
 import { SALVAGE, STATION_RULES } from "../data/tuning.ts";
 import { underAssault } from "./fiefs.ts";
@@ -52,7 +53,11 @@ export function sellParts(s: GameState): number {
 
 /** Stations the pilot may dock at: Origine, and the others once found. */
 export const openStations = (s: GameState): StationDef[] =>
-  STATIONS.filter((st) => st.id === "origin" || (s.progress.known[st.dest] && !(st.fief && underAssault(s, st.fief))));
+  STATIONS.filter(
+    (st) =>
+      st.id === "origin" ||
+      (s.progress.known[st.dest] && !stationHidden(s.progress, st.id) && !(st.fief && underAssault(s, st.fief))),
+  );
 
 /** Nearest station the pilot may dock at, with its distance. */
 export function nearestStation(s: GameState): { st: StationDef; d: number } {

@@ -193,7 +193,8 @@ Catalogue, règles et lecture :
   position du vaisseau). `render/nebula.ts` les nuages de cendre (sprites coupés au-delà de la vue), les balises et la
   Forge, `render/rust.ts` les vaisseaux de la Rouille du chapitre 3, `render/frontier.ts` la Citadelle et les relais,
   `render/legion.ts` l'Escadre noire du chapitre 4, `render/abyss.ts` le Phare, les failles, les fragments, le Puits,
-  les rayons et les entités du chapitre 5, `render/mirror.ts` le Miroir, les prismes et les copies du vaisseau du joueur
+  les rayons et les entités du chapitre 5, `render/city.ts` ce que les cités partagent (échelle, poutres,
+  flèche qui s'efface, trafic sur des routes), `render/lumen.ts` et `render/envers.ts` une cité chacun ; `render/mirror.ts` le Miroir, les prismes et les copies du vaisseau du joueur
   (`reflectModel`), `render/incidents.ts` le cargo en détresse, la cache et le point de relevé, `render/exploration.ts` les sondes et les
   sites cachés.
 

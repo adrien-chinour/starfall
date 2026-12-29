@@ -2,7 +2,7 @@ import { angDiff, clamp, TAU, type Vec } from "../core/math.ts";
 import { ENVERS, GHOST, MIROIR, MIRROR_SENTINELS } from "../data/quest.ts";
 import { shipClass } from "../data/ships.ts";
 import { FOES, foeDamage, MIRROR, MIRROR_WAVES } from "../data/tuning.ts";
-import { levelAt } from "../data/zones.ts";
+import { levelAt, ZONES } from "../data/zones.ts";
 import { spawnShards } from "./abyss.ts";
 import { makeFoe } from "./combat.ts";
 import { spawnSquadron } from "./foes.ts";
@@ -17,7 +17,7 @@ import type { Foe, FoeType, GameState, Progress } from "./state.ts";
 const fromHeart = (x: number, y: number): number => Math.hypot(x - MIROIR.x, y - MIROIR.y);
 
 export const inMirror = (p: Progress, x: number, y: number): boolean =>
-  mirrorOpen(p) && fromHeart(x, y) < MIRROR.radius;
+  mirrorOpen(p) && fromHeart(x, y) < MIRROR.radius && Math.hypot(x, y) > ZONES[4].inner;
 
 /** Level of the foes at a point: the zone's, or the Mirror's once it is open. */
 export const foeLevelAt = (p: Progress, x: number, y: number): number =>
@@ -67,7 +67,7 @@ export function readLog(s: GameState, dt: number): void {
   });
 }
 
-/** Mission 6.5: three waves at the Envers, whose guns keep silent. Flying away calls the current wave off. */
+/** Mission 6.5: three waves at the Envers, whose guns still sleep. Flying away calls the current wave off. */
 export function defendEnvers(s: GameState, dt: number): void {
   const D = MIRROR.defend;
   const d = Math.hypot(s.player.x - ENVERS.x, s.player.y - ENVERS.y);
@@ -82,7 +82,7 @@ export function defendEnvers(s: GameState, dt: number): void {
     s.wave = { left: raid(s, ENVERS, MIRROR_WAVES[index], D.distance, a) };
     s.events.push({
       type: "toast",
-      text: `Vague ${index + 1} sur ${MIRROR_WAVES.length} : les canons de l'Envers se taisent !`,
+      text: `Vague ${index + 1} sur ${MIRROR_WAVES.length} : les canons de l'Envers dorment encore !`,
     });
     return;
   }

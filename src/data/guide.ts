@@ -232,7 +232,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   {
     q: "Comment changer de vaisseau ?",
     a:
-      "Au chantier naval de la cité Lumen ou de la Citadelle. Chaque vaisseau demande un grade et se paie en " +
+      "Au chantier naval de la cité Lumen, de la Citadelle ou de l'Envers. Chaque vaisseau demande un grade et se paie en " +
       "insignes et en crédits ; un vaisseau acheté reste au hangar et l'on en change à quai.",
   },
   {

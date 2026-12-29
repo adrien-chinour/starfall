@@ -1,4 +1,4 @@
-/** Ships sold at the shipyards of the Lumen city and the Citadel, and the outfitter's gear. See docs/game-design.md. */
+/** Ships sold at the shipyards of Lumen, the Citadel and L'Envers, and the outfitter's gear. See docs/game-design.md. */
 
 export type ShipId = "moucheron" | "faucon" | "bastion" | "heron" | "leviathan" | "eclipse";
 

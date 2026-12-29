@@ -319,13 +319,13 @@ export const RIFT = { pull: 900, core: 120, accel: 170, burn: 1.5, probe: 300, t
  * levels of the zone, `edge` on the rim, `heart` at the centre.
  */
 export const MIRROR = {
-  radius: 9000,
+  radius: 10500,
   edge: 34,
   heart: 41,
   /** Mission 6.4: stay this close to the Vigilant's double, this long. */
   log: { radius: 260, time: 10 },
   /** Mission 6.5: a wave comes `pause` seconds after the last one, once the ship is `near`; past `leave` it starts over. */
-  defend: { near: 1000, leave: 1700, pause: 4, distance: 760 },
+  defend: { near: 1300, leave: 2200, pause: 4, distance: 1150 },
   /** Mission 6.6: stay within `radius`; the timer waits while a foe is within `clear` of the sentinel. */
   relight: { radius: 280, time: 12, clear: 200, distance: 600 },
 } as const;

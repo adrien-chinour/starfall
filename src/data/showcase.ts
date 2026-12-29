@@ -61,7 +61,24 @@ export const LUMEN_PIERS: readonly Pier[] = [
   { from: v(380, -260), elbow: v(450, -560), tip: v(700, -720), width: 26, ship: "faucon", heading: 5.9 },
 ];
 
+/** The six wings of L'Envers, rad: north and south stay clear, for the jetty and the approach. */
+export const ENVERS_WINGS: readonly number[] = [0, 1, 2, 3, 4, 5].map((i) => (i * Math.PI) / 3);
+/** From the city's centre to the pad at the tip of a wing, u. */
+export const WING_TIP = 820;
+
 export const SHOWCASE: readonly ShowcaseShip[] = [
+  // L'Envers: one at the tip of each wing, both sides alike; the two Éclipses flank the approach.
+  ...ENVERS_WINGS.map((a, i) => {
+    const ship = (["leviathan", "eclipse", "heron"] as const)[[0, 1, 1, 0, 2, 2][i]];
+    return {
+      station: "envers" as const,
+      ship,
+      at: { x: Math.round(Math.cos(a) * WING_TIP), y: Math.round(Math.sin(a) * WING_TIP) },
+      heading: a,
+      h: 0,
+      turn: ship === "eclipse",
+    };
+  }),
   // Lumen: one at the tip of each pier; the two flanking the approach from the south turn on their pads.
   ...LUMEN_PIERS.map(({ ship, tip, heading, gold, turn }) => ({
     station: "lumen" as const,
@@ -91,6 +108,7 @@ export const SHOWCASE: readonly ShowcaseShip[] = [
 
 /** Solid hull of a moored ship, in world coordinates: a capsule of radius `r` around a segment of half-length `half`. */
 export interface Moored extends Vec {
+  station: StationId;
   a: number;
   half: number;
   r: number;
@@ -101,5 +119,12 @@ export const MOORED: readonly Moored[] = SHOWCASE.filter((x) => x.h >= 0).map((x
   const at = stationDef(x.station).at;
   const cls = shipClass(x.ship);
   const r = x.turn ? cls.length * 0.5 : cls.radius;
-  return { x: at.x + x.at.x, y: at.y + x.at.y, a: x.heading, half: Math.max(0, cls.length / 2 - r), r };
+  return {
+    station: x.station,
+    x: at.x + x.at.x,
+    y: at.y + x.at.y,
+    a: x.heading,
+    half: Math.max(0, cls.length / 2 - r),
+    r,
+  };
 });

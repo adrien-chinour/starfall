@@ -28,7 +28,7 @@ import { foeLevelAt, inMirror, sentinelContested } from "../game/mirror.ts";
 import { levelAt, zoneAt, ZONES } from "../data/zones.ts";
 import { affixNames, foeRadius } from "../game/combat.ts";
 import { combatLeft, destination, inCombat, lockRange } from "../game/player.ts";
-import { activeMission, currentChapter, missionDone, questOver } from "../game/progress.ts";
+import { activeMission, currentChapter, missionDone, questOver, stationHidden } from "../game/progress.ts";
 import { salvageTime } from "../game/salvage.ts";
 import { maxHull, maxShield, type Foe, type GameEvent, type GameState, type OrderType } from "../game/state.ts";
 import { nearestStation } from "../game/station.ts";
@@ -463,6 +463,7 @@ export class Hud {
     const P = s.player;
     const p = s.progress;
     for (const sc of SHOWCASE) {
+      if (stationHidden(p, sc.station)) continue;
       const at = stationDef(sc.station).at;
       const x = at.x + sc.at.x;
       const y = at.y + sc.at.y;

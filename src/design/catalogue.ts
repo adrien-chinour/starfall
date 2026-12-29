@@ -1,6 +1,6 @@
 /** Every 3D model of the game, as the design board shows it: built by the game's own render code. */
 import type { Object3D, Texture } from "three";
-import { ENVERS, type FiefId } from "../data/quest.ts";
+import type { FiefId } from "../data/quest.ts";
 import { FIEFS } from "../data/regions.ts";
 import { SHIPS, type ShipId } from "../data/ships.ts";
 import { fiefName } from "../game/fiefs.ts";
@@ -17,6 +17,7 @@ import {
   buildWraith,
 } from "../render/abyss.ts";
 import { buildCitadel, buildLineRelays } from "../render/frontier.ts";
+import { buildEnvers } from "../render/envers.ts";
 import { buildPrism, reflectModel } from "../render/mirror.ts";
 import { buildBomber, buildHurlant, buildJammer, buildLancer, buildMine } from "../render/legion.ts";
 import { buildBillboard } from "../render/billboards.ts";
@@ -421,8 +422,8 @@ export const CATALOGUE: readonly Entry[] = [
     id: "envers",
     name: "L'Envers",
     family: "structures",
-    note: "Le Phare en violet, désert.",
-    build: (t) => buildPhare(t.glow, t.flame, ENVERS, 0xc9b0ff).group,
+    note: "La cité opposée à Lumen : six ailes identiques autour d'une lanterne, obsidienne et argent, sur un miroir d'eau.",
+    build: (t) => buildEnvers(t.glow, t.flame),
   },
   {
     id: "comptoir",

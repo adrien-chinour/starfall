@@ -1,11 +1,16 @@
 import { angDiff, type Vec } from "../core/math.ts";
 import { MOORED, type Moored } from "../data/showcase.ts";
-import type { GameState } from "./state.ts";
+import { stationHidden } from "./progress.ts";
+import type { GameState, Progress } from "./state.ts";
 
 /** Room the autopilot leaves between the ship and a moored one, u. */
 const CLEARANCE = 14;
 /** Distance ahead at which the autopilot starts going around, u. */
 const LOOKAHEAD = 420;
+
+const EARLY = MOORED.filter((m) => m.station !== "envers");
+/** Ships moored in the stations that exist for this pilot. */
+const mooredFor = (p: Progress): readonly Moored[] => (stationHidden(p, "envers") ? EARLY : MOORED);
 
 /** Point of a moored ship's axis closest to p. */
 function closest(m: Moored, p: Vec): Vec {
@@ -22,7 +27,7 @@ const extent = (length: number, radius: number, a: number, n: number): number =>
 /** Keeps the pilot's ship out of the ships moored in the cities: it slides along them, without damage. */
 export function collideMoored(s: GameState, length: number, radius: number): void {
   const pl = s.player;
-  for (const m of MOORED) {
+  for (const m of mooredFor(s.progress)) {
     if (Math.abs(pl.x - m.x) > 260 || Math.abs(pl.y - m.y) > 260) continue;
     const c = closest(m, pl);
     const d = Math.hypot(pl.x - c.x, pl.y - c.y);
@@ -48,13 +53,14 @@ export function collideMoored(s: GameState, length: number, radius: number): voi
 }
 
 /** Where to head to reach `dest`: straight there, or past the flank of the moored ship in the way. */
-export function detour(p: Vec, dest: Vec, length: number): Vec {
+export function detour(s: GameState, dest: Vec, length: number): Vec {
+  const p = s.player;
   const dx = dest.x - p.x;
   const dy = dest.y - p.y;
   const len = Math.hypot(dx, dy) || 1;
   let best: Vec = dest;
   let near = Infinity;
-  for (const m of MOORED) {
+  for (const m of mooredFor(s.progress)) {
     const r = m.half + m.r + length * 0.5 + CLEARANCE;
     const mx = m.x - p.x;
     const my = m.y - p.y;

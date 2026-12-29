@@ -45,7 +45,16 @@ import { beamsOf } from "../game/abyss.ts";
 import { IncidentProps } from "./incidents.ts";
 import { ExploreProps } from "./exploration.ts";
 import { ROVERS } from "../data/endgame.ts";
-import { activeMission, beaconsLit, fragmentsTaken, missionDone, relaysHeld, riftsProbed } from "../game/progress.ts";
+import {
+  enversAwake,
+  mirrorOpen,
+  activeMission,
+  beaconsLit,
+  fragmentsTaken,
+  missionDone,
+  relaysHeld,
+  riftsProbed,
+} from "../game/progress.ts";
 import { maxHull } from "../game/ship.ts";
 import { REGIONS, STORM } from "../data/regions.ts";
 import { weeklyWreck } from "../game/regions.ts";
@@ -57,9 +66,10 @@ import { nearestStation } from "../game/station.ts";
 import { rockRadius } from "../game/world.ts";
 import { BoltField, Bursts, Particles, SpeedLines } from "./fx.ts";
 import { BLOOM, bloomPass, lightScene, setupRenderer } from "./lighting.ts";
-import { buildCity, Traffic, type City } from "./lumen.ts";
+import { buildCity, lumenTraffic, type City } from "./lumen.ts";
 import { Billboards } from "./billboards.ts";
-import { coverFade, Showroom } from "./showroom.ts";
+import { fadeSpire, type Traffic } from "./city.ts";
+import { Showroom } from "./showroom.ts";
 import {
   buildGraveyard,
   buildTradingPost,
@@ -305,7 +315,7 @@ export class View {
     this.city = buildCity(this.glow, flame);
     this.scene.add(this.city.group);
     this.scene.add(this.city.spire.group);
-    this.traffic = new Traffic(flame);
+    this.traffic = lumenTraffic(flame);
     this.scene.add(this.traffic.group);
     this.showroom = new Showroom(this.glow, flame);
     this.scene.add(this.showroom.group);
@@ -1254,8 +1264,12 @@ export class View {
     });
     this.traffic.update(this.time, this.cam.x, this.cam.z);
     this.billboards.update(this.time, this.cam.x, this.cam.z);
-    this.showroom.update(this.time, this.camera.position, s.player.x, s.player.y);
-    this.fadeSpire(s);
+    this.showroom.update(this.time, this.camera.position, s.player.x, s.player.y, {
+      mirror: mirrorOpen(s.progress),
+      envers: enversAwake(s.progress) >= 7,
+    });
+    for (const sp of [this.city.spire, this.mirror.envers.spire])
+      fadeSpire(sp, this.camera.position, s.player.x, s.player.y);
     this.ash?.update(dt, this.cam.x, this.cam.z);
     const lit = beaconsLit(s.progress);
     this.beacons.forEach((b, i) => {
@@ -1384,26 +1398,6 @@ export class View {
     for (const p of this.planets)
       p.group.position.set(p.base.x + this.cam.x * 0.92, p.base.y, p.base.z + this.cam.z * 0.92);
     this.bloom.strength = BLOOM + (jumping ? 0.4 : 0);
-  }
-
-  /** The Lumen spire rises toward the camera: it turns see-through while the ship flies under it. */
-  private fadeSpire(s: GameState): void {
-    const sp = this.city.spire;
-    const cam = this.camera.position;
-    const o = Math.min(
-      coverFade(cam, sp.at.x, sp.at.y, 60, 150, s.player.x, s.player.y, 0.03),
-      coverFade(cam, sp.at.x, sp.at.y, 150, 90, s.player.x, s.player.y, 0.03),
-      coverFade(cam, sp.at.x, sp.at.y, 200, 30, s.player.x, s.player.y, 0.03),
-    );
-    const see = o < 0.99;
-    sp.crown.opacity = o * o;
-    for (const m of sp.mats) {
-      if (m.transparent !== see) {
-        m.transparent = see;
-        m.needsUpdate = true;
-      }
-      m.opacity = o;
-    }
   }
 
   /** Draw calls and triangles of the last frame, all passes together. */

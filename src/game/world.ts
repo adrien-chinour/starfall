@@ -17,6 +17,7 @@ import {
   LUMEN,
   MINEFIELDS,
   MIROIR,
+  MIRROR_SENTINELS,
   PHARE,
   PRISMS,
   PYLON_RING,
@@ -321,7 +322,9 @@ const STORM_CLEAR: readonly Spot[] = [
 /** What must stay free of rocks in the Mirror. */
 const MIRROR_CLEAR: readonly Spot[] = [
   [MIROIR, SENTINEL_RING + 420],
-  [ENVERS, 1000],
+  [ENVERS, 1150],
+  [{ x: ENVERS.x, y: ENVERS.y + 1300 }, 300],
+  ...MIRROR_SENTINELS.map((p): Spot => [p, 420]),
   [GHOST, 420],
   ...PRISMS.map((p): Spot => [p, 330]),
 ];

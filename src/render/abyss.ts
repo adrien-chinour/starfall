@@ -23,7 +23,7 @@ import {
   TorusGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TAU, type Vec } from "../core/math.ts";
+import { TAU } from "../core/math.ts";
 import { mulberry32 } from "../core/rng.ts";
 import { FRAGMENTS, PHARE, RIFTS, SENTINEL_RING, WELL } from "../data/quest.ts";
 import { FOES, RIFT } from "../data/tuning.ts";
@@ -216,12 +216,36 @@ export interface Phare {
   lamp: Sprite;
 }
 
+/** Double beam of a lighthouse, to turn about its lamp. */
+export function buildLighthouseBeam(color: number, length = 1100): Group {
+  const plane = new PlaneGeometry(1, 1);
+  plane.rotateX(-Math.PI / 2);
+  plane.translate(0.5, 0, 0);
+  const beamMat = new ShaderMaterial({
+    uniforms: { uColor: { value: hdr(color, 1.4) } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 uColor; varying vec2 vUv; void main(){ float side = 1.0 - abs(vUv.y - 0.5) * 2.0; float a = pow(side, 2.0) * (1.0 - vUv.x) * 0.35; gl_FragColor = vec4(uColor, a); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+  });
+  const beam = new Group();
+  for (const o of [0, Math.PI]) {
+    const m = new Mesh(plane, beamMat);
+    m.scale.set(length, 1, 120);
+    m.rotation.y = o;
+    beam.add(m);
+  }
+  return beam;
+}
+
 /** Le Phare: a hexagonal platform with a docking jetty and a lighthouse tower whose beam sweeps the dark. */
-export function buildPhare(glow: Texture, flameTex: Texture, at: Vec = PHARE, lampColor = 0xfff0c0): Phare {
+export function buildPhare(glow: Texture, flameTex: Texture): Phare {
   const mats = shipMaterials({
     ...hullTextures("citadel", 641),
-    accent: lampColor === 0xfff0c0 ? 0x2a5a6a : 0x4a3a6a,
-    glow: lampColor,
+    accent: 0x2a5a6a,
+    glow: 0xfff0c0,
     hot: 0xffffff,
     glass: 0x3a5a6a,
   });
@@ -246,35 +270,17 @@ export function buildPhare(glow: Texture, flameTex: Texture, at: Vec = PHARE, la
   // Jetty to the south (+x before the turn below).
   k.box(38, 66, 0, 6, -7, 2, "dark");
   for (const s of [-1, 1]) k.box(44, 66, s * 4, 1.4, -6, 1.4, "metal");
-  const body = k.build(mats, flameMaterial(flameTex, lampColor), U);
+  const body = k.build(mats, flameMaterial(flameTex, 0xfff0c0), U);
   body.rotation.y = -Math.PI / 2;
   const g = new Group();
   g.add(body);
-  const lamp = light(glow, lampColor, 130);
+  const lamp = light(glow, 0xfff0c0, 130);
   lamp.position.y = 32 * U;
   g.add(lamp);
-  const plane = new PlaneGeometry(1, 1);
-  plane.rotateX(-Math.PI / 2);
-  plane.translate(0.5, 0, 0);
-  const beamMat = new ShaderMaterial({
-    uniforms: { uColor: { value: hdr(lampColor, 1.4) } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader: `uniform vec3 uColor; varying vec2 vUv; void main(){ float side = 1.0 - abs(vUv.y - 0.5) * 2.0; float a = pow(side, 2.0) * (1.0 - vUv.x) * 0.35; gl_FragColor = vec4(uColor, a); }`,
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    side: DoubleSide,
-  });
-  const beam = new Group();
-  for (const o of [0, Math.PI]) {
-    const m = new Mesh(plane, beamMat);
-    m.scale.set(1100, 1, 120);
-    m.rotation.y = o;
-    beam.add(m);
-  }
+  const beam = buildLighthouseBeam(0xfff0c0);
   beam.position.y = 32 * U;
   g.add(beam);
-  g.position.set(at.x, -24, at.y);
+  g.position.set(PHARE.x, -24, PHARE.y);
   return { group: g, beam, lamp };
 }
 
