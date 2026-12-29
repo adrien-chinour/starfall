@@ -7,6 +7,8 @@ sous son numéro, sa date et son titre. Les entrées numérotées plus bas sont 
 
 ## À venir
 
+## 0.18.0 · 2026-12-29 · L'Abysse apprivoisé
+
 - La fin du jeu est moins brutale : à partir du niveau 13, les ennemis frappent moins fort. Dans l'Abysse, on tient
   deux à trois fois plus longtemps face aux éclats et aux spectres. Leur coque ne change pas.
 - Les niveaux après le 30 demandent plus d'XP. Les niveaux déjà gagnés restent acquis.
