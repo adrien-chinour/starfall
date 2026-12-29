@@ -227,7 +227,7 @@ export class SaveStore {
     return rows.map((r) => ({ rev: r.rev, createdAt: r.created_at }));
   }
 
-  /** Counts for the admin dashboard: saves, saves written since `since` (ms), device tokens, saves on 2+ devices. */
+  /** What the server keeps: saves, saves written since `since` (ms), device tokens, saves on 2+ devices. */
   summary(since: number): SaveSummary {
     const n = (sql: string, ...p: number[]): number =>
       Number(Object.values((this.db.prepare(sql).get(...p) ?? {}) as Record<string, unknown>)[0] ?? 0);

@@ -23,8 +23,8 @@ vidée.
 
 ## Vigie
 
-Les mêmes événements partent aussi vers Vigie (`code/vigie`), l'outil d'observabilité commun aux projets, le temps de
-vérifier qu'il remplace la base ci-dessus et `/admin`. `src/telemetry/vigie.ts` fait le lien :
+Les mêmes événements partent aussi vers Vigie (`code/vigie`), l'outil d'observabilité commun aux projets, où ils se
+lisent. La base ci-dessus reste une seconde copie, le temps que Vigie ait ses propres sauvegardes. `src/telemetry/vigie.ts` fait le lien :
 
 - même identifiant d'appareil et de sauvegarde, même réglage : statistiques coupées, rien ne part ;
 - `session_start` y ajoute la famille du navigateur et du système (`browser`, `os`), et Vigie reçoit les temps de
@@ -104,47 +104,8 @@ Un nouvel événement, ou une donnée changée, se reporte dans ce tableau dans 
 
 ## Lire les statistiques
 
-**Tableau de bord** : <https://starfall.chinour.fr/admin>, sur 24 h, 7, 30, 90 ou 365 jours (`?days=N`, 7 par défaut).
-Il montre le même rapport que ci-dessous, plus les joueurs par jour, les versions du jeu, les images par seconde, et
-les comptes de la sauvegarde en ligne (sauvegardes, écrites sur la période, appareils reliés, sauvegardes sur plusieurs
-appareils), en sept vues :
-
-- **Vue d'ensemble** (`#apercu`) : joueurs en vol (appareils dont un événement est arrivé dans les 3 dernières
-  minutes), joueurs, sessions, temps de vol, session médiane et sauvegardes, avec l'évolution par rapport à la période
-  précédente de même durée (rien quand elle était vide ou déjà purgée) ; joueurs ou sessions par jour (jours UTC) ;
-  « À surveiller » ; parcours de la quête, une colonne par mission (joueurs qui l'ont terminée sur la période) dans la
-  couleur de sa zone, avec les morts de chaque zone.
-- **Joueurs** (`#joueurs`) : nouveaux joueurs (appareils dont le premier événement gardé tombe dans la période), suivis
-  jusqu'à aujourd'hui : combien ont pris les commandes (`heartbeat`, mission, mort ou amarrage) et terminé chaque
-  mission, dans l'ordre de la quête, l'étape qui en perd le plus en orange ; retour par jour d'arrivée (UTC), le
-  lendemain et le septième jour après (« — » tant que ce jour n'est pas arrivé).
-- **Progression** (`#progression`) : missions dans l'ordre de la quête, niveau atteint, boss (combats, victoires,
-  durée).
-- **Combat** (`#combat`) : carte des morts (les 2 000 plus récentes, `x` et `y` de `death`, filtrables par cause ; une
-  zone par anneau, de même largeur sur la carte, l'angle étant celui du jeu) ; morts par zone et par cause, sous le
-  nom de l'ennemi (`src/data/foes.ts`).
-- **Contenu** (`#contenu`) : contrats (acceptés, remplis, abandonnés), incidents (déclenchés, réussis), consommables,
-  minerai, sites cachés, boss errants, vaisseaux achetés, journalières et plus longue série ; noms tirés de `src/data`.
-- **Technique** (`#technique`) : images par seconde, appareils, versions ; erreurs du jeu réunies quand leurs messages
-  ne diffèrent que par un nombre, une adresse ou un nom de fichier haché (`signature` dans `server/insights.ts`), avec
-  le dernier message reçu, les versions touchées (signalées quand aucune n'est la version en cours), le fichier, les
-  joueurs, la part tactile et la dernière occurrence ; 40 groupes au plus, filtrables.
-- **Sauvegardes** (`#sauvegardes`) : comptes du serveur et gestes `cloud_*` des joueurs.
-
-Le bouton au chronomètre de l'en-tête actualise les chiffres toutes les minutes, page visible, et au retour sur
-l'onglet ; le choix reste dans le navigateur.
-
-« À surveiller » relève, du plus grave au moins grave : les erreurs du jeu (toute erreur ; grave à partir de 50),
-15 % des mesures ou plus sous 40 images/s (sur 10 mesures au moins), la mission la plus meurtrière (2 morts ou plus en
-médiane, terminée par 3 joueurs au moins) et un boss vaincu dans moins de 3 combats sur 10 (rencontré 5 fois au moins).
-Seuils dans `admin/src/lib/model.ts` (`watchList`).
-
-Accès par authentification HTTP Basic : variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du serveur (dans
-Coolify, variables d'exécution de l'application, puis redéploiement). Sans l'une des deux, `/admin` et tout ce qu'il
-contient répondent `404`. Dix mauvais mots de passe en 10 min depuis une même adresse bloquent tout essai jusqu'à la
-fin de la fenêtre. Les chiffres viennent de `GET /admin/api/report?days=N` (JSON, derrière le même mot de passe : `report`, `previous`, `insights`, `saves`) ; la
-page ne se met pas en cache (ni par le navigateur, ni par le service worker) et React affiche tout texte reçu des
-joueurs (messages d'erreur, noms) comme du texte.
+**Tableau de bord** : Vigie, projet `starfall` (pages Aperçu, Combat, Joueurs, Progression, Contenu, Technique et
+Sauvegardes). Il remplace la page `/admin` du jeu, retirée le 2026-12-29.
 
 **En ligne de commande** : `node server/stats.ts <events.db> --days 30` affiche : appareils, sessions et temps de vol, appareils tactiles,
 souris et manettes, missions terminées (joueurs, durée et morts médianes), morts par zone et par cause, boss

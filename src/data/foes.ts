@@ -1,6 +1,6 @@
 import type { FoeType } from "../game/state.ts";
 
-/** Enemy names as the player reads them: HUD, guide, design board, admin dashboard (causes of death). */
+/** Enemy names as the player reads them: HUD, guide, design board. */
 export const FOE_NAMES: Record<FoeType, string> = {
   drone: "Drone",
   raider: "Pillard",

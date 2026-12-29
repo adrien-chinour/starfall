@@ -2,8 +2,7 @@
 // The installed game opens offline and takes the newest version as soon as the network answers:
 // - pages: network first, the last copy offline;
 // - hashed bundles and fonts: cache first, they never change;
-// - the API (saves, statistics), the admin dashboard and everything else: never cached; /api and /admin are left to
-//   the browser, so that its HTTP authentication dialog works as on any page.
+// - the API (saves, statistics) and everything else: never cached; /api is left to the browser.
 // Each version has its own cache: the new worker drops the previous one on activation.
 const CACHE = "starfall-__VERSION__";
 const STATIC = /\/(design\/)?assets\/|\/fonts\//;
@@ -37,7 +36,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== location.origin || /^\/(api|admin)(\/|$)/.test(url.pathname)) return;
+  if (req.method !== "GET" || url.origin !== location.origin || /^\/api(\/|$)/.test(url.pathname)) return;
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req)

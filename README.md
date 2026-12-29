@@ -60,10 +60,8 @@ dans `data/`. Image de production : `docker build -t starfall .` puis
   Secours, sans Actions : `coolify deploy uuid thjubtxkndmd68pfif9kc64m` (CLI Coolify), qui construit la tête de
   `main`.
 
-Statistiques de jeu anonymes (désactivables à l'écran titre) : tableau de bord `/admin` (page `admin/` en React et
-shadcn/ui, `vp run admin` ; variables d'environnement `ADMIN_USER` et `ADMIN_PASSWORD` du serveur ; sans elles, pas
-de tableau de bord) ou
-`node server/stats.ts data/events.db`, détail dans [docs/statistiques.md](docs/statistiques.md).
+Statistiques de jeu anonymes (désactivables à l'écran titre) : lues dans [Vigie](https://github.com/adrien-chinour/vigie), ou par
+`node server/stats.ts data/events.db` ; détail dans [docs/statistiques.md](docs/statistiques.md).
 
 ## Documents
 
