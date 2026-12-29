@@ -13,6 +13,13 @@ export interface VigieHooks {
   enabled: () => boolean;
 }
 
+/** The host alone of the site the player comes from, never its page nor an IP address. */
+export function referrerOf(address: string, own: string): { referrer?: string } {
+  if (!URL.canParse(address)) return {};
+  const { hostname } = new URL(address);
+  return !hostname || hostname === own || /^\[|^[\d.]+$/.test(hostname) ? {} : { referrer: hostname };
+}
+
 /** The same statistics, sent to Vigie too, with the errors and their call stack. */
 export function connectVigie(h: VigieHooks) {
   const vigie = createVigie({
@@ -34,7 +41,12 @@ export function connectVigie(h: VigieHooks) {
       if (type === "perf" && typeof data.fps === "number") {
         const { fps, ...rest } = data;
         vigie.metric("fps", fps, rest);
-      } else if (type === "session_start") vigie.event(type, { ...agentOf(navigator.userAgent), ...data });
+      } else if (type === "session_start")
+        vigie.event(type, {
+          ...agentOf(navigator.userAgent),
+          ...referrerOf(document.referrer, location.hostname),
+          ...data,
+        });
       else vigie.event(type, data);
     },
   };

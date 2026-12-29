@@ -27,7 +27,8 @@ Les mêmes événements partent aussi vers Vigie (`code/vigie`), l'outil d'obser
 lisent. La base ci-dessus reste une seconde copie, le temps que Vigie ait ses propres sauvegardes. `src/telemetry/vigie.ts` fait le lien :
 
 - même identifiant d'appareil et de sauvegarde, même réglage : statistiques coupées, rien ne part ;
-- `session_start` y ajoute la famille du navigateur et du système (`browser`, `os`), et Vigie reçoit les temps de
+- `session_start` y ajoute la famille du navigateur et du système (`browser`, `os`) et le nom du site d'où
+  vient le joueur (`referrer`, sans la page ni ses paramètres), et Vigie reçoit les temps de
   chargement de la page (Web Vitals) ; `perf` devient la mesure `fps` ;
 - les erreurs y ont leur pile d'appels, traduite vers nos sources.
 
